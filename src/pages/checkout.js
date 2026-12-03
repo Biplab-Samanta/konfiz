@@ -5,21 +5,62 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/navber";
 import { useCart } from "../context/cartcontext";
 import { useAuth } from "../context/authContext";
+import Footer from "../components/footer";
 
 import "../style/checkout.css";
 
+// =============================================
+// API CONFIGURATION
+// =============================================
+
+const API_URL =
+    process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+
+const RAZORPAY_KEY_ID =
+    process.env.REACT_APP_RAZORPAY_KEY_ID;
+
+// =============================================
+// LOAD RAZORPAY CHECKOUT SCRIPT
+// =============================================
+
+const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+        if (window.Razorpay) {
+            resolve(true);
+            return;
+        }
+
+        const existingScript = document.querySelector(
+            'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+        );
+
+        if (existingScript) {
+            existingScript.addEventListener("load", () => resolve(true));
+            existingScript.addEventListener("error", () => resolve(false));
+            return;
+        }
+
+        const script = document.createElement("script");
+
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+
+        document.body.appendChild(script);
+    });
+};
+
+// =============================================
+// CHECKOUT COMPONENT
+// =============================================
+
 function Checkout() {
+
     const navigate = useNavigate();
 
-    // Get logged-in customer
     const { user } = useAuth();
-
-    // Get customer ID
-    const customerId =
-        user?.customerId ||
-        user?.id ||
-        user?._id ||
-        user?.userId;
 
     const {
         cart = [],
@@ -32,72 +73,147 @@ function Checkout() {
         taxType = "intra"
     } = useCart();
 
-    // Keep the rest of your existing state and functions here
+    // =============================================
+    // CUSTOMER ID
+    // =============================================
 
-    // =====================================
+    const customerId =
+        user?.customerId ||
+        user?.id ||
+        user?._id ||
+        user?.userId;
+
+    // =============================================
     // STATES
-    // =====================================
+    // =============================================
 
     const [paymentMethod, setPaymentMethod] = useState("cod");
 
     const [orderPlaced, setOrderPlaced] = useState(false);
+
     const [orderId, setOrderId] = useState("");
+
     const [confirmedOrder, setConfirmedOrder] = useState(null);
 
+    const [loading, setLoading] = useState(false);
+
     const [otpSent, setOtpSent] = useState(false);
+
     const [otp, setOtp] = useState("");
+
     const [otpVerified, setOtpVerified] = useState(false);
+
     const [demoOtp, setDemoOtp] = useState("");
 
     const [otpMessage, setOtpMessage] = useState("");
+
     const [error, setError] = useState("");
 
     const [formData, setFormData] = useState({
-        name: "",
-        email: "",
-        mobile: "",
-        address: "",
-        city: "",
-        state: "",
-        pincode: ""
+        name: user?.name || "",
+        email: user?.email || "",
+        mobile: user?.mobile || "",
+        address: user?.address || "",
+        city: user?.city || "",
+        state: user?.state || "",
+        pincode: user?.pincode || user?.pin || ""
     });
 
-    // =====================================
-    // AUTO REDIRECT AFTER ORDER
-    // =====================================
+    // =============================================
+    // UPDATE CUSTOMER DETAILS WHEN USER LOADS
+    // =============================================
 
     useEffect(() => {
+
+        if (!user) return;
+
+        setFormData((prev) => ({
+            ...prev,
+            name: prev.name || user.name || "",
+            email: prev.email || user.email || "",
+            mobile: prev.mobile || user.mobile || "",
+            address: prev.address || user.address || "",
+            city: prev.city || user.city || "",
+            state: prev.state || user.state || "",
+            pincode: prev.pincode || user.pincode || user.pin || ""
+        }));
+
+    }, [user]);
+
+    // =============================================
+    // AUTO REDIRECT AFTER ORDER
+    // =============================================
+
+    useEffect(() => {
+
         if (!orderPlaced) return;
 
         const timer = setTimeout(() => {
             navigate("/products");
-        }, 3000);
+        }, 15000);
 
         return () => clearTimeout(timer);
+
     }, [orderPlaced, navigate]);
 
-    // =====================================
+    // =============================================
     // PRICE HELPERS
-    // =====================================
+    // =============================================
 
     const formatPrice = (price) => {
         return `₹${Number(price || 0).toFixed(2)}`;
     };
 
     const getQuantity = (item) => {
-        return Number(item.quantity || item.qty || 1);
+        return Math.max(
+            1,
+            Number(item.quantity || item.qty || 1)
+        );
     };
 
     const getPrice = (item) => {
-        return Number(item.price || item.finalPrice || 0);
+        return Number(
+            item.price ??
+            item.finalPrice ??
+            item.unitPrice ??
+            0
+        );
     };
 
     const getItemName = (item) => {
-        return item.name || item.productName || "Ice Cream";
+        return (
+            item.name ||
+            item.productName ||
+            item.itemName ||
+            item.product?.name ||
+            item.product?.itemName ||
+            "Ice Cream"
+        );
     };
 
+    // =============================================
+    // GET PRODUCT IMAGE
+    // =============================================
+
     const getItemImage = (item) => {
-        return item.image || item.img || "";
+
+        if (!item) return "";
+
+        const image =
+            item.image ||
+            item.imageUrl ||
+            item.productImage ||
+            item.thumbnail ||
+            item.img ||
+            item.images?.[0] ||
+            item.product?.image ||
+            item.product?.imageUrl ||
+            item.product?.productImage ||
+            item.product?.images?.[0] ||
+            "";
+
+        // Keep the original image URL unchanged.
+        return typeof image === "string" ? image : "";
     };
 
     const getItemSize = (item) => {
@@ -109,53 +225,59 @@ function Checkout() {
         );
     };
 
-    const subtotal = Number(subTotal) ||
+    const subtotal =
+        Number(subTotal) ||
         cart.reduce((sum, item) => {
             return sum + getPrice(item) * getQuantity(item);
         }, 0);
 
-    const cgstAmount = Number(cgst);
-    const sgstAmount = Number(sgst);
-    const igstAmount = Number(igst);
+    const cgstAmount = Number(cgst) || 0;
+    const sgstAmount = Number(sgst) || 0;
+    const igstAmount = Number(igst) || 0;
 
-    const tax = taxType === "inter"
-        ? igstAmount
-        : cgstAmount + sgstAmount;
+    const tax =
+        taxType === "inter"
+            ? igstAmount
+            : cgstAmount + sgstAmount;
 
-    const total = Number(grandTotal) ||
-        subtotal + tax;
+    const total =
+        Number(grandTotal) > 0
+            ? Number(grandTotal)
+            : subtotal + tax;
 
     const totalItems = cart.reduce((sum, item) => {
         return sum + getQuantity(item);
     }, 0);
 
-    // =====================================
-    // FORM CHANGE
-    // =====================================
+    // =============================================
+    // FORM INPUT CHANGE
+    // =============================================
 
     const handleChange = (e) => {
+
         const { name, value } = e.target;
 
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             [name]: value
         }));
 
         setError("");
 
-        // Reset OTP if mobile number changes
         if (name === "mobile") {
+
             setOtpSent(false);
             setOtpVerified(false);
             setOtp("");
             setDemoOtp("");
             setOtpMessage("");
+
         }
     };
 
-    // =====================================
-    // VALIDATE DELIVERY INFORMATION
-    // =====================================
+    // =============================================
+    // VALIDATE DELIVERY DETAILS
+    // =============================================
 
     const validateDeliveryDetails = () => {
 
@@ -164,7 +286,7 @@ function Checkout() {
             return false;
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
             setError("Please enter a valid email address.");
             return false;
         }
@@ -174,8 +296,10 @@ function Checkout() {
             return false;
         }
 
-        if (!formData.address.trim() ||
-            formData.address.trim().length < 10) {
+        if (
+            !formData.address.trim() ||
+            formData.address.trim().length < 10
+        ) {
             setError("Please enter your complete delivery address.");
             return false;
         }
@@ -198,9 +322,9 @@ function Checkout() {
         return true;
     };
 
-    // =====================================
+    // =============================================
     // SEND DEMO OTP
-    // =====================================
+    // =============================================
 
     const handleSendOTP = () => {
 
@@ -212,12 +336,12 @@ function Checkout() {
         }
 
         if (!cart.length) {
-            setError("Your cart is empty. Please add products first.");
+            setError("Your cart is empty.");
             return;
         }
 
-        // DEMO OTP ONLY
-        // No real SMS is sent.
+        // DEMO ONLY - NO REAL SMS IS SENT
+
         setDemoOtp("123456");
 
         setOtp("");
@@ -229,9 +353,9 @@ function Checkout() {
         );
     };
 
-    // =====================================
+    // =============================================
     // VERIFY OTP
-    // =====================================
+    // =============================================
 
     const handleVerifyOTP = () => {
 
@@ -248,54 +372,547 @@ function Checkout() {
         if (otp === demoOtp) {
 
             setOtpVerified(true);
-            setOtpMessage("Mobile number verified successfully!");
+
+            setOtpMessage(
+                "Mobile number verified successfully!"
+            );
+
             setError("");
 
         } else {
 
             setOtpVerified(false);
-            setOtpMessage("Incorrect OTP. Please try again.");
+
+            setOtpMessage(
+                "Incorrect OTP. Please try again."
+            );
 
         }
     };
 
-    // =====================================
+    // =============================================
     // RESEND OTP
-    // =====================================
+    // =============================================
 
     const handleResendOTP = () => {
 
         setOtp("");
         setDemoOtp("123456");
         setOtpVerified(false);
+        setOtpSent(true);
 
         setOtpMessage(
             "New demo OTP: 123456. No SMS has been sent."
         );
     };
 
-    // =====================================
-    // PLACE ORDER
-    // =====================================
+    // =============================================
+    // CREATE MONGODB ORDER ITEMS
+    // =============================================
 
-    const handlePlaceOrder = (e) => {
+    const createOrderItems = () => {
+
+        return cart.map((item) => {
+
+            const quantity = getQuantity(item);
+
+            const unitPrice = getPrice(item);
+
+            const basicAmount = unitPrice * quantity;
+
+            // Allocate cart tax proportionally to each item.
+            const itemTax =
+                subtotal > 0
+                    ? (basicAmount / subtotal) * tax
+                    : 0;
+
+            const itemTotal = basicAmount + itemTax;
+
+            return {
+
+                productId: item.productId || item._id || undefined,
+
+                itemName: getItemName(item),
+
+                // SAVE PRODUCT IMAGE WITH ORDER
+                image: getItemImage(item),
+
+                sku: item.sku || "",
+
+                quantity,
+
+                unitPrice,
+
+                basicAmount,
+
+                gstRate:
+                    basicAmount > 0
+                        ? (itemTax / basicAmount) * 100
+                        : 0,
+
+                taxAmount: itemTax,
+
+                total: itemTotal,
+
+                selectedSize: getItemSize(item),
+
+                addOns: item.addOns || []
+
+            };
+
+        });
+    };
+
+    // =============================================
+    // CREATE ORDER SNAPSHOT
+    // =============================================
+
+    const createOrderData = (
+        generatedOrderId,
+        paymentDetails = {}
+    ) => {
+
+        const normalizedPaymentMethod =
+            paymentMethod === "cod" ? "cod" : "razorpay";
+
+        return {
+
+            orderId: generatedOrderId,
+
+            customerId,
+
+            customerName: formData.name.trim(),
+
+            customerEmail: formData.email.trim(),
+
+            customerMobile: formData.mobile.trim(),
+
+            email: formData.email.trim(),
+
+            phoneNumber: formData.mobile.trim(),
+
+            customer: {
+                ...formData
+            },
+
+            address: formData.address.trim(),
+
+            city: formData.city.trim(),
+
+            state: formData.state.trim(),
+
+            country: "India",
+
+            pincode: formData.pincode.trim(),
+
+            customerGSTIN: user?.gstin || "",
+
+            items: createOrderItems(),
+
+            basicAmount: subtotal,
+
+            subtotal,
+
+            productTax: tax,
+
+            tax,
+
+            cgst: taxType === "intra" ? cgstAmount : 0,
+
+            sgst: taxType === "intra" ? sgstAmount : 0,
+
+            igst: taxType === "inter" ? igstAmount : 0,
+
+            shippingPrice: 0,
+
+            shippingTax: 0,
+
+            discount: 0,
+
+            couponCode: "",
+
+            total,
+
+            grandTotal: total,
+
+            totalAmount: total,
+
+            paymentMethod: normalizedPaymentMethod,
+
+            paymentStatus:
+                normalizedPaymentMethod === "cod"
+                    ? "pending"
+                    : "paid",
+
+            razorpayOrderId:
+                paymentDetails.razorpayOrderId || "",
+
+            razorpayPaymentId:
+                paymentDetails.razorpayPaymentId || "",
+
+            orderStatus: "placed",
+
+            mobileVerified: true,
+
+            orderDate: new Date().toISOString()
+
+        };
+    };
+
+    // =============================================
+    // SAVE ORDER IN MONGODB
+    // =============================================
+
+    const saveOrderToMongo = async (
+        order,
+        razorpaySignature = ""
+    ) => {
+
+        const response = await fetch(`${API_URL}/orders`, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            credentials: "include",
+
+            body: JSON.stringify({
+
+                ...order,
+
+                paymentMethod: order.paymentMethod,
+
+                basicAmount: order.basicAmount,
+
+                productTax: order.productTax,
+
+                total: order.total,
+
+                razorpaySignature
+
+            })
+
+        });
+
+        let data;
+
+        try {
+            data = await response.json();
+        } catch (parseError) {
+            throw new Error(
+                "The server returned an invalid response while saving your order."
+            );
+        }
+
+        console.log("ORDER API STATUS:", response.status);
+        console.log("ORDER API RESPONSE:", data);
+
+        const savedOrder = data?.order || data;
+
+        console.log("SAVED ORDER:", savedOrder);
+
+        if (!response.ok) {
+            throw new Error(
+                data?.message || "Unable to save your order."
+            );
+        }
+
+        if (!savedOrder || !savedOrder.orderId) {
+            throw new Error(
+                data?.message ||
+                "Order response did not contain a valid order ID."
+            );
+        }
+
+        return savedOrder;
+    };
+
+    // =============================================
+    // CONFIRM ORDER
+    // =============================================
+
+    const confirmOrder = (order) => {
+
+        if (!order || !order.orderId) {
+
+            console.error("Invalid saved order:", order);
+
+            setError(
+                "Your order response is missing its order ID. Please contact support before placing another order."
+            );
+
+            return false;
+        }
+
+        setConfirmedOrder(order);
+
+        setOrderId(order.orderId);
+
+        if (typeof clearCart === "function") {
+            clearCart();
+        }
+
+        setOrderPlaced(true);
+
+        setError("");
+
+        return true;
+    };
+
+    // =============================================
+    // RAZORPAY PAYMENT
+    // =============================================
+
+    const handleRazorpayPayment = async () => {
+
+        try {
+
+            if (!RAZORPAY_KEY_ID) {
+                throw new Error(
+                    "Razorpay Key ID is missing. Check your React .env file."
+                );
+            }
+
+            const loaded = await loadRazorpayScript();
+
+            if (!loaded) {
+                throw new Error(
+                    "Unable to load Razorpay. Please try again."
+                );
+            }
+
+            // CREATE PAYMENT ORDER
+
+            const createResponse = await fetch(
+                `${API_URL}/payments/create-order`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        amount: total,
+                        customerId
+                    })
+                }
+            );
+
+            const createData = await createResponse.json();
+
+            if (!createResponse.ok || !createData.success) {
+                throw new Error(
+                    createData.message ||
+                    "Unable to create Razorpay order."
+                );
+            }
+
+            if (!createData.order?.id) {
+                throw new Error(
+                    "Razorpay order ID was not returned by the backend."
+                );
+            }
+
+            // RAZORPAY OPTIONS
+
+            const options = {
+
+                key: RAZORPAY_KEY_ID,
+
+                amount: createData.order.amount,
+
+                currency: createData.order.currency || "INR",
+
+                name: "KONFiZ",
+
+                description: "KONFiZ Ice Cream Order",
+
+                image: "/logo192.png",
+
+                order_id: createData.order.id,
+
+                prefill: {
+                    name: formData.name,
+                    email: formData.email,
+                    contact: formData.mobile
+                },
+
+                notes: {
+                    customerId: String(customerId)
+                },
+
+                theme: {
+                    color: "#ea5b18"
+                },
+
+                // PAYMENT SUCCESS HANDLER
+
+                handler: async function (paymentResponse) {
+
+                    setLoading(true);
+                    setError("");
+
+                    try {
+
+                        // VERIFY PAYMENT ON BACKEND
+
+                        const verifyResponse = await fetch(
+                            `${API_URL}/payments/verify`,
+                            {
+                                method: "POST",
+                                credentials: "include",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify({
+                                    razorpay_order_id:
+                                        paymentResponse.razorpay_order_id,
+
+                                    razorpay_payment_id:
+                                        paymentResponse.razorpay_payment_id,
+
+                                    razorpay_signature:
+                                        paymentResponse.razorpay_signature,
+
+                                    customerId
+                                })
+                            }
+                        );
+
+                        const verifyData = await verifyResponse.json();
+
+                        if (!verifyResponse.ok || !verifyData.success) {
+                            throw new Error(
+                                verifyData.message ||
+                                "Payment verification failed."
+                            );
+                        }
+
+                        // CREATE ORDER DATA
+
+                        const generatedOrderId =
+                            "KON-ORD-" + Date.now();
+
+                        const order = createOrderData(
+                            generatedOrderId,
+                            {
+                                razorpayOrderId:
+                                    paymentResponse.razorpay_order_id,
+
+                                razorpayPaymentId:
+                                    paymentResponse.razorpay_payment_id
+                            }
+                        );
+
+                        // SAVE ORDER TO MONGODB
+
+                        const savedOrder = await saveOrderToMongo(
+                            order,
+                            paymentResponse.razorpay_signature
+                        );
+
+                        console.log(
+                            "Razorpay order saved:",
+                            savedOrder
+                        );
+
+                        confirmOrder(savedOrder);
+
+                    } catch (err) {
+
+                        console.error(
+                            "Razorpay payment/order error:",
+                            err
+                        );
+
+                        setError(
+                            err.message ||
+                            "Payment was completed, but order confirmation failed. Please contact support with your Razorpay Payment ID: " +
+                            paymentResponse.razorpay_payment_id
+                        );
+
+                    } finally {
+                        setLoading(false);
+                    }
+                },
+
+                // CUSTOMER CLOSES RAZORPAY
+
+                modal: {
+                    ondismiss: function () {
+                        setLoading(false);
+
+                        setError(
+                            "Payment window closed. Your order has not been confirmed."
+                        );
+                    }
+                }
+            };
+
+            // OPEN RAZORPAY
+
+            const razorpay = new window.Razorpay(options);
+
+            razorpay.on(
+                "payment.failed",
+                function (response) {
+
+                    setLoading(false);
+
+                    setError(
+                        response.error?.description ||
+                        "Payment failed. Please try again."
+                    );
+
+                }
+            );
+
+            razorpay.open();
+
+        } catch (err) {
+
+            console.error("Razorpay error:", err);
+
+            setError(
+                err.message ||
+                "Unable to start Razorpay payment."
+            );
+
+            setLoading(false);
+
+        }
+    };
+
+    // =============================================
+    // PLACE ORDER
+    // =============================================
+
+    const handlePlaceOrder = async (e) => {
 
         e.preventDefault();
 
         setError("");
+
+        if (loading) return;
 
         if (!cart.length) {
             setError("Your cart is empty.");
             return;
         }
 
+        if (!customerId) {
+            setError(
+                "Please log in to your customer account before placing an order."
+            );
+            return;
+        }
+
         if (!validateDeliveryDetails()) {
             return;
         }
-        if (!customerId) {
-            setError("Please log in to your customer account before placing an order.");
-            return;
-        }
+
         if (!otpVerified) {
             setError(
                 "Please verify your mobile number before placing your order."
@@ -303,105 +920,101 @@ function Checkout() {
             return;
         }
 
-        // Generate order ID
-        const generatedOrderId = "KON-ORD-" + Date.now();
+        // RAZORPAY PAYMENT
 
-        // Save order details before clearing cart
-
-
-
-        const order = {
-            orderId: generatedOrderId,
-
-            // Customer identification
-            customerId: customerId,
-            customerName: user?.name || formData.name,
-            customerEmail: user?.email || formData.email,
-            customerMobile: user?.mobile || formData.mobile,
-
-            // Delivery information
-            customer: {
-                ...formData
-            },
-
-            // Products
-            items: cart.map(item => ({
-                ...item,
-                quantity: getQuantity(item),
-                price: getPrice(item),
-                productName: getItemName(item),
-                selectedSize: getItemSize(item)
-            })),
-
-            // Price details
-            subtotal: subtotal,
-            cgst: taxType === "intra" ? cgstAmount : 0,
-            sgst: taxType === "intra" ? sgstAmount : 0,
-            igst: taxType === "inter" ? igstAmount : 0,
-            tax: tax,
-            total: total,
-            grandTotal: total,
-            totalAmount: total,
-
-            // Payment information
-            paymentMethod: paymentMethod,
-            paymentStatus:
-                paymentMethod === "cod"
-                    ? "Pending"
-                    : "Demo - Not Paid",
-
-            // Order status
-            status: "Confirmed",
-            orderStatus: "Confirmed",
-
-            mobileVerified: true,
-
-            orderDate: new Date().toISOString(),
-            createdAt: new Date().toISOString()
-        };
-
-
-        // Save in localStorage
-        try {
-            const existingOrders = JSON.parse(
-                localStorage.getItem("konfizOrders") || "[]"
-            );
-
-            if (!Array.isArray(existingOrders)) {
-                throw new Error("Invalid orders storage");
-            }
-
-            const updatedOrders = [...existingOrders, order];
-
-            localStorage.setItem(
-                "konfizOrders",
-                JSON.stringify(updatedOrders)
-            );
-
-        } catch (storageError) {
-            console.error("Order saving error:", storageError);
-
-            setError("Unable to save your order. Please try again.");
+        if (paymentMethod === "razorpay") {
+            setLoading(true);
+            await handleRazorpayPayment();
             return;
         }
 
-        // Store confirmed order snapshot
-        setConfirmedOrder(order);
+        // CASH ON DELIVERY
 
-        setOrderId(generatedOrderId);
+        setLoading(true);
 
-        // Clear cart after successful order creation
-        if (clearCart) {
-            clearCart();
+        try {
+
+            const generatedOrderId =
+                "KON-ORD-" + Date.now();
+
+            const order = createOrderData(generatedOrderId);
+
+            const savedOrder = await saveOrderToMongo(order);
+
+            console.log("COD order saved:", savedOrder);
+
+            confirmOrder(savedOrder);
+
+        } catch (err) {
+
+            console.error("COD order save error:", err);
+
+            setError(
+                err.message ||
+                "Unable to place your order. Please try again."
+            );
+
+        } finally {
+            setLoading(false);
         }
-
-        // Show Thank You popup
-        setOrderPlaced(true);
     };
 
-    // =====================================
+    // =============================================
+    // CLOSE THANK YOU POPUP
+    // =============================================
+
+    const handleCloseThankYou = () => {
+
+        setOrderPlaced(false);
+
+        navigate("/products");
+
+    };
+
+    // =============================================
+    // EMPTY CART
+    // =============================================
+
+    if (!cart.length && !orderPlaced) {
+
+        return (
+            <>
+                <Navbar />
+
+                <div className="checkout-empty">
+
+                    <div>
+
+                        <div className="empty-cart-icon">
+                            🛒
+                        </div>
+
+                        <h2>Your Cart Is Empty</h2>
+
+                        <p>
+                            Add some delicious ice cream before checkout.
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate("/products")}
+                            className="checkout-primary-btn"
+                        >
+                            Explore Ice Cream 🍦
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <Footer />
+            </>
+        );
+    }
+
+    // =============================================
     // THANK YOU POPUP
-    // =====================================
+    // =============================================
 
     if (orderPlaced && confirmedOrder) {
 
@@ -412,6 +1025,15 @@ function Checkout() {
                 <div className="thankyou-overlay">
 
                     <div className="thankyou-popup">
+
+                        <button
+                            type="button"
+                            className="thankyou-close"
+                            onClick={handleCloseThankYou}
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
 
                         <div className="thankyou-icon">
                             🍦
@@ -449,11 +1071,22 @@ function Checkout() {
                         </div>
 
                         <div className="thankyou-total">
+
                             Order Total:
+
                             <strong>
                                 {formatPrice(confirmedOrder.total)}
                             </strong>
+
                         </div>
+
+                        <p>
+                            Payment: {
+                                confirmedOrder.paymentMethod === "razorpay"
+                                    ? "Online Payment - Paid"
+                                    : "Cash on Delivery"
+                            }
+                        </p>
 
                         <button
                             type="button"
@@ -464,7 +1097,7 @@ function Checkout() {
                         </button>
 
                         <p className="redirect-message">
-                            Redirecting to products in 3 seconds...
+                            Redirecting to products in 15 seconds...
                         </p>
 
                     </div>
@@ -474,44 +1107,9 @@ function Checkout() {
         );
     }
 
-    // =====================================
-    // EMPTY CART
-    // =====================================
-
-    if (!cart.length) {
-        return (
-            <>
-                <Navbar />
-
-                <div className="checkout-empty">
-
-                    <div>
-                        <div className="empty-cart-icon">
-                            🛒
-                        </div>
-
-                        <h2>Your Cart Is Empty</h2>
-
-                        <p>
-                            Add some delicious ice cream before checkout.
-                        </p>
-
-                        <button
-                            onClick={() => navigate("/products")}
-                            className="checkout-primary-btn"
-                        >
-                            Explore Ice Cream 🍦
-                        </button>
-                    </div>
-
-                </div>
-            </>
-        );
-    }
-
-    // =====================================
+    // =============================================
     // CHECKOUT PAGE
-    // =====================================
+    // =============================================
 
     return (
         <>
@@ -519,7 +1117,7 @@ function Checkout() {
 
             <div className="checkout-page">
 
-                {/* HEADER */}
+                {/* CHECKOUT HEADER */}
 
                 <div className="checkout-heading">
 
@@ -541,7 +1139,7 @@ function Checkout() {
 
                         <form onSubmit={handlePlaceOrder}>
 
-                            {/* DELIVERY INFORMATION */}
+                            {/* DELIVERY DETAILS */}
 
                             <section className="checkout-section">
 
@@ -557,6 +1155,7 @@ function Checkout() {
                                 <div className="checkout-form-grid">
 
                                     <div className="checkout-field">
+
                                         <label>Full Name *</label>
 
                                         <input
@@ -567,9 +1166,11 @@ function Checkout() {
                                             placeholder="Enter your full name"
                                             required
                                         />
+
                                     </div>
 
                                     <div className="checkout-field">
+
                                         <label>Email Address *</label>
 
                                         <input
@@ -580,9 +1181,11 @@ function Checkout() {
                                             placeholder="example@email.com"
                                             required
                                         />
+
                                     </div>
 
                                     <div className="checkout-field">
+
                                         <label>Mobile Number *</label>
 
                                         <div className="mobile-input-wrapper">
@@ -596,22 +1199,28 @@ function Checkout() {
                                                 inputMode="numeric"
                                                 value={formData.mobile}
                                                 onChange={(e) => {
-                                                    const value = e.target.value.replace(/\D/g, "");
+
+                                                    const value =
+                                                        e.target.value.replace(/\D/g, "");
+
                                                     handleChange({
                                                         target: {
                                                             name: "mobile",
                                                             value
                                                         }
                                                     });
+
                                                 }}
                                                 placeholder="10-digit mobile number"
                                                 required
                                             />
 
                                         </div>
+
                                     </div>
 
                                     <div className="checkout-field">
+
                                         <label>PIN Code *</label>
 
                                         <input
@@ -621,20 +1230,26 @@ function Checkout() {
                                             inputMode="numeric"
                                             value={formData.pincode}
                                             onChange={(e) => {
-                                                const value = e.target.value.replace(/\D/g, "");
+
+                                                const value =
+                                                    e.target.value.replace(/\D/g, "");
+
                                                 handleChange({
                                                     target: {
                                                         name: "pincode",
                                                         value
                                                     }
                                                 });
+
                                             }}
                                             placeholder="6-digit PIN code"
                                             required
                                         />
+
                                     </div>
 
                                     <div className="checkout-field full-width">
+
                                         <label>Full Delivery Address *</label>
 
                                         <textarea
@@ -644,9 +1259,11 @@ function Checkout() {
                                             placeholder="House number, street, area, landmark..."
                                             required
                                         />
+
                                     </div>
 
                                     <div className="checkout-field">
+
                                         <label>City *</label>
 
                                         <input
@@ -657,9 +1274,11 @@ function Checkout() {
                                             placeholder="Enter city"
                                             required
                                         />
+
                                     </div>
 
                                     <div className="checkout-field">
+
                                         <label>State *</label>
 
                                         <input
@@ -670,6 +1289,7 @@ function Checkout() {
                                             placeholder="Enter state"
                                             required
                                         />
+
                                     </div>
 
                                 </div>
@@ -708,11 +1328,11 @@ function Checkout() {
                                                 maxLength="6"
                                                 inputMode="numeric"
                                                 value={otp}
-                                                onChange={(e) =>
+                                                onChange={(e) => {
                                                     setOtp(
                                                         e.target.value.replace(/\D/g, "")
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                                 placeholder="Enter OTP"
                                             />
 
@@ -779,6 +1399,8 @@ function Checkout() {
 
                                 <div className="payment-options">
 
+                                    {/* CASH ON DELIVERY */}
+
                                     <label className={
                                         paymentMethod === "cod"
                                             ? "payment-option active"
@@ -790,9 +1412,9 @@ function Checkout() {
                                             name="payment"
                                             value="cod"
                                             checked={paymentMethod === "cod"}
-                                            onChange={(e) =>
-                                                setPaymentMethod(e.target.value)
-                                            }
+                                            onChange={(e) => {
+                                                setPaymentMethod(e.target.value);
+                                            }}
                                         />
 
                                         <span className="payment-icon">
@@ -800,16 +1422,23 @@ function Checkout() {
                                         </span>
 
                                         <span className="payment-info">
-                                            <strong>Cash on Delivery</strong>
+
+                                            <strong>
+                                                Cash on Delivery
+                                            </strong>
+
                                             <small>
                                                 Pay when your order arrives
                                             </small>
+
                                         </span>
 
                                     </label>
 
+                                    {/* RAZORPAY */}
+
                                     <label className={
-                                        paymentMethod === "upi"
+                                        paymentMethod === "razorpay"
                                             ? "payment-option active"
                                             : "payment-option"
                                     }>
@@ -817,40 +1446,11 @@ function Checkout() {
                                         <input
                                             type="radio"
                                             name="payment"
-                                            value="upi"
-                                            checked={paymentMethod === "upi"}
-                                            onChange={(e) =>
-                                                setPaymentMethod(e.target.value)
-                                            }
-                                        />
-
-                                        <span className="payment-icon">
-                                            📱
-                                        </span>
-
-                                        <span className="payment-info">
-                                            <strong>UPI Payment</strong>
-                                            <small>
-                                                Google Pay, PhonePe, Paytm
-                                            </small>
-                                        </span>
-
-                                    </label>
-
-                                    <label className={
-                                        paymentMethod === "card"
-                                            ? "payment-option active"
-                                            : "payment-option"
-                                    }>
-
-                                        <input
-                                            type="radio"
-                                            name="payment"
-                                            value="card"
-                                            checked={paymentMethod === "card"}
-                                            onChange={(e) =>
-                                                setPaymentMethod(e.target.value)
-                                            }
+                                            value="razorpay"
+                                            checked={paymentMethod === "razorpay"}
+                                            onChange={(e) => {
+                                                setPaymentMethod(e.target.value);
+                                            }}
                                         />
 
                                         <span className="payment-icon">
@@ -858,25 +1458,42 @@ function Checkout() {
                                         </span>
 
                                         <span className="payment-info">
-                                            <strong>Debit / Credit Card</strong>
+
+                                            <strong>
+                                                Online Payment with Razorpay
+                                            </strong>
+
                                             <small>
-                                                Visa, Mastercard, RuPay
+                                                UPI, Google Pay, PhonePe, Cards and Net Banking
                                             </small>
+
                                         </span>
 
                                     </label>
 
                                 </div>
 
-                                {paymentMethod !== "cod" && (
-                                    <p className="demo-payment-note">
-                                        Demo mode: No actual payment will be processed.
-                                    </p>
+                                {paymentMethod === "razorpay" && (
+
+                                    <div className="razorpay-info">
+
+                                        <p>
+                                            <strong>Secure Online Payment</strong>
+                                        </p>
+
+                                        <p>
+                                            You will be redirected to Razorpay's
+                                            secure payment window to complete
+                                            your payment.
+                                        </p>
+
+                                    </div>
+
                                 )}
 
                             </section>
 
-                            {/* ERROR */}
+                            {/* ERROR MESSAGE */}
 
                             {error && (
 
@@ -886,23 +1503,27 @@ function Checkout() {
 
                             )}
 
-                            {/* PLACE ORDER */}
+                            {/* PLACE ORDER BUTTON */}
 
                             <button
                                 type="submit"
-                                disabled={!otpVerified}
+                                disabled={!otpVerified || loading}
                                 className="checkout-primary-btn place-order-btn"
                             >
 
-                                {otpVerified
-                                    ? `Confirm Order • ${formatPrice(total)}`
-                                    : "Verify Mobile Number First"
+                                {loading
+                                    ? "Processing..."
+                                    : paymentMethod === "razorpay"
+                                        ? `Pay ${formatPrice(total)}`
+                                        : otpVerified
+                                            ? `Confirm Order • ${formatPrice(total)}`
+                                            : "Verify Mobile Number First"
                                 }
 
                             </button>
 
                             <p className="checkout-secure-text">
-                                🔒 Demo checkout • No real payment processed
+                                🔒 Secure checkout with KONFiZ
                             </p>
 
                         </form>
@@ -921,13 +1542,19 @@ function Checkout() {
                                 {totalItems} items in your cart
                             </p>
 
+                            {/* PRODUCT LIST */}
+
                             <div className="checkout-products">
 
                                 {cart.map((item, index) => (
 
                                     <div
                                         className="checkout-product"
-                                        key={item.id || item.productId || index}
+                                        key={
+                                            item.id ||
+                                            item.productId ||
+                                            index
+                                        }
                                     >
 
                                         {getItemImage(item) ? (
@@ -956,10 +1583,11 @@ function Checkout() {
                                             </small>
 
                                             {item.addOns?.length > 0 && (
+
                                                 <small>
                                                     Extras: {
                                                         item.addOns
-                                                            .map(extra =>
+                                                            .map((extra) =>
                                                                 typeof extra === "string"
                                                                     ? extra
                                                                     : extra.name
@@ -967,6 +1595,7 @@ function Checkout() {
                                                             .join(", ")
                                                     }
                                                 </small>
+
                                             )}
 
                                         </div>
@@ -983,46 +1612,76 @@ function Checkout() {
 
                             </div>
 
-                            {/* PRICE DETAILS */}
+                            {/* PRICE BREAKDOWN */}
 
                             <div className="checkout-price-row">
+
                                 <span>Subtotal</span>
-                                <strong>{formatPrice(subtotal)}</strong>
+
+                                <strong>
+                                    {formatPrice(subtotal)}
+                                </strong>
+
                             </div>
 
                             {taxType === "inter" ? (
 
                                 <div className="checkout-price-row">
+
                                     <span>IGST</span>
-                                    <strong>{formatPrice(igstAmount)}</strong>
+
+                                    <strong>
+                                        {formatPrice(igstAmount)}
+                                    </strong>
+
                                 </div>
 
                             ) : (
 
                                 <>
+
                                     <div className="checkout-price-row">
+
                                         <span>CGST</span>
-                                        <strong>{formatPrice(cgstAmount)}</strong>
+
+                                        <strong>
+                                            {formatPrice(cgstAmount)}
+                                        </strong>
+
                                     </div>
 
                                     <div className="checkout-price-row">
+
                                         <span>SGST</span>
-                                        <strong>{formatPrice(sgstAmount)}</strong>
+
+                                        <strong>
+                                            {formatPrice(sgstAmount)}
+                                        </strong>
+
                                     </div>
+
                                 </>
 
                             )}
 
                             <div className="checkout-price-row">
+
                                 <span>Delivery Charges</span>
+
                                 <strong className="free-delivery">
                                     FREE
                                 </strong>
+
                             </div>
 
                             <div className="checkout-total-row">
+
                                 <span>Grand Total</span>
-                                <strong>{formatPrice(total)}</strong>
+
+                                <strong>
+                                    {formatPrice(total)}
+                                </strong>
+
                             </div>
 
                             <div className="checkout-happiness">
@@ -1036,6 +1695,9 @@ function Checkout() {
                 </div>
 
             </div>
+
+            <Footer />
+
         </>
     );
 }

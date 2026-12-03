@@ -1,10 +1,9 @@
 
 import React, { useEffect, useState } from "react";
 import "../style/hero.css";
-import Icecream from "../images/banner/pngtree-strawberry-ice-cream-cone-png.png";
-import IcecreamA from "../images/banner/pngtree-strawberry-ice-cream-scoops-in-a-ceramic-bowl-png-image_19959097.png";
-import IcecreamB from "../images/banner/pngtree-strawberry-sweet-ice-cream-on-scoop.png";
+import imageSchema from "../data/imageschema";
 
+// SLIDER CONTENT
 const slides = [
     {
         eyebrow: "Delightful Creamy",
@@ -12,7 +11,8 @@ const slides = [
         subtitle: "Made With Love!",
         description:
             "Indulge in our handcrafted ice cream made with rich ingredients, bold flavours, and pure creamy bliss.",
-        image: IcecreamA,
+        image: imageSchema.images.slider[0].src,
+        imageAlt: imageSchema.images.slider[0].alt,
         button: "Buy Now",
         social: "100+",
     },
@@ -22,7 +22,8 @@ const slides = [
         subtitle: "Taste The Magic!",
         description:
             "Discover exciting flavours, delicious combinations and unforgettable moments with every scoop.",
-        image: IcecreamB,
+        image: imageSchema.images.slider[1].src,
+        imageAlt: imageSchema.images.slider[1].alt,
         button: "Explore Flavours",
         social: "100+",
     },
@@ -32,7 +33,8 @@ const slides = [
         subtitle: "Scoop Your Smile!",
         description:
             "From creamy classics to delightful new creations, there is always a reason to treat yourself.",
-        image: Icecream,
+        image: imageSchema.images.slider[2].src,
+        imageAlt: imageSchema.images.slider[2].alt,
         button: "Shop Now",
         social: "100+",
     },
@@ -45,6 +47,7 @@ function HeroSlider() {
 
     const slide = slides[currentSlide];
 
+    // AUTO SLIDER
     useEffect(() => {
         if (paused) return;
 
@@ -55,16 +58,19 @@ function HeroSlider() {
         return () => clearInterval(timer);
     }, [paused]);
 
+    // NEXT SLIDE
     const nextSlide = () => {
         setCurrentSlide((prev) => (prev + 1) % slides.length);
     };
 
+    // PREVIOUS SLIDE
     const prevSlide = () => {
         setCurrentSlide(
             (prev) => (prev - 1 + slides.length) % slides.length
         );
     };
 
+    // MOUSE MOVEMENT EFFECT
     const handleMouseMove = (e) => {
         if (window.innerWidth <= 768) return;
 
@@ -79,6 +85,7 @@ function HeroSlider() {
         });
     };
 
+    // SCROLL TO PRODUCTS
     const scrollToProducts = () => {
         document.getElementById("products")?.scrollIntoView({
             behavior: "smooth",
@@ -130,7 +137,7 @@ function HeroSlider() {
 
                         <img
                             src={slide.image}
-                            alt="KONFiZ delicious ice cream"
+                            alt={slide.imageAlt}
                             className="hero-icecream-image"
                         />
 
@@ -158,18 +165,18 @@ function HeroSlider() {
                         <h2>{slide.subtitle}</h2>
 
                         <div className="hero-fruit-decoration">
-                            <span>🍓</span>
-                            <span>🍒</span>
-                            <span>🍓</span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
                         </div>
                     </div>
 
                     {/* Customer social proof */}
                     <div className="hero-social-card">
                         <div className="hero-avatar-list">
-                            <span>😊</span>
-                            <span>😍</span>
-                            <span>🥰</span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
                         </div>
 
                         <div className="hero-social-count">
@@ -203,12 +210,7 @@ function HeroSlider() {
                     </div>
 
                     <button
-                        onClick={nextSlide}
-                        aria-label="Next slide"
-                    >
-                        →
-                    </button>
-
+                        onClick={nextSlide}  aria-label="Next slide" >  → </button>
                 </div>
 
                 {/* Scroll animation */}

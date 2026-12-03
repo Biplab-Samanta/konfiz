@@ -1,29 +1,32 @@
 
-import React, { useState } from "react";
+import React, {  } from "react";
 import { Link } from "react-router-dom";
+import DynamicIcon from "./dynamicIcon";
+import imageSchema from "../data/imageschema";
+
 import "../style/footer.css";
 
 function Footer() {
 
-    const [email, setEmail] = useState("");
+    // const [email, setEmail] = useState("");
 
-    const handleSubscribe = (e) => {
-        e.preventDefault();
+    // const handleSubscribe = (e) => {
+    //     e.preventDefault();
 
-        if (!email.trim()) {
-            alert("Please enter your email address.");
-            return;
-        }
+    //     if (!email.trim()) {
+    //         alert("Please enter your email address.");
+    //         return;
+    //     }
 
-        alert("Thank you for subscribing to KONFiZ!");
-        setEmail("");
-    };
+    //     alert("Thank you for subscribing to KONFiZ!");
+    //     setEmail("");
+    // };
 
     return (
         <footer className="konfiz-footer">
 
             {/* NEWSLETTER */}
-            <div className="footer-newsletter">
+            {/* <div className="footer-newsletter">
                 <div className="footer-newsletter-content">
                     <span className="footer-small-title">
                         STAY IN TOUCH
@@ -53,7 +56,7 @@ function Footer() {
                         Subscribe →
                     </button>
                 </form>
-            </div>
+            </div> */}
 
 
             {/* MAIN FOOTER */}
@@ -62,8 +65,12 @@ function Footer() {
                 {/* BRAND */}
                 <div className="footer-brand">
                     <Link to="/" className="footer-logo">
-                        <span className="footer-logo-icon">🍦</span>
-                        <span>KONFiZ</span>
+                        <span className="footer-logo-icon"> <img
+                            src={imageSchema.brand.logo.src}
+                            alt={imageSchema.brand.logo.alt}
+                            className="navbar-logo"
+                        /></span>
+
                     </Link>
 
                     <p className="footer-tagline">
@@ -77,24 +84,56 @@ function Footer() {
                     </p>
 
                     <div className="footer-socials">
-                        <a href="https://www.instagram.com/"
+                        <a href="#"
                             target="_blank"
                             rel="noreferrer"
                             aria-label="Instagram">
+                            <svg
+                                className="social-icon instagram-icon"
+                                width="24px"
+                                height="24px"
+                                viewBox="0 0 24 24"
+                                role="img"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <title>Instagram icon</title>
+                                <path
+                                    fill="currentColor"
+                                    d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.25-3.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"
+                                />
+                            </svg>
                             Instagram
                         </a>
 
-                        <a href="https://www.facebook.com/"
+                        <a href="#"
                             target="_blank"
                             rel="noreferrer"
                             aria-label="Facebook">
+                            <svg width="24px" height="24px" viewBox="0 0 24 24" role="img" xmlns="http://www.w3.org/2000/svg">
+                            <title>Facebook icon</title>
+                            <path fill="currentColor" 
+                            d="M23.9981 11.9991C23.9981 5.37216 18.626 0 11.9991 0C5.37216 0 0 5.37216 0 11.9991C0 17.9882 4.38789 22.9522 10.1242 23.8524V15.4676H7.07758V11.9991H10.1242V9.35553C10.1242 6.34826 11.9156 4.68714 14.6564 4.68714C15.9692 4.68714 17.3424 4.92149 17.3424 4.92149V7.87439H15.8294C14.3388 7.87439 13.8739 8.79933 13.8739 9.74824V11.9991H17.2018L16.6698 15.4676H13.8739V23.8524C19.6103 22.9522 23.9981 17.9882 23.9981 11.9991Z" /></svg>
                             Facebook
                         </a>
 
-                        <a href="https://www.youtube.com/"
+                        <a href="#"
                             target="_blank"
                             rel="noreferrer"
                             aria-label="YouTube">
+                            <svg
+                                className="social-icon youtube-icon"
+                                width="24px"
+                                height="24px"
+                                viewBox="0 0 24 24"
+                                role="img"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <title>YouTube icon</title>
+                                <path
+                                    fill="currentColor"
+                                    d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"
+                                />
+                            </svg>
                             YouTube
                         </a>
                     </div>
@@ -116,7 +155,7 @@ function Footer() {
 
 
                 {/* CATEGORIES */}
-                <div className="footer-column">
+                {/* <div className="footer-column">
                     <h3>Our Products</h3>
 
                     <ul>
@@ -126,7 +165,7 @@ function Footer() {
                         <li><Link to="/products">Sundaes</Link></li>
                         <li><Link to="/products">Special Flavours</Link></li>
                     </ul>
-                </div>
+                </div> */}
 
 
                 {/* CUSTOMER SUPPORT */}
@@ -138,7 +177,7 @@ function Footer() {
                         <li><Link to="/faq">FAQs</Link></li>
                         <li><Link to="/orders">Track Order</Link></li>
                         <li><Link to="/privacy-policy">Privacy Policy</Link></li>
-                        <li><Link to="/terms">Terms & Conditions</Link></li>
+                        <li><Link to="/terms-and-conditions">Terms & Conditions</Link></li>
                     </ul>
                 </div>
 
@@ -147,23 +186,35 @@ function Footer() {
                 <div className="footer-column footer-contact">
                     <h3>Get in Touch</h3>
 
-                    <p>📍 West Bengal, India</p>
+                    <p><DynamicIcon
+                        name="location"
+                        size={14}
+                    /> West Bengal, India</p>
 
                     <p>
-                        📧
+                        <DynamicIcon
+                            name="email"
+                            size={14}
+                        />
                         <a href="mailto:smg.biplab@gmail.com">
                             smg.biplab@gmail.com
                         </a>
                     </p>
 
                     <p>
-                        📞
+                        <DynamicIcon
+                            name="phone"
+                            size={14}
+                        />
                         <a href="tel:+919230967112">
                             +91 9230967112
                         </a>
                     </p>
 
-                    <p>🕒 Mon – Sun: 10 AM – 10 PM</p>
+                    <p><DynamicIcon
+                        name="clock"
+                        size={14}
+                    /> Mon – Sun: 10 AM – 10 PM</p>
                 </div>
 
             </div>
@@ -178,7 +229,7 @@ function Footer() {
                 </p>
 
                 <p className="footer-made">
-                    Made with ❤️ for Ice Cream Lovers
+                    Made with Love for Ice Cream Lovers
                 </p>
 
                 <div className="footer-payment">

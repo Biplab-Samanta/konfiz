@@ -1,7 +1,6 @@
 
 import React, { useMemo, useState } from "react";
 import "../../style/add_product.css";
-// import { addProduct } from "../../data/products/productStore";
 
 const DEFAULT_WEIGHTS = [100, 250, 500, 1000];
 
@@ -12,7 +11,8 @@ const initialForm = {
     flavour: "",
     servingSuggestion: "",
     stock: "0",
-    rating: "0"
+    rating: "0",
+    gstRate: "18"
 };
 
 function AddProduct({ onAddProduct, onCancel, categories = [] }) {
@@ -135,11 +135,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             );
     }, [selectedCategory]);
 
-    // const validSubcategories = availableSubcategories.filter(
-    //     (subcategory) =>
-    //         selectedSubcategoryIds.includes(subcategory.id)
-    // );
-
     // =====================================
     // GENERAL HANDLERS
     // =====================================
@@ -206,6 +201,38 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             setFormData((prev) => ({
                 ...prev,
                 rating: value
+            }));
+        }
+
+        setError("");
+    };
+
+    // =====================================
+    // GST HANDLER
+    // =====================================
+
+    const handleGSTChange = (e) => {
+        const value = e.target.value;
+
+        if (value === "") {
+            setFormData((prev) => ({
+                ...prev,
+                gstRate: ""
+            }));
+            setError("");
+            return;
+        }
+
+        const gst = Number(value);
+
+        if (
+            Number.isFinite(gst) &&
+            gst >= 0 &&
+            gst <= 100
+        ) {
+            setFormData((prev) => ({
+                ...prev,
+                gstRate: value
             }));
         }
 
@@ -326,7 +353,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
     // IMAGE HANDLERS
     // =====================================
 
-
     const readImage = (file) => {
         return new Promise((resolve, reject) => {
             if (!file || !file.type.startsWith("image/")) {
@@ -371,7 +397,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                     URL.revokeObjectURL(objectUrl);
 
                     resolve(compressedImage);
-
                 } catch (error) {
                     URL.revokeObjectURL(objectUrl);
                     reject(error);
@@ -386,7 +411,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             image.src = objectUrl;
         });
     };
-
 
     const handleMainImageChange = async (e) => {
         const file = e.target.files?.[0];
@@ -515,28 +539,12 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             setError("Please upload the main product image.");
             return;
         }
+
         if (!formData.sku.trim()) {
             setError("Please enter the product SKU.");
             return;
         }
 
-        //     const duplicateSKU = (() => {
-        //         const existing = JSON.parse(
-        //             localStorage.getItem("konfizProducts") || "[]"
-        //         );
-
-        //         return existing.some(
-        //             product =>
-        //                 String(product.sku || "").toLowerCase() ===
-        //                 formData.sku.trim().toLowerCase()
-        //         );
-        //     }
-        // )();
-
-        //     if (duplicateSKU) {
-        //         setError("This SKU already exists.");
-        //         return;
-        //     }
         // RATING VALIDATION
 
         const rating = Number(formData.rating);
@@ -547,9 +555,21 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             rating < 0 ||
             rating > 5
         ) {
-            setError(
-                "Product rating must be between 0 and 5."
-            );
+            setError("Product rating must be between 0 and 5.");
+            return;
+        }
+
+        // GST VALIDATION
+
+        const gstRate = Number(formData.gstRate);
+
+        if (
+            formData.gstRate === "" ||
+            !Number.isFinite(gstRate) ||
+            gstRate < 0 ||
+            gstRate > 100
+        ) {
+            setError("Enter a valid GST percentage between 0 and 100.");
             return;
         }
 
@@ -605,9 +625,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             !Number.isInteger(stock) ||
             stock < 0
         ) {
-            setError(
-                "Enter a valid available stock quantity."
-            );
+            setError("Enter a valid available stock quantity.");
             return;
         }
 
@@ -618,9 +636,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             weight,
             unit: weightUnit,
             price: Number(weightPrices[weight].price),
-            offerPrice: Number(
-                weightPrices[weight].offerPrice
-            )
+            offerPrice: Number(weightPrices[weight].offerPrice)
         }));
 
         // FLAVOURS
@@ -654,6 +670,9 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
 
             rating: Number(formData.rating),
 
+            // PRODUCT GST
+            gstRate: Number(formData.gstRate),
+
             categoryId: selectedCategoryId,
             category: selectedCategory.name,
 
@@ -667,14 +686,9 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             ),
 
             // BACKWARD COMPATIBILITY
-            subcategoryId:
-                validSubcategories[0]?.id || "",
-
-            subcategory:
-                validSubcategories[0]?.name || "",
-
-            subcategoryName:
-                validSubcategories[0]?.name || "",
+            subcategoryId: validSubcategories[0]?.id || "",
+            subcategory: validSubcategories[0]?.name || "",
+            subcategoryName: validSubcategories[0]?.name || "",
 
             // FLAVOURS
             flavour: flavours.join(", "),
@@ -701,7 +715,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
 
             // IMAGES
             image: mainImage,
-
             images: [
                 mainImage,
                 ...galleryImages
@@ -723,8 +736,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             available: stock > 0,
 
             // SERVING SUGGESTION
-            servingSuggestion:
-                formData.servingSuggestion.trim(),
+            servingSuggestion: formData.servingSuggestion.trim(),
 
             // STATUS
             status: "active",
@@ -733,41 +745,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
         };
-
-        // SAVE PRODUCT
-
-        //     try {
-        //         const savedProduct = addProduct(newProduct);
-
-        //         if (!savedProduct) {
-        //             setError(
-        //                 "Product could not be saved. Storage may be full. Please check the browser console."
-        //             );
-        //             return;
-        //         }
-
-        //         alert(
-        //             `${savedProduct.name} added successfully!`
-        //         );
-
-        //         if (typeof onAddProduct === "function") {
-        //             onAddProduct(savedProduct);
-        //         }
-
-        //         resetForm();
-
-        //     } catch (saveError) {
-        //         console.error(
-        //             "Product saving error:",
-        //             saveError
-        //         );
-
-        //         setError(
-        //             "Something went wrong while saving the product."
-        //         );
-        //     }
-        // };
-
 
         // SAVE PRODUCT TO MONGODB
 
@@ -790,9 +767,9 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                 return;
             }
 
-            const savedProduct = result.product;
+            const savedProduct = result.product || result;
 
-            alert(`${savedProduct.name} added successfully!`);
+            alert(`${savedProduct.name || newProduct.name} added successfully!`);
 
             if (typeof onAddProduct === "function") {
                 onAddProduct(savedProduct);
@@ -808,6 +785,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
             );
         }
     };
+
     // =====================================
     // UI
     // =====================================
@@ -855,8 +833,10 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                                 required
                             />
                         </div>
+
                         <div className="form-group">
                             <label>Product SKU *</label>
+
                             <input
                                 name="sku"
                                 value={formData.sku}
@@ -864,6 +844,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                                 placeholder="e.g. KON-BIS-001"
                                 required
                             />
+
                             <small>Enter a unique product SKU.</small>
                         </div>
 
@@ -902,36 +883,32 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                             <div className="subcategory-checkbox-list">
 
                                 {availableSubcategories.length > 0 ? (
-                                    availableSubcategories.map(
-                                        (subcategory) => (
-                                            <label
-                                                key={subcategory.id}
-                                                className="subcategory-checkbox-item"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedSubcategoryIds.includes(
+                                    availableSubcategories.map((subcategory) => (
+                                        <label
+                                            key={subcategory.id}
+                                            className="subcategory-checkbox-item"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedSubcategoryIds.includes(
+                                                    subcategory.id
+                                                )}
+                                                disabled={
+                                                    !selectedSubcategoryIds.includes(
                                                         subcategory.id
-                                                    )}
-                                                    disabled={
-                                                        !selectedSubcategoryIds.includes(
-                                                            subcategory.id
-                                                        ) &&
-                                                        selectedSubcategoryIds.length >= 2
-                                                    }
-                                                    onChange={() =>
-                                                        handleSubcategoryChange(
-                                                            subcategory.id
-                                                        )
-                                                    }
-                                                />
+                                                    ) &&
+                                                    selectedSubcategoryIds.length >= 2
+                                                }
+                                                onChange={() =>
+                                                    handleSubcategoryChange(
+                                                        subcategory.id
+                                                    )
+                                                }
+                                            />
 
-                                                <span>
-                                                    {subcategory.name}
-                                                </span>
-                                            </label>
-                                        )
-                                    )
+                                            <span>{subcategory.name}</span>
+                                        </label>
+                                    ))
                                 ) : (
                                     <small>
                                         Select a category first to see subcategories.
@@ -1130,7 +1107,6 @@ Shelf Life:
                             </small>
 
                             <div className="product-gallery-preview">
-
                                 {galleryImages.map((image, index) => (
                                     <div
                                         className="product-image-preview"
@@ -1151,7 +1127,6 @@ Shelf Life:
                                         </button>
                                     </div>
                                 ))}
-
                             </div>
                         </div>
 
@@ -1180,13 +1155,8 @@ Shelf Life:
                                     setCustomWeight("");
                                 }}
                             >
-                                <option value="ml">
-                                    Millilitre (ml)
-                                </option>
-
-                                <option value="g">
-                                    Gram (g)
-                                </option>
+                                <option value="ml">Millilitre (ml)</option>
+                                <option value="g">Gram (g)</option>
                             </select>
                         </div>
 
@@ -1194,7 +1164,6 @@ Shelf Life:
                             <label>Available Pack Sizes *</label>
 
                             <div className="pack-size-admin-list">
-
                                 {weightOptions.map((weight) => (
                                     <div
                                         className="pack-size-admin-item"
@@ -1214,11 +1183,9 @@ Shelf Life:
                                         </button>
                                     </div>
                                 ))}
-
                             </div>
 
                             <div className="add-weight-row">
-
                                 <input
                                     type="number"
                                     min="1"
@@ -1235,7 +1202,6 @@ Shelf Life:
                                 >
                                     + Add Pack Size
                                 </button>
-
                             </div>
                         </div>
 
@@ -1301,6 +1267,36 @@ Shelf Life:
                                 </div>
                             ))}
 
+                        </div>
+                    </div>
+
+                    {/* GST RATE */}
+
+                    <div className="form-group gst-rate-field">
+                        <label htmlFor="gstRate">
+                            Product GST Rate (%) *
+                        </label>
+
+                        <input
+                            id="gstRate"
+                            type="number"
+                            name="gstRate"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            value={formData.gstRate}
+                            onChange={handleGSTChange}
+                            placeholder="Enter GST percentage"
+                            required
+                        />
+
+                        <small>
+                            Set the applicable GST percentage for this product.
+                            You can enter a different rate for every product.
+                        </small>
+
+                        <div className="gst-preview">
+                            Current GST Rate: <strong>{formData.gstRate || 0}%</strong>
                         </div>
                     </div>
 
@@ -1385,7 +1381,6 @@ Shelf Life:
                             </div>
 
                             <div className="addon-list">
-
                                 {addons.map((addon) => (
                                     <div
                                         className="addon-item"
@@ -1407,13 +1402,10 @@ Shelf Life:
                                         </button>
                                     </div>
                                 ))}
-
                             </div>
 
                             {addons.length === 0 && (
-                                <small>
-                                    No add-ons added yet.
-                                </small>
+                                <small>No add-ons added yet.</small>
                             )}
                         </>
                     ) : (

@@ -2,11 +2,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+
+// component parts 
 import Navbar from "../components/navber";
+import Footer from "../components/footer";
+
 import HeroSlider from "../components/heroSlider";
 import DynamicVideo from "../components/DynamicVideo";
-import videoSchema from "../data/videoschema";
-import Footer from "../components/footer";
 import ProductGallery from "../components/productGallery/productGallery";
 import TestimonialSection from "../components/testimonials/testimonial_components";
 import { BrandPartnersStrip } from "../components/testimonials/testimonial_components";
@@ -14,6 +16,11 @@ import WhyChooseUs from "../components/whyChooseUs";
 import FAQ from "../components/faq";
 import ReachOut from "../components/ReachOut";
 
+
+// schema 
+import videoSchema from "../data/videoschema";
+
+// css part 
 import "../../src/App.css";
 
 // =====================================
@@ -30,25 +37,25 @@ const categories = [
     {
         name: "Ice Cream Cones",
         count: "12 Flavours",
-        emoji: "🍦",
+        emoji: "",
         image: "images/categories/images.jpg"
     },
     {
         name: "Family Packs",
         count: "8 Products",
-        emoji: "👨‍👩‍👧‍👦",
+        emoji: "",
         image: "images/categories/family_cube.jpg"
     },
     {
         name: "Ice Cream Tubs",
         count: "18 Products",
-        emoji: "🍨",
+        emoji: "",
         image: "images/categories/tubs.jpg"
     },
     {
         name: "Sundaes",
         count: "10 Products",
-        emoji: "🍧",
+        emoji: "",
         image: "images/categories/sundeas.jpg"
     }
 ];
@@ -89,7 +96,7 @@ function Home() {
 
                 const data = await response.json();
 
-                // Support both API response formats:
+                // Support both  API response formats:
                 // 1. [product1, product2]
                 // 2. { products: [product1, product2] }
 

@@ -1,4 +1,3 @@
-
 /* =========================================
    KONFiZ BLOG LIST PAGE
 ========================================= */
@@ -20,18 +19,15 @@
     min-height: 340px;
     padding: 80px 20px;
     display: flex;
-    justify-content: center;
+    justify-content: left;
     align-items: center;
-    text-align: center;
     position: relative;
     overflow: hidden;
+    background: url(../../images/banner/blog_1.jpg);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center center;
 
-    background:
-        linear-gradient(
-            135deg,
-            rgba(255, 239, 224, 0.95),
-            rgba(255, 222, 207, 0.92)
-        );
 }
 
 .blog-hero::before,
@@ -59,9 +55,10 @@
 }
 
 .blog-hero-content {
-    max-width: 750px;
     position: relative;
     z-index: 1;
+    width: 1320px;
+    margin: auto;
 }
 
 .blog-hero-label {

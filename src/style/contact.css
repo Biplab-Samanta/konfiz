@@ -1,0 +1,118 @@
+
+/* =====================================
+   CONTACT PAGE BANNER
+===================================== */
+
+.contact-banner {
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 20px;
+    box-sizing: border-box;
+
+    background:
+        linear-gradient(
+            120deg,
+            rgba(255, 245, 246, 0.95),
+            rgba(255, 248, 235, 0.90)
+        );
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* CONTENT */
+
+.contact-banner-content {
+    width: 100%;
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+/* SUBHEADING */
+
+.contact-banner-content > span {
+    color: #e85d75;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+/* MAIN HEADING */
+
+.contact-banner-content h1 {
+    font-size: clamp(42px, 6vw, 68px);
+    font-weight: 800;
+    margin: 20px 0;
+    color: #252525;
+    line-height: 1.2;
+}
+
+.contact-banner-content h1 span {
+    color: #e85d75;
+}
+
+/* DESCRIPTION */
+
+.contact-banner-content p {
+    color: #666666;
+    font-size: 16px;
+    line-height: 1.8;
+    margin: 0;
+}
+
+/* BREADCRUMB */
+
+.contact-breadcrumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 25px;
+    font-size: 14px;
+}
+
+.contact-breadcrumb a {
+    color: #e85d75;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.contact-breadcrumb a:hover {
+    color: #c9435c;
+}
+
+.contact-breadcrumb span:last-child {
+    color: #666666;
+}
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 600px) {
+
+    .contact-banner {
+        min-height: 300px;
+        padding: 45px 18px;
+    }
+
+    .contact-banner-content h1 {
+        font-size: 40px;
+    }
+
+    .contact-banner-content p {
+        font-size: 14px;
+    }
+
+    .contact-banner-content > span {
+        font-size: 10px;
+        letter-spacing: 2px;
+    }
+
+}

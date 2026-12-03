@@ -1,16 +1,9 @@
 
-/*
-================================================
-KONFiZ CENTRAL VIDEO SCHEMA
-================================================
-All reusable website videos are managed here.
-Product videos are excluded.
-*/
+/*  All reusable website videos are managed here.
+Product videos are excluded. */
 
 import homeVideo from "../images/banner/large.mp4";
-// import aboutVideo from "../assets/videos/about/our-story.mp4";
-// import summerVideo from "../assets/videos/promotional/summer-offer.mp4";
-// import makingVideo from "../assets/videos/general/icecream-making.mp4";
+
 
 const videoSchema = {
 

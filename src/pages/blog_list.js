@@ -116,16 +116,16 @@ const BlogList = () => {
             ===================================== */}
             <section className="blog-hero">
                 <div className="blog-hero-content">
-                    <span className="blog-hero-label">
+                    {/* <span className="blog-hero-label">
                         KONFiZ JOURNAL
-                    </span>
+                    </span> */}
 
-                    <h1>Our Blog</h1>
+                    <h1> Blogs </h1>
 
-                    <p>
+                    {/* <p>
                         Discover delicious stories, ice cream inspiration,
                         flavour guides and everything that makes life sweeter.
-                    </p>
+                    </p> */}
                 </div>
             </section>
 

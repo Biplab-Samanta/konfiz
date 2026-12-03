@@ -1,42 +1,31 @@
+import logo from "../images/brands/logo-1.webp";
 
-/*
-================================================
-KONFiZ CENTRAL IMAGE SCHEMA
-================================================
-All common website images are managed here.
-Product images are intentionally excluded.
-*/
+// HERO SLIDER
+import Icecream from "../images/banner/pngtree-strawberry-ice-cream-cone-png.png";
+import IcecreamA from "../images/banner/pngtree-strawberry-ice-cream-scoops-in-a-ceramic-bowl-png-image_19959097.png";
+import IcecreamB from "../images/banner/pngtree-strawberry-sweet-ice-cream-on-scoop.png";
 
-import logo from "../assets/images/logo/konfiz-logo.png";
+// // BANNERS
+// import offerBanner from "../assets/images/banners/offer-banner.jpg";
+// import summerBanner from "../assets/images/banners/summer-banner.jpg";
+// import icecreamBanner from "../images/banner/sundae-a-la-creme-glacee-maison-.jpg";
 
-// HERO SLIDER IMAGES
-import hero1 from "../assets/images/hero/hero-1.jpg";
-import hero2 from "../assets/images/hero/hero-2.jpg";
-import hero3 from "../assets/images/hero/hero-3.jpg";
+// // CATEGORIES
+// import cones from "../assets/images/categories/cones.jpg";
+// import tubs from "../assets/images/categories/tubs.jpg";
+// import familyPacks from "../assets/images/categories/family-packs.jpg";
+// import sundaes from "../assets/images/categories/sundaes.jpg";
 
-// BANNER IMAGES
-import offerBanner from "../assets/images/banners/offer-banner.jpg";
-import summerBanner from "../assets/images/banners/summer-banner.jpg";
-import icecream from "../images/banner/sundae-a-la-creme-glacee-maison-.jpg";
+// // ABOUT
+// import ourStory from "../assets/images/about/our-story.jpg";
 
-// CATEGORY IMAGES
-import cones from "../assets/images/categories/cones.jpg";
-import tubs from "../assets/images/categories/tubs.jpg";
-import familyPacks from "../assets/images/categories/family-packs.jpg";
-import sundaes from "../assets/images/categories/sundaes.jpg";
-
-// ABOUT IMAGES
-import ourStory from "../assets/images/about/our-story.jpg";
-
-// GENERAL IMAGES
-import delivery from "../assets/images/general/delivery.jpg";
-import quality from "../assets/images/general/quality.jpg";
-
+// // GENERAL
+// import delivery from "../assets/images/general/delivery.jpg";
+// import quality from "../assets/images/general/quality.jpg";
 
 
 const imageSchema = {
 
-    // BRAND
     brand: {
         logo: {
             src: logo,
@@ -44,108 +33,71 @@ const imageSchema = {
         }
     },
 
-    // HERO SLIDER
-    hero: [
-        {
-            id: 1,
-            image: hero1,
-            alt: "KONFiZ delicious ice cream",
-            eyebrow: "MADE FOR YOUR HAPPY MOMENTS",
-            title: "A Little Scoop",
-            highlight: "Of Happiness.",
-            description:
-                "Life is better with ice cream. Discover your favourite flavours and make every moment delicious.",
-            note: "Fresh flavours. Endless happiness.",
-            badge: "100% Happiness",
-            badgeText: "In every scoop"
-        },
+    images: {
 
-        {
-            id: 2,
-            image: hero2,
-            alt: "Fresh and creamy ice cream",
-            eyebrow: "TASTE THE MAGIC",
-            title: "Sweet Moments",
-            highlight: "Made Special.",
-            description:
-                "From creamy classics to exciting new flavours, find the perfect scoop for every occasion.",
-            note: "Every flavour tells a story.",
-            badge: "Fresh & Creamy",
-            badgeText: "Made with love"
-        },
+        // HERO SLIDER
+        slider: [
+            {
+                id: 1,
+                src: IcecreamA,
+                alt: "Strawberry ice cream scoops in a ceramic bowl"
+            },
+            {
+                id: 2,
+                src: IcecreamB,
+                alt: "Strawberry sweet ice cream on a scoop"
+            },
+            {
+                id: 3,
+                src: Icecream,
+                alt: "Strawberry ice cream cone"
+            }
+        ],
 
-        {
-            id: 3,
-            image: hero3,
-            alt: "Delicious ice cream flavours",
-            eyebrow: "HAPPINESS IN EVERY BITE",
-            title: "Discover Your",
-            highlight: "Favourite Flavour.",
-            description:
-                "Treat yourself to delicious ice cream and turn ordinary days into extraordinary memories.",
-            note: "Scoop more. Smile more.",
-            badge: "Pure Delight",
-            badgeText: "A taste of joy"
-        }
-    ],
+        // BANNERS
+        // banners: {
+        //     offers: {
+        //         src: offerBanner,
+        //         alt: "KONFiZ special offers"
+        //     },
+        //     summer: {
+        //         src: summerBanner,
+        //         alt: "KONFiZ summer special"
+        //     },
+        //     icecream: {
+        //         src: icecreamBanner,
+        //         alt: "Delicious homemade ice cream sundae"
+        //     }
+        // },
 
-    // PROMOTIONAL BANNERS
-    banners: {
-        offers: {
-            src: offerBanner,
-            alt: "KONFiZ special offers"
-        },
+        // // CATEGORIES
+        // categories: {
+        //     cones: { src: cones, alt: "Ice cream cones" },
+        //     tubs: { src: tubs, alt: "Ice cream tubs" },
+        //     familyPacks: { src: familyPacks, alt: "Family ice cream packs" },
+        //     sundaes: { src: sundaes, alt: "Ice cream sundaes" }
+        // },
 
-        summer: {
-            src: summerBanner,
-            alt: "KONFiZ summer special"
-        }
-    },
+        // // ABOUT
+        // about: {
+        //     story: {
+        //         src: ourStory,
+        //         alt: "KONFiZ our story"
+        //     }
+        // },
 
-    // CATEGORY IMAGES
-    categories: {
-        cones: {
-            src: cones,
-            alt: "Ice cream cones"
-        },
-
-        tubs: {
-            src: tubs,
-            alt: "Ice cream tubs"
-        },
-
-        familyPacks: {
-            src: familyPacks,
-            alt: "Family ice cream packs"
-        },
-
-        sundaes: {
-            src: sundaes,
-            alt: "Ice cream sundaes"
-        }
-    },
-
-    // ABOUT US
-    about: {
-        story: {
-            src: ourStory,
-            alt: "KONFiZ our story"
-        }
-    },
-
-    // GENERAL WEBSITE IMAGES
-    general: {
-        delivery: {
-            src: delivery,
-            alt: "Ice cream delivery"
-        },
-
-        quality: {
-            src: quality,
-            alt: "Quality ice cream ingredients"
-        }
+        // GENERAL
+        // general: {
+        //     delivery: {
+        //         src: delivery,
+        //         alt: "Ice cream delivery"
+        //     },
+        //     quality: {
+        //         src: quality,
+        //         alt: "Quality ice cream ingredients"
+        //     }
+        // }
     }
-
 };
 
 export default imageSchema;

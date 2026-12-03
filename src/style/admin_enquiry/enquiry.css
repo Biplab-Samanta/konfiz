@@ -1,0 +1,219 @@
+
+.reachout-admin {
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.reachout-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.reachout-header h2 {
+    margin: 0 0 6px;
+}
+
+.reachout-header p {
+    color: #777;
+    margin: 0;
+}
+
+.reachout-refresh-btn,
+.reachout-reset-btn,
+.reachout-download-btn {
+    border: none;
+    padding: 11px 18px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.reachout-refresh-btn,
+.reachout-reset-btn {
+    background: #eee;
+    color: #333;
+}
+
+.reachout-download-btn {
+    background: #c56b32;
+    color: white;
+}
+
+.reachout-download-btn:hover {
+    background: #a95320;
+}
+
+.reachout-download-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.reachout-summary {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.reachout-summary-card {
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+    padding: 18px 25px;
+    min-width: 150px;
+}
+
+.reachout-summary-card h3 {
+    margin: 0 0 5px;
+    font-size: 25px;
+    color: #c56b32;
+}
+
+.reachout-summary-card p {
+    margin: 0;
+    color: #777;
+}
+
+.reachout-filters {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 18px;
+    margin-bottom: 20px;
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+}
+
+.reachout-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+    min-width: 150px;
+}
+
+.reachout-filter-group label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.reachout-filter-group input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.reachout-table-container {
+    width: 100%;
+    overflow-x: auto;
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+}
+
+.reachout-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.reachout-table th {
+    background: #f5f5f5;
+    padding: 14px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.reachout-table td {
+    padding: 14px;
+    border-top: 1px solid #eee;
+    font-size: 13px;
+    vertical-align: top;
+}
+
+.reachout-table tbody tr:hover {
+    background: #fafafa;
+}
+
+.reachout-message-cell {
+    min-width: 200px;
+    max-width: 300px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.reachout-status {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    background: #eee;
+}
+
+.reachout-status.new {
+    color: #9b6800;
+    background: #fff0d5;
+}
+
+.reachout-status.contacted {
+    color: #1762a3;
+    background: #e0efff;
+}
+
+.reachout-status.resolved {
+    color: #247542;
+    background: #dff5e7;
+}
+
+.reachout-empty,
+.reachout-message {
+    text-align: center;
+    padding: 30px !important;
+    color: #777;
+}
+
+.reachout-error {
+    padding: 25px;
+    color: #c62828;
+}
+
+.reachout-error button {
+    margin-left: 12px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+.reachout-footer {
+    padding: 15px 5px;
+    color: #777;
+    font-size: 13px;
+}
+
+@media (max-width: 650px) {
+    .reachout-admin {
+        padding: 10px;
+    }
+
+    .reachout-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .reachout-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .reachout-filter-group {
+        width: 100%;
+    }
+}

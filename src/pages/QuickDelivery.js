@@ -18,7 +18,7 @@ import "../style/quickDelivery.css";
 // DELIVERY SETTINGS
 // =====================================================
 
-const DELIVERY_CONTACT_NUMBER = "+91XXXXXXXXXX";
+const DELIVERY_CONTACT_NUMBER = "+919230967112";
 
 const DELIVERY_MINUTES =
     DELIVERY_CONFIG?.estimatedDeliveryMinutes || 30;
@@ -653,24 +653,19 @@ function QuickDelivery() {
                                     </div>
 
                                     <div className="delivery-contact-box">
-
                                         <span>📞</span>
-
                                         <div>
                                             <small>CALL US FOR ASSISTANCE</small>
-
                                             <a href={`tel:${DELIVERY_CONTACT_NUMBER}`}>
                                                 {DELIVERY_CONTACT_NUMBER}
                                             </a>
                                         </div>
-
                                     </div>
 
                                     <p className="delivery-popup-help">
                                         Our team can help you with delivery
                                         availability and service-area enquiries.
                                     </p>
-
                                     <button
                                         type="button"
                                         className="delivery-popup-primary"
@@ -678,9 +673,7 @@ function QuickDelivery() {
                                     >
                                         Okay, Got It
                                     </button>
-
                                 </>
-
                             )}
 
                             {/* INVALID PIN POPUP */}
@@ -692,29 +685,21 @@ function QuickDelivery() {
                                     <span className="delivery-popup-tag">
                                         CHECK YOUR PIN CODE
                                     </span>
-
                                     <h2 id="delivery-popup-title">
                                         Invalid PIN Code
                                     </h2>
-
                                     <p className="delivery-popup-message">
                                         {deliveryMessage}
                                     </p>
-
                                     <button
                                         type="button"
                                         className="delivery-popup-primary"
                                         onClick={closeDeliveryPopup}
-                                    >
-                                        Try Again
+                                    > Try Again
                                     </button>
-
                                 </>
-
                             )}
-
                         </div>
-
                     </div>
 
                 )}

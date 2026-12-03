@@ -19,7 +19,7 @@
     width: 255px;
     background: #211b35;
     color: white;
-    padding: 25px 17px;
+    padding: 0;
     flex-shrink: 0;
     height: 100vh;
     position: sticky;
@@ -27,9 +27,9 @@
     overflow-y: auto;
     /* Lets sidebar scroll internally if its own links overflow 100vh */
     scroll-behavior: smooth;
-     /* Firefox thin dark scrollbar */
-  scrollbar-width: thin;
-  scrollbar-color: #4a3f6b #211b35;
+    /* Firefox thin dark scrollbar */
+    scrollbar-width: none;
+    scrollbar-color: #4a3f6b #211b35;
 }
 
 .admin-brand {
@@ -74,7 +74,6 @@
     width: 100%;
     padding: 13px;
     border: none;
-    border-radius: 8px;
     background: transparent;
     color: #c9c3d7;
     text-align: left;
@@ -84,15 +83,14 @@
 }
 
 .sidebar-item:hover {
-    background: #342b4d;
-    color: white;
+    background: #bec0c6;
+    color: #000000;
 }
 
 .sidebar-item.active {
-    background: #7049d7;
-    color: white;
+    background: #f5f6fa;
+    color: #000000;
 }
-
 .sidebar-icon {
     font-size: 18px;
     width: 22px;
@@ -246,7 +244,9 @@
     grid-template-columns: 1.5fr 1fr;
     gap: 20px;
 }
-
+label.addon-toggle {
+    display: flex;
+}
 .dashboard-panel {
     background: white;
     border: 1px solid #eee;
@@ -254,7 +254,13 @@
     padding: 23px;
     min-width: 0;
 }
-
+.panel-heading button {
+    background: #211b35;
+    padding: 10px 20px;
+    color: #fff;
+    font-size: 16px;
+    border-radius: 4px;
+}
 .panel-heading {
     display: flex;
     justify-content: space-between;

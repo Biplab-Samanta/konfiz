@@ -4,32 +4,32 @@ import "../style/whychooseus.css";
 
 const features = [
     {
-        icon: "🍦",
+        icon: "",
         title: "Premium Quality",
         description: "Made with carefully selected ingredients for delicious taste."
     },
     {
-        icon: "❤️",
+        icon: "",
         title: "Made with Love",
         description: "Every scoop is crafted to bring smiles and happiness."
     },
     {
-        icon: "🍓",
+        icon: "",
         title: "Amazing Flavours",
         description: "Explore exciting flavours for every mood and craving."
     },
     {
-        icon: "🚚",
+        icon: "",
         title: "Fresh Delivery",
         description: "Enjoy your favourite treats delivered to your doorstep."
     },
     {
-        icon: "✨",
+        icon: "",
         title: "Unique Creations",
         description: "Discover delightful combinations and special treats."
     },
     {
-        icon: "😊",
+        icon: "",
         title: "Customer Happiness",
         description: "Your satisfaction and happiness are always our priority."
     }

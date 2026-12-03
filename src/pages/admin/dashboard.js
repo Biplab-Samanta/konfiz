@@ -3,13 +3,20 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 import "../../style/dashboard.css";
+
 import AddProduct from "./addproduct";
+import ManageOrders from "./order.js";
 import Blog from "./blog";
+import ReachOut from "./reachout.js";
+import Coupon from "./cupon-code.js";
+import imageSchema from "../../data/imageschema.js";
 
 // =====================================
 // STORAGE HELPERS
 // =====================================
+
 const API_URL = "http://localhost:5000/api";
+
 const readStorage = (key, fallback = []) => {
     try {
         const data = localStorage.getItem(key);
@@ -30,47 +37,67 @@ const formatCurrency = (amount) =>
         maximumFractionDigits: 2
     });
 
-const getOrderAmount = (order) =>
-    Number(
-        order.grandTotal ??
-        order.totalAmount ??
-        order.total ??
-        order.amount ??
-        0
-    );
-
-const getOrderCustomer = (order) =>
-    order.customerName ||
-    order.customer?.name ||
-    order.name ||
-    order.customerEmail ||
-    order.email ||
-    "Customer";
-
 // =====================================
 // DASHBOARD
 // =====================================
 
 function Dashboard({ onLogout }) {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
 
+    // =====================================
+    // ADMIN CHECK
+    // =====================================
 
-    // Dashboard states
+    const isAdmin =
+        Boolean(user) &&
+        user.authenticated !== false &&
+        String(user?.role || "").trim().toLowerCase() === "admin";
+
+    const adminEmail = user?.email || "admin@konfiz.com";
+
+    // =====================================
+    // GENERAL NAVIGATION
+    // =====================================
+
+    const [activePage, setActivePage] = useState("Dashboard");
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    const navigation = [
+        { name: "Dashboard", icon: "▦" },
+        { name: "Add Product", icon: "＋" },
+        { name: "Manage Products", icon: "▤" },
+        { name: "Categories", icon: "▧" },
+        { name: "Inventory", icon: "▣" },
+        { name: "Orders", icon: "🛒" },
+        { name: "Blog", icon: "✎" },
+        { name: "Customers", icon: "♙" },
+        { name: "Enquiries", icon: "♙" },
+        { name: "Coupon", icon: "♙" },
+        { name: "Settings", icon: "⚙" }
+    ];
+
+    const selectPage = (page) => {
+        setActivePage(page);
+        setSidebarOpen(false);
+    };
+
+    const pageHeader = (title, description) => (
+        <div className="welcome-section">
+            <div>
+                <h2>{title}</h2>
+                <p>{description}</p>
+            </div>
+        </div>
+    );
+
+    // =====================================
+    // PRODUCTS
+    // =====================================
+
     const [products, setProducts] = useState([]);
     const [productsLoading, setProductsLoading] = useState(true);
     const [productsError, setProductsError] = useState("");
-
-    const navigate = useNavigate();
-
-    const isAdmin =
-        user?.authenticated === true &&
-        String(user?.role || "").toLowerCase() === "admin";
-
-    useEffect(() => {
-        if (!isAdmin) navigate("/", { replace: true });
-    }, [isAdmin, navigate]);
-
-    const adminEmail = user?.email || "admin@konfiz.com";
 
     // =====================================
     // FETCH PRODUCTS FROM MONGODB
@@ -94,7 +121,6 @@ function Dashboard({ onLogout }) {
 
                 const result = await response.json();
 
-                // Support different API response formats
                 const productList = Array.isArray(result)
                     ? result
                     : Array.isArray(result.products)
@@ -105,7 +131,6 @@ function Dashboard({ onLogout }) {
                                 ? result.data.products
                                 : [];
 
-                // Normalize MongoDB IDs for your existing dashboard
                 const normalizedProducts = productList.map(product => ({
                     ...product,
                     id: String(product._id || product.id || product.productId),
@@ -136,42 +161,6 @@ function Dashboard({ onLogout }) {
 
         fetchProducts();
     }, [isAdmin]);
-    // =====================================
-    // GENERAL NAVIGATION
-    // =====================================
-
-    const [activePage, setActivePage] = useState("Dashboard");
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-
-    const navigation = [
-        { name: "Dashboard", icon: "▦" },
-        { name: "Add Product", icon: "＋" },
-        { name: "Manage Products", icon: "▤" },
-        { name: "Categories", icon: "▧" },
-        { name: "Inventory", icon: "▣" },
-        { name: "Orders", icon: "🛒" },
-        { name: "Blog", icon: "✎" },
-        { name: "Customers", icon: "♙" },
-        { name: "Settings", icon: "⚙" }
-    ];
-
-    const selectPage = (page) => {
-        setActivePage(page);
-        setSidebarOpen(false);
-    };
-
-    const pageHeader = (title, description) => (
-        <div className="welcome-section">
-            <div>
-                <h2>{title}</h2>
-                <p>{description}</p>
-            </div>
-        </div>
-    );
-
-    // =====================================
-    // PRODUCTS
-    // =====================================
 
     const handleAddProduct = (newProduct) => {
         const product = {
@@ -183,7 +172,6 @@ function Dashboard({ onLogout }) {
         setProducts(previous => [...previous, product]);
         selectPage("Manage Products");
     };
-
 
     const handleDeleteProduct = (id) => {
         if (!window.confirm("Are you sure you want to delete this product?")) {
@@ -214,7 +202,13 @@ function Dashboard({ onLogout }) {
     const getCatId = (category) =>
         typeof category === "string"
             ? category
-            : String(category?.id || category?._id || category?.categoryId || category?.name || "");
+            : String(
+                category?.id ||
+                category?._id ||
+                category?.categoryId ||
+                category?.name ||
+                ""
+            );
 
     const getCatName = (category) =>
         typeof category === "string"
@@ -224,7 +218,12 @@ function Dashboard({ onLogout }) {
     const getSubId = (subcategory) =>
         typeof subcategory === "string"
             ? subcategory
-            : String(subcategory?.id || subcategory?._id || subcategory?.name || "");
+            : String(
+                subcategory?.id ||
+                subcategory?._id ||
+                subcategory?.name ||
+                ""
+            );
 
     const getSubName = (subcategory) =>
         typeof subcategory === "string"
@@ -258,7 +257,8 @@ function Dashboard({ onLogout }) {
         setSelectedCategoryId(id);
         setNewCategory("");
     };
-  const deleteCategory = (id) => {
+
+    const deleteCategory = (id) => {
         const category = categories.find(item => getCatId(item) === id);
         if (!category) return;
 
@@ -282,8 +282,11 @@ function Dashboard({ onLogout }) {
             previous.filter(item => getCatId(item) !== id)
         );
 
-        if (selectedCategoryId === id) setSelectedCategoryId("");
+        if (selectedCategoryId === id) {
+            setSelectedCategoryId("");
+        }
     };
+
     const addSubcategory = () => {
         const name = newSubcategory.trim();
 
@@ -319,10 +322,16 @@ function Dashboard({ onLogout }) {
 
         setCategories(previous =>
             previous.map(category => {
-                if (getCatId(category) !== selectedCategoryId) return category;
+                if (getCatId(category) !== selectedCategoryId) {
+                    return category;
+                }
 
                 const normalized = typeof category === "string"
-                    ? { id: category, name: category, subcategories: [] }
+                    ? {
+                        id: category,
+                        name: category,
+                        subcategories: []
+                    }
                     : category;
 
                 return {
@@ -343,10 +352,16 @@ function Dashboard({ onLogout }) {
 
         setCategories(previous =>
             previous.map(category => {
-                if (getCatId(category) !== categoryId) return category;
+                if (getCatId(category) !== categoryId) {
+                    return category;
+                }
 
                 const normalized = typeof category === "string"
-                    ? { id: category, name: category, subcategories: [] }
+                    ? {
+                        id: category,
+                        name: category,
+                        subcategories: []
+                    }
                     : category;
 
                 return {
@@ -357,7 +372,7 @@ function Dashboard({ onLogout }) {
                 };
             })
         );
-    };  
+    };
 
     const renderCategories = () => (
         <div className="manage-products">
@@ -391,8 +406,12 @@ function Dashboard({ onLogout }) {
                         onChange={e => setSelectedCategoryId(e.target.value)}
                     >
                         <option value="">Select Main Category</option>
+
                         {categories.map(category => (
-                            <option key={getCatId(category)} value={getCatId(category)}>
+                            <option
+                                key={getCatId(category)}
+                                value={getCatId(category)}
+                            >
                                 {getCatName(category)}
                             </option>
                         ))}
@@ -413,6 +432,7 @@ function Dashboard({ onLogout }) {
             <div className="category-list">
                 {categories.map(category => {
                     const categoryId = getCatId(category);
+
                     const subcategories = typeof category === "string"
                         ? []
                         : category.subcategories || [];
@@ -440,7 +460,17 @@ function Dashboard({ onLogout }) {
                                         >
                                             <span>{getSubName(subcategory)}</span>
 
-                                            <button type="button" onClick={() => deleteSubcategory(categoryId, getSubId(subcategory))} > ×</button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    deleteSubcategory(
+                                                        categoryId,
+                                                        getSubId(subcategory)
+                                                    )
+                                                }
+                                            >
+                                                ×
+                                            </button>
                                         </div>
                                     ))
                                 ) : (
@@ -494,7 +524,11 @@ function Dashboard({ onLogout }) {
             : categorySubcategories
                 .filter(item =>
                     String(getSubName(item)).toLowerCase() ===
-                    String(product.subcategory || product.subcategoryName || "").toLowerCase()
+                    String(
+                        product.subcategory ||
+                        product.subcategoryName ||
+                        ""
+                    ).toLowerCase()
                 )
                 .map(getSubId);
 
@@ -547,18 +581,15 @@ function Dashboard({ onLogout }) {
             offerPrice: String(
                 product.offerPrice ?? sizes[0]?.offerPrice ?? 0
             ),
-
             image: product.image || "",
             images: Array.isArray(product.images)
                 ? [...product.images]
                 : product.image
                     ? [product.image]
                     : [],
-
             hasAddons: Boolean(
                 product.hasAddons || product.addons?.length
             ),
-
             addons: Array.isArray(product.addons)
                 ? product.addons.map(addon => ({
                     ...addon,
@@ -566,7 +597,6 @@ function Dashboard({ onLogout }) {
                     active: addon.active !== false
                 }))
                 : [],
-
             status: product.status || "active"
         });
 
@@ -587,6 +617,7 @@ function Dashboard({ onLogout }) {
             [name]: value
         }));
     };
+
     // =====================================
     // EDIT PRODUCT - SUBCATEGORIES
     // =====================================
@@ -712,9 +743,7 @@ function Dashboard({ onLogout }) {
     const removeEditAddon = (index) => {
         setEditForm(previous => ({
             ...previous,
-            addons: previous.addons.filter(
-                (_, i) => i !== index
-            )
+            addons: previous.addons.filter((_, i) => i !== index)
         }));
     };
 
@@ -771,7 +800,6 @@ function Dashboard({ onLogout }) {
 
     const handleEditMainImage = async (e) => {
         const file = e.target.files?.[0];
-
         if (!file) return;
 
         try {
@@ -796,7 +824,6 @@ function Dashboard({ onLogout }) {
 
     const handleEditGalleryImages = async (e) => {
         const files = Array.from(e.target.files || []);
-
         if (!files.length) return;
 
         const currentGallery = editForm.images.filter(
@@ -810,9 +837,7 @@ function Dashboard({ onLogout }) {
         }
 
         try {
-            const images = await Promise.all(
-                files.map(readEditImage)
-            );
+            const images = await Promise.all(files.map(readEditImage));
 
             setEditForm(previous => ({
                 ...previous,
@@ -834,13 +859,13 @@ function Dashboard({ onLogout }) {
     const removeEditGalleryImage = (image) => {
         setEditForm(previous => ({
             ...previous,
-            images: previous.images.filter(
-                item => item !== image
-            )
+            images: previous.images.filter(item => item !== image)
         }));
     };
+
     const handleEditCategoryChange = (e) => {
         const categoryId = e.target.value;
+
         const category = categories.find(
             item => getCatId(item) === categoryId
         );
@@ -850,10 +875,16 @@ function Dashboard({ onLogout }) {
             categoryId,
             category: category ? getCatName(category) : "",
             subcategoryId: "",
+            subcategoryIds: [],
             subcategory: "",
-            subcategoryName: ""
+            subcategoryName: "",
+            subcategories: []
         }));
     };
+
+    // =====================================
+    // SAVE EDITED PRODUCT
+    // =====================================
 
     const saveEditedProduct = (e) => {
         e.preventDefault();
@@ -874,7 +905,6 @@ function Dashboard({ onLogout }) {
             }
         }
 
-        // UNIQUE SKU VALIDATION
         const duplicateSKU = products.some(product =>
             String(product.id) !== String(editProduct.id) &&
             String(product.sku || "").toLowerCase() ===
@@ -886,7 +916,6 @@ function Dashboard({ onLogout }) {
             return;
         }
 
-        // CATEGORY VALIDATION
         const category = categories.find(
             item => getCatId(item) === editForm.categoryId
         );
@@ -896,7 +925,6 @@ function Dashboard({ onLogout }) {
             return;
         }
 
-        // RATING VALIDATION
         const rating = Number(editForm.rating);
 
         if (!Number.isFinite(rating) || rating < 0 || rating > 5) {
@@ -904,7 +932,6 @@ function Dashboard({ onLogout }) {
             return;
         }
 
-        // STOCK VALIDATION
         const stock = Number(editForm.stock);
 
         if (!Number.isInteger(stock) || stock < 0) {
@@ -912,162 +939,139 @@ function Dashboard({ onLogout }) {
             return;
         }
 
-        // PACK VALIDATION
         if (!editForm.sizes?.length) {
             alert("Add at least one pack size.");
             return;
         }
 
-        const sizes = editForm.sizes.map((size, index) => {
-            const price = Number(size.price);
-            const offerPrice = Number(size.offerPrice);
+        try {
+            const sizes = editForm.sizes.map((size, index) => {
+                const price = Number(size.price);
+                const offerPrice = Number(size.offerPrice);
 
-            if (
-                !Number.isFinite(price) ||
-                price <= 0 ||
-                size.price === ""
-            ) {
-                throw new Error(
-                    `Enter a valid regular price for ${size.weight} ${editForm.unit}.`
-                );
-            }
-
-            if (
-                !Number.isFinite(offerPrice) ||
-                offerPrice <= 0 ||
-                size.offerPrice === ""
-            ) {
-                throw new Error(
-                    `Enter a valid offer price for ${size.weight} ${editForm.unit}.`
-                );
-            }
-
-            if (offerPrice > price) {
-                throw new Error(
-                    `Offer price cannot exceed regular price for ${size.weight} ${editForm.unit}.`
-                );
-            }
-
-            return {
-                id: size.id || index + 1,
-                weight: Number(size.weight),
-                unit: editForm.unit,
-                price,
-                offerPrice
-            };
-        });
-
-        // SUBCATEGORIES
-        const categorySubcategories =
-            typeof category === "string"
-                ? []
-                : category.subcategories || [];
-
-        const validSubcategories = categorySubcategories.filter(
-            item => editForm.subcategoryIds.includes(getSubId(item))
-        );
-
-        // ADDONS
-        const addons = editForm.hasAddons
-            ? editForm.addons.map(addon => {
-                const price = Number(addon.price);
-
-                if (!String(addon.name || "").trim()) {
-                    throw new Error("Every add-on must have a name.");
+                if (
+                    !Number.isFinite(price) ||
+                    price <= 0 ||
+                    size.price === ""
+                ) {
+                    throw new Error(
+                        `Enter a valid regular price for ${size.weight} ${editForm.unit}.`
+                    );
                 }
 
-                if (!Number.isFinite(price) || price < 0) {
+                if (
+                    !Number.isFinite(offerPrice) ||
+                    offerPrice <= 0 ||
+                    size.offerPrice === ""
+                ) {
                     throw new Error(
-                        `Invalid price for add-on ${addon.name}.`
+                        `Enter a valid offer price for ${size.weight} ${editForm.unit}.`
+                    );
+                }
+
+                if (offerPrice > price) {
+                    throw new Error(
+                        `Offer price cannot exceed regular price for ${size.weight} ${editForm.unit}.`
                     );
                 }
 
                 return {
-                    ...addon,
-                    name: addon.name.trim(),
+                    id: size.id || index + 1,
+                    weight: Number(size.weight),
+                    unit: editForm.unit,
                     price,
-                    active: addon.active !== false
+                    offerPrice
                 };
-            })
-            : [];
+            });
 
-        // IMAGE VALIDATION
-        if (!editForm.image) {
-            alert("Please upload a main product image.");
-            return;
-        }
+            const categorySubcategories =
+                typeof category === "string"
+                    ? []
+                    : category.subcategories || [];
 
-        const updatedProduct = {
-            ...editProduct,
-            ...editForm,
+            const validSubcategories = categorySubcategories.filter(
+                item => (editForm.subcategoryIds || []).includes(getSubId(item))
+            );
 
-            id: editProduct.id,
+            const addons = editForm.hasAddons
+                ? editForm.addons.map(addon => {
+                    const price = Number(addon.price);
 
-            name: editForm.name.trim(),
-            sku: editForm.sku.trim().toUpperCase(),
+                    if (!String(addon.name || "").trim()) {
+                        throw new Error("Every add-on must have a name.");
+                    }
 
-            description: editForm.description.trim(),
-            flavour: editForm.flavour.trim(),
+                    if (!Number.isFinite(price) || price < 0) {
+                        throw new Error(
+                            `Invalid price for add-on ${addon.name}.`
+                        );
+                    }
 
-            rating,
-            stock,
+                    return {
+                        ...addon,
+                        name: addon.name.trim(),
+                        price,
+                        active: addon.active !== false
+                    };
+                })
+                : [];
 
-            categoryId: editForm.categoryId,
-            category: getCatName(category),
+            if (!editForm.image) {
+                alert("Please upload a main product image.");
+                return;
+            }
 
-            subcategoryIds: validSubcategories.map(getSubId),
-            subcategories: validSubcategories.map(getSubName),
-
-            subcategoryId: validSubcategories[0]
-                ? getSubId(validSubcategories[0])
-                : "",
-
-            subcategory: validSubcategories[0]
-                ? getSubName(validSubcategories[0])
-                : "",
-
-            subcategoryName: validSubcategories[0]
-                ? getSubName(validSubcategories[0])
-                : "",
-
-            isPremium: Boolean(editForm.isPremium),
-            premium: Boolean(editForm.isPremium),
-            featured: Boolean(editForm.isPremium),
-
-            unit: editForm.unit,
-            weightOptions: sizes.map(size => size.weight),
-            sizes,
-
-            price: sizes[0].price,
-            offerPrice: sizes[0].offerPrice,
-
-            pricing: {
+            const updatedProduct = {
+                ...editProduct,
+                ...editForm,
+                id: editProduct.id,
+                name: editForm.name.trim(),
+                sku: editForm.sku.trim().toUpperCase(),
+                description: editForm.description.trim(),
+                flavour: editForm.flavour.trim(),
+                rating,
+                stock,
+                categoryId: editForm.categoryId,
+                category: getCatName(category),
+                subcategoryIds: validSubcategories.map(getSubId),
+                subcategories: validSubcategories.map(getSubName),
+                subcategoryId: validSubcategories[0]
+                    ? getSubId(validSubcategories[0])
+                    : "",
+                subcategory: validSubcategories[0]
+                    ? getSubName(validSubcategories[0])
+                    : "",
+                subcategoryName: validSubcategories[0]
+                    ? getSubName(validSubcategories[0])
+                    : "",
+                isPremium: Boolean(editForm.isPremium),
+                premium: Boolean(editForm.isPremium),
+                featured: Boolean(editForm.isPremium),
                 unit: editForm.unit,
-                sizes
-            },
+                weightOptions: sizes.map(size => size.weight),
+                sizes,
+                price: sizes[0].price,
+                offerPrice: sizes[0].offerPrice,
+                pricing: {
+                    unit: editForm.unit,
+                    sizes
+                },
+                image: editForm.image,
+                images: [
+                    editForm.image,
+                    ...editForm.images.filter(
+                        image => image !== editForm.image
+                    )
+                ],
+                hasAddons: Boolean(editForm.hasAddons),
+                addons,
+                servingSuggestion: editForm.servingSuggestion.trim(),
+                inStock: stock > 0,
+                available: stock > 0,
+                status: editForm.status || "active",
+                updatedAt: new Date().toISOString()
+            };
 
-            image: editForm.image,
-            images: [
-                editForm.image,
-                ...editForm.images.filter(
-                    image => image !== editForm.image
-                )
-            ],
-
-            hasAddons: Boolean(editForm.hasAddons),
-            addons,
-
-            servingSuggestion: editForm.servingSuggestion.trim(),
-
-            inStock: stock > 0,
-            available: stock > 0,
-
-            status: editForm.status || "active",
-
-            updatedAt: new Date().toISOString()
-        };
-
-        try {
             setProducts(previous =>
                 previous.map(product =>
                     String(product.id) === String(editProduct.id)
@@ -1077,7 +1081,6 @@ function Dashboard({ onLogout }) {
             );
 
             closeEditModal();
-
             alert("Product updated successfully!");
 
         } catch (error) {
@@ -1090,12 +1093,13 @@ function Dashboard({ onLogout }) {
         category => getCatId(category) === String(editForm?.categoryId || "")
     );
 
-    const editSubcategories = editCategory && typeof editCategory !== "string"
-        ? editCategory.subcategories || []
-        : [];
+    const editSubcategories =
+        editCategory && typeof editCategory !== "string"
+            ? editCategory.subcategories || []
+            : [];
 
     // =====================================
-    // MANAGE PRODUCTS------
+    // MANAGE PRODUCTS
     // =====================================
 
     const [productSearch, setProductSearch] = useState("");
@@ -1131,23 +1135,40 @@ function Dashboard({ onLogout }) {
                 if (productSort === "price-low") {
                     return Number(a.price || 0) - Number(b.price || 0);
                 }
+
                 if (productSort === "price-high") {
                     return Number(b.price || 0) - Number(a.price || 0);
                 }
+
                 if (productSort === "name") {
-                    return String(a.name || "").localeCompare(String(b.name || ""));
+                    return String(a.name || "").localeCompare(
+                        String(b.name || "")
+                    );
                 }
+
                 return 0;
             });
-    }, [products, productSearch, productCategoryFilter, productStockFilter, productSort]);
+    }, [
+        products,
+        productSearch,
+        productCategoryFilter,
+        productStockFilter,
+        productSort
+    ]);
 
     const renderManageProducts = () => {
-        const inStock = products.filter(p => Number(p.stock || 0) > 5).length;
+        const inStock = products.filter(
+            p => Number(p.stock || 0) > 5
+        ).length;
+
         const lowStock = products.filter(p => {
             const stock = Number(p.stock || 0);
             return stock > 0 && stock <= 5;
         }).length;
-        const outOfStock = products.filter(p => Number(p.stock || 0) === 0).length;
+
+        const outOfStock = products.filter(
+            p => Number(p.stock || 0) === 0
+        ).length;
 
         const categoriesList = [
             ...new Set(products.map(product => product.category).filter(Boolean))
@@ -1161,10 +1182,16 @@ function Dashboard({ onLogout }) {
                             KONFiZ STORE / CATALOGUE
                         </span>
                         <h2>Manage Products</h2>
-                        <p>Organise your ice cream collection and update product details.</p>
+                        <p>
+                            Organise your ice cream collection and update product details.
+                        </p>
                     </div>
 
-                    <button type="button" className="manage-add-product-btn" onClick={() => selectPage("Add Product")} >
+                    <button
+                        type="button"
+                        className="manage-add-product-btn"
+                        onClick={() => selectPage("Add Product")}
+                    >
                         ＋ Add New Product
                     </button>
                 </div>
@@ -1172,19 +1199,34 @@ function Dashboard({ onLogout }) {
                 <div className="manage-product-stats">
                     <div className="manage-product-stat">
                         <div className="manage-stat-icon pink">🍦</div>
-                        <div><span>Total Products</span><h3>{products.length}</h3></div>
+                        <div>
+                            <span>Total Products</span>
+                            <h3>{products.length}</h3>
+                        </div>
                     </div>
+
                     <div className="manage-product-stat">
                         <div className="manage-stat-icon green">✓</div>
-                        <div><span>In Stock</span><h3>{inStock}</h3></div>
+                        <div>
+                            <span>In Stock</span>
+                            <h3>{inStock}</h3>
+                        </div>
                     </div>
+
                     <div className="manage-product-stat">
                         <div className="manage-stat-icon orange">⚠</div>
-                        <div><span>Low Stock</span><h3>{lowStock}</h3></div>
+                        <div>
+                            <span>Low Stock</span>
+                            <h3>{lowStock}</h3>
+                        </div>
                     </div>
+
                     <div className="manage-product-stat">
                         <div className="manage-stat-icon red">×</div>
-                        <div><span>Out of Stock</span><h3>{outOfStock}</h3></div>
+                        <div>
+                            <span>Out of Stock</span>
+                            <h3>{outOfStock}</h3>
+                        </div>
                     </div>
                 </div>
 
@@ -1192,8 +1234,11 @@ function Dashboard({ onLogout }) {
                     <div className="manage-catalogue-heading">
                         <div>
                             <h3>Product Catalogue</h3>
-                            <p>View and manage all products available in your store.</p>
+                            <p>
+                                View and manage all products available in your store.
+                            </p>
                         </div>
+
                         <span className="manage-product-count">
                             {filteredProducts.length} Products
                         </span>
@@ -1215,7 +1260,9 @@ function Dashboard({ onLogout }) {
                         >
                             <option value="All">All Categories</option>
                             {categoriesList.map(category => (
-                                <option key={category} value={category}>{category}</option>
+                                <option key={category} value={category}>
+                                    {category}
+                                </option>
                             ))}
                         </select>
 
@@ -1256,17 +1303,20 @@ function Dashboard({ onLogout }) {
                                 Retry
                             </button>
                         </div>
-                    ) : products.length === 0 ? (
+                    ) : filteredProducts.length === 0 ? (
                         <div className="manage-products-empty">
                             <div className="manage-empty-icon">🔍</div>
                             <h3>No matching products</h3>
                             <p>Try changing your search or filters.</p>
-                            <button onClick={() => {
-                                setProductSearch("");
-                                setProductCategoryFilter("All");
-                                setProductStockFilter("All");
-                                setProductSort("newest");
-                            }}>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setProductSearch("");
+                                    setProductCategoryFilter("All");
+                                    setProductStockFilter("All");
+                                    setProductSort("newest");
+                                }}
+                            >
                                 Clear Filters
                             </button>
                         </div>
@@ -1274,6 +1324,7 @@ function Dashboard({ onLogout }) {
                         <div className="manage-products-grid">
                             {filteredProducts.map(product => {
                                 const stock = Number(product.stock ?? 0);
+
                                 const stockStatus = stock === 0
                                     ? "out"
                                     : stock <= 5
@@ -1281,12 +1332,20 @@ function Dashboard({ onLogout }) {
                                         : "available";
 
                                 return (
-                                    <div className="manage-product-card" key={product.id}>
+                                    <div
+                                        className="manage-product-card"
+                                        key={product.id}
+                                    >
                                         <div className="manage-product-image">
                                             {product.image ? (
-                                                <img src={product.image} alt={product.name} />
+                                                <img
+                                                    src={product.image}
+                                                    alt={product.name}
+                                                />
                                             ) : (
-                                                <div className="manage-product-placeholder">🍦</div>
+                                                <div className="manage-product-placeholder">
+                                                    🍦
+                                                </div>
                                             )}
 
                                             <span className={`manage-stock-badge ${stockStatus}`}>
@@ -1311,18 +1370,28 @@ function Dashboard({ onLogout }) {
                                             </div>
 
                                             <p className="manage-product-description">
-                                                {product.description || "A delicious KONFiZ ice cream flavour."}
+                                                {product.description ||
+                                                    "A delicious KONFiZ ice cream flavour."}
                                             </p>
 
                                             <div className="manage-product-meta">
-                                                <span>Product ID<strong>{product.id}</strong></span>
-                                                <span>Available Stock<strong>{stock} units</strong></span>
+                                                <span>
+                                                    Product ID
+                                                    <strong>{product.id}</strong>
+                                                </span>
+
+                                                <span>
+                                                    Available Stock
+                                                    <strong>{stock} units</strong>
+                                                </span>
                                             </div>
 
                                             <div className="manage-product-card-footer">
                                                 <div className="manage-product-price">
                                                     <small>Starting from</small>
-                                                    <strong>{formatCurrency(product.price)}</strong>
+                                                    <strong>
+                                                        {formatCurrency(product.price)}
+                                                    </strong>
                                                 </div>
 
                                                 <div className="manage-product-actions">
@@ -1359,124 +1428,6 @@ function Dashboard({ onLogout }) {
                     )}
                 </div>
             </div>
-         
-        );
-    };
-
-    // =====================================
-    // ORDERS
-    // =====================================
-
-    const [orders, setOrders] = useState(() =>
-        readStorage("konfizOrders", [])
-    );
-    const [orderSearch, setOrderSearch] = useState("");
-
-    useEffect(() => {
-        saveStorage("konfizOrders", orders);
-    }, [orders]);
-
-    const updateOrderStatus = (orderId, status) => {
-        setOrders(previous =>
-            previous.map(order =>
-                String(order.id || order.orderId) === String(orderId)
-                    ? { ...order, status }
-                    : order
-            )
-        );
-    };
-
-    const renderOrders = () => {
-        const filteredOrders = orders.filter(order =>
-            String(order.orderId || order.id || "")
-                .toLowerCase()
-                .includes(orderSearch.toLowerCase().trim())
-        );
-
-        return (
-            <div className="orders-section">
-                <div className="orders-header">
-                    <div>
-                        <h2>Manage Orders</h2>
-                        <p>Search and manage customer orders.</p>
-                    </div>
-
-                    <div className="order-search">
-                        <span>🔍</span>
-                        <input
-                            value={orderSearch}
-                            onChange={e => setOrderSearch(e.target.value)}
-                            placeholder="Search by Order ID..."
-                        />
-                        {orderSearch && (
-                            <button onClick={() => setOrderSearch("")}>✕</button>
-                        )}
-                    </div>
-                </div>
-
-                <div className="orders-table-wrapper">
-                    <table className="orders-table">
-                        <thead>
-                            <tr>
-                                <th>Order ID</th>
-                                <th>Customer Name</th>
-                                <th>Phone Number</th>
-                                <th>Order Date</th>
-                                <th>Bill / Delivery Address</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {filteredOrders.length ? filteredOrders.map((order, index) => {
-                                const customer = order.customer || {};
-                                const orderId = order.orderId || order.id || `ORDER-${index}`;
-                                const address = [
-                                    customer.address || order.address || order.billingAddress,
-                                    customer.city || order.city,
-                                    customer.state || order.state,
-                                    customer.pincode || order.pincode
-                                ].filter(Boolean).join(", ");
-
-                                return (
-                                    <tr key={orderId}>
-                                        <td>{orderId}</td>
-                                        <td>{customer.name || order.customerName || "Guest"}</td>
-                                        <td>{customer.mobile || customer.phone || order.mobile || order.phone || "N/A"}</td>
-                                        <td>
-                                            {order.orderDate
-                                                ? new Date(order.orderDate).toLocaleDateString("en-IN")
-                                                : "N/A"}
-                                        </td>
-                                        <td>{address || "N/A"}</td>
-                                        <td>{formatCurrency(getOrderAmount(order))}</td>
-                                        <td>
-                                            <select
-                                                value={order.status || "Pending"}
-                                                onChange={e => updateOrderStatus(orderId, e.target.value)}
-                                            >
-                                                {[
-                                                    "Pending", "Confirmed", "Processing",
-                                                    "Shipped", "Delivered", "Completed", "Cancelled"
-                                                ].map(status => (
-                                                    <option key={status} value={status}>{status}</option>
-                                                ))}
-                                            </select>
-                                        </td>
-                                    </tr>
-                                );
-                            }) : (
-                                <tr>
-                                    <td colSpan="7" className="no-orders">
-                                        {orderSearch ? "No matching orders found." : "No orders available."}
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         );
     };
 
@@ -1487,6 +1438,7 @@ function Dashboard({ onLogout }) {
     const [customers, setCustomers] = useState(() =>
         readStorage("konfizRegisteredCustomers", [])
     );
+
     const [customerSearch, setCustomerSearch] = useState("");
 
     const renderCustomers = () => {
@@ -1494,9 +1446,11 @@ function Dashboard({ onLogout }) {
             const search = customerSearch.toLowerCase().trim();
 
             return (
-                String(customer.customerId || customer.id || "").toLowerCase().includes(search) ||
+                String(customer.customerId || customer.id || "")
+                    .toLowerCase().includes(search) ||
                 String(customer.name || "").toLowerCase().includes(search) ||
-                String(customer.mobile || customer.phone || "").toLowerCase().includes(search)
+                String(customer.mobile || customer.phone || "")
+                    .toLowerCase().includes(search)
             );
         });
 
@@ -1515,14 +1469,19 @@ function Dashboard({ onLogout }) {
                             <h2>{customers.length}</h2>
                         </div>
                     </div>
-                    <div className="customer-summary-note">Customer records</div>
+
+                    <div className="customer-summary-note">
+                        Customer records
+                    </div>
                 </div>
 
                 <div className="dashboard-panel customer-panel">
                     <div className="customer-panel-header">
                         <div>
                             <h3>All Customers</h3>
-                            <p>View customer details and contact information.</p>
+                            <p>
+                                View customer details and contact information.
+                            </p>
                         </div>
 
                         <div className="customer-search">
@@ -1532,8 +1491,11 @@ function Dashboard({ onLogout }) {
                                 onChange={e => setCustomerSearch(e.target.value)}
                                 placeholder="Search ID, name or phone..."
                             />
+
                             {customerSearch && (
-                                <button onClick={() => setCustomerSearch("")}>×</button>
+                                <button onClick={() => setCustomerSearch("")}>
+                                    ×
+                                </button>
                             )}
                         </div>
                     </div>
@@ -1542,7 +1504,9 @@ function Dashboard({ onLogout }) {
                         <div className="empty-state">
                             <div className="empty-icon">♙</div>
                             <strong>No matching customers found.</strong>
-                            <span>Customer records will appear here after registration.</span>
+                            <span>
+                                Customer records will appear here after registration.
+                            </span>
                         </div>
                     ) : (
                         <div className="admin-table-wrapper">
@@ -1556,26 +1520,56 @@ function Dashboard({ onLogout }) {
                                         <th>Registration Date</th>
                                     </tr>
                                 </thead>
+
                                 <tbody>
                                     {filteredCustomers.map((customer, index) => {
-                                        const customerId = customer.customerId || customer.id || "N/A";
-                                        const createdAt = customer.createdAt ||
+                                        const customerId =
+                                            customer.customerId ||
+                                            customer.id ||
+                                            "N/A";
+
+                                        const createdAt =
+                                            customer.createdAt ||
                                             customer.registrationDate ||
                                             customer.registeredAt;
 
                                         return (
-                                            <tr key={customerId === "N/A" ? index : customerId}>
-                                                <td><span className="customer-id">{customerId}</span></td>
+                                            <tr
+                                                key={
+                                                    customerId === "N/A"
+                                                        ? index
+                                                        : customerId
+                                                }
+                                            >
+                                                <td>
+                                                    <span className="customer-id">
+                                                        {customerId}
+                                                    </span>
+                                                </td>
+
                                                 <td>
                                                     <div className="customer-name-cell">
                                                         <div className="customer-avatar">
-                                                            {(customer.name || "C").charAt(0).toUpperCase()}
+                                                            {(customer.name || "C")
+                                                                .charAt(0)
+                                                                .toUpperCase()}
                                                         </div>
-                                                        <strong>{customer.name || "N/A"}</strong>
+                                                        <strong>
+                                                            {customer.name || "N/A"}
+                                                        </strong>
                                                     </div>
                                                 </td>
-                                                <td>{customer.mobile || customer.phone || "N/A"}</td>
-                                                <td>{customer.email || "Not provided"}</td>
+
+                                                <td>
+                                                    {customer.mobile ||
+                                                        customer.phone ||
+                                                        "N/A"}
+                                                </td>
+
+                                                <td>
+                                                    {customer.email || "Not provided"}
+                                                </td>
+
                                                 <td>
                                                     {createdAt
                                                         ? new Date(createdAt).toLocaleDateString("en-IN")
@@ -1639,7 +1633,9 @@ function Dashboard({ onLogout }) {
 
         const inventoryValue = products.reduce(
             (total, product) =>
-                total + Number(product.price || 0) * Number(product.stock || 0),
+                total +
+                Number(product.price || 0) *
+                Number(product.stock || 0),
             0
         );
 
@@ -1653,7 +1649,8 @@ function Dashboard({ onLogout }) {
 
             const matchesCategory =
                 inventoryCategory === "All" ||
-                String(product.category || "").toLowerCase() === inventoryCategory.toLowerCase();
+                String(product.category || "").toLowerCase() ===
+                inventoryCategory.toLowerCase();
 
             const matchesStatus =
                 inventoryFilter === "All" ||
@@ -1678,10 +1675,15 @@ function Dashboard({ onLogout }) {
             <div className="inventory-page">
                 <div className="inventory-header">
                     <div>
-                        <span className="inventory-eyebrow">KONFIZ STORE MANAGEMENT</span>
+                        <span className="inventory-eyebrow">
+                            KONFIZ STORE MANAGEMENT
+                        </span>
                         <h2>Inventory Overview</h2>
-                        <p>Track products, monitor stock levels and manage inventory.</p>
+                        <p>
+                            Track products, monitor stock levels and manage inventory.
+                        </p>
                     </div>
+
                     <div className="inventory-header-icon">📦</div>
                 </div>
 
@@ -1691,16 +1693,19 @@ function Dashboard({ onLogout }) {
                         <h3>{products.length}</h3>
                         <p>Total Products</p>
                     </div>
+
                     <div className="inventory-stat-card">
                         <div className="inventory-stat-icon blue">🏬</div>
                         <h3>{totalStock.toLocaleString("en-IN")}</h3>
                         <p>Total Stock Units</p>
                     </div>
+
                     <div className="inventory-stat-card">
                         <div className="inventory-stat-icon orange">⚠️</div>
                         <h3>{lowStockProducts.length}</h3>
                         <p>Low Stock Products</p>
                     </div>
+
                     <div className="inventory-stat-card">
                         <div className="inventory-stat-icon red">🚫</div>
                         <h3>{outOfStockProducts.length}</h3>
@@ -1712,8 +1717,11 @@ function Dashboard({ onLogout }) {
                     <div>
                         <span>Estimated Inventory Value</span>
                         <h2>{formatCurrency(inventoryValue)}</h2>
-                        <p>Based on current product price × available stock.</p>
+                        <p>
+                            Based on current product price × available stock.
+                        </p>
                     </div>
+
                     <div className="inventory-value-icon">₹</div>
                 </div>
 
@@ -1721,9 +1729,14 @@ function Dashboard({ onLogout }) {
                     <div className="inventory-table-heading">
                         <div>
                             <h3>Product Inventory</h3>
-                            <p>Manage product quantities and stock status.</p>
+                            <p>
+                                Manage product quantities and stock status.
+                            </p>
                         </div>
-                        <span className="inventory-total-badge">{filtered.length} Products</span>
+
+                        <span className="inventory-total-badge">
+                            {filtered.length} Products
+                        </span>
                     </div>
 
                     <div className="inventory-toolbar">
@@ -1741,8 +1754,11 @@ function Dashboard({ onLogout }) {
                             onChange={e => setInventoryCategory(e.target.value)}
                         >
                             <option value="All">All Categories</option>
+
                             {categoryNames.map(category => (
-                                <option key={category} value={category}>{category}</option>
+                                <option key={category} value={category}>
+                                    {category}
+                                </option>
                             ))}
                         </select>
 
@@ -1762,9 +1778,11 @@ function Dashboard({ onLogout }) {
                             <button
                                 type="button"
                                 key={status}
-                                className={inventoryFilter === status
-                                    ? "inventory-filter-btn active"
-                                    : "inventory-filter-btn"}
+                                className={
+                                    inventoryFilter === status
+                                        ? "inventory-filter-btn active"
+                                        : "inventory-filter-btn"
+                                }
                                 onClick={() => setInventoryFilter(status)}
                             >
                                 {status}
@@ -1785,6 +1803,7 @@ function Dashboard({ onLogout }) {
                                     <th>Update Stock</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 {filtered.length === 0 ? (
                                     <tr>
@@ -1792,7 +1811,9 @@ function Dashboard({ onLogout }) {
                                             <div className="inventory-empty">
                                                 <span>📦</span>
                                                 <h3>No Products Found</h3>
-                                                <p>Try changing your search or filters.</p>
+                                                <p>
+                                                    Try changing your search or filters.
+                                                </p>
                                             </div>
                                         </td>
                                     </tr>
@@ -1805,21 +1826,39 @@ function Dashboard({ onLogout }) {
                                         <tr key={product.id}>
                                             <td>
                                                 <div className="inventory-product">
-                                                    {product.image
-                                                        ? <img src={product.image} alt={product.name} />
-                                                        : <div className="inventory-product-placeholder">🍦</div>}
+                                                    {product.image ? (
+                                                        <img
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                        />
+                                                    ) : (
+                                                        <div className="inventory-product-placeholder">
+                                                            🍦
+                                                        </div>
+                                                    )}
+
                                                     <div>
                                                         <strong>{product.name}</strong>
                                                         <small>{product.id}</small>
                                                     </div>
                                                 </div>
                                             </td>
+
                                             <td>{product.category || "Uncategorized"}</td>
-                                            <td className="inventory-price">{formatCurrency(product.price)}</td>
-                                            <td>
-                                                <strong className="inventory-stock-number">{stock}</strong>
-                                                <small className="inventory-unit">units</small>
+
+                                            <td className="inventory-price">
+                                                {formatCurrency(product.price)}
                                             </td>
+
+                                            <td>
+                                                <strong className="inventory-stock-number">
+                                                    {stock}
+                                                </strong>
+                                                <small className="inventory-unit">
+                                                    units
+                                                </small>
+                                            </td>
+
                                             <td>
                                                 <div className="inventory-progress">
                                                     <div className="inventory-progress-track">
@@ -1831,11 +1870,13 @@ function Dashboard({ onLogout }) {
                                                     <small>{stock} units</small>
                                                 </div>
                                             </td>
+
                                             <td>
                                                 <span className={`inventory-status ${status.className}`}>
                                                     {status.label}
                                                 </span>
                                             </td>
+
                                             <td>
                                                 <div className="inventory-update-control">
                                                     <input
@@ -1848,10 +1889,13 @@ function Dashboard({ onLogout }) {
                                                                 e.target.value = stock;
                                                                 return;
                                                             }
+
                                                             updateStock(product, e.target.value);
                                                         }}
                                                         onKeyDown={e => {
-                                                            if (e.key === "Enter") e.currentTarget.blur();
+                                                            if (e.key === "Enter") {
+                                                                e.currentTarget.blur();
+                                                            }
                                                         }}
                                                     />
                                                     <span>Units</span>
@@ -1898,7 +1942,10 @@ function Dashboard({ onLogout }) {
 
     const renderSettings = () => (
         <div className="manage-products">
-            {pageHeader("Store Settings", "Manage your KONFIZ store information.")}
+            {pageHeader(
+                "Store Settings",
+                "Manage your KONFIZ store information."
+            )}
 
             <div className="dashboard-panel">
                 <h3>Store Information</h3>
@@ -1908,7 +1955,9 @@ function Dashboard({ onLogout }) {
                     <input
                         className="login-input"
                         value={settings.storeName || ""}
-                        onChange={e => handleSettingsChange("storeName", e.target.value)}
+                        onChange={e =>
+                            handleSettingsChange("storeName", e.target.value)
+                        }
                     />
                 </div>
 
@@ -1918,7 +1967,9 @@ function Dashboard({ onLogout }) {
                         type="email"
                         className="login-input"
                         value={settings.email || ""}
-                        onChange={e => handleSettingsChange("email", e.target.value)}
+                        onChange={e =>
+                            handleSettingsChange("email", e.target.value)
+                        }
                     />
                 </div>
 
@@ -1928,7 +1979,9 @@ function Dashboard({ onLogout }) {
                         type="tel"
                         className="login-input"
                         value={settings.mobile || ""}
-                        onChange={e => handleSettingsChange("mobile", e.target.value)}
+                        onChange={e =>
+                            handleSettingsChange("mobile", e.target.value)
+                        }
                     />
                 </div>
 
@@ -1937,7 +1990,9 @@ function Dashboard({ onLogout }) {
                     <textarea
                         className="login-input"
                         value={settings.address || ""}
-                        onChange={e => handleSettingsChange("address", e.target.value)}
+                        onChange={e =>
+                            handleSettingsChange("address", e.target.value)
+                        }
                     />
                 </div>
 
@@ -1965,29 +2020,30 @@ function Dashboard({ onLogout }) {
     // DASHBOARD HOME
     // =====================================
 
-    const totalRevenue = orders
-        .filter(order =>
-            ["delivered", "completed"].includes(
-                String(order.status || "").toLowerCase()
-            )
-        )
-        .reduce((total, order) => total + getOrderAmount(order), 0);
-
-    const recentOrders = useMemo(
-        () => [...orders].slice(-5).reverse(),
-        [orders]
-    );
-
     const lowStockProducts = products.filter(
         product => Number(product.stock || 0) <= 5
     );
 
     const renderDashboard = () => {
         const stats = [
-            { title: "Total Products", value: products.length, change: "Products in store", icon: "▤" },
-            { title: "Total Orders", value: orders.length, change: "Orders received", icon: "🛒" },
-            { title: "Total Customers", value: customers.length, change: "Registered customers", icon: "♙" },
-            { title: "Total Revenue", value: formatCurrency(totalRevenue), change: "Completed orders", icon: "₹" }
+            {
+                title: "Total Products",
+                value: products.length,
+                change: "Products in store",
+                icon: "▤"
+            },
+            {
+                title: "Total Customers",
+                value: customers.length,
+                change: "Registered customers",
+                icon: "♙"
+            },
+            {
+                title: "Low Stock Products",
+                value: lowStockProducts.length,
+                change: "Products needing attention",
+                icon: "⚠"
+            }
         ];
 
         return (
@@ -1995,9 +2051,15 @@ function Dashboard({ onLogout }) {
                 <div className="welcome-section">
                     <div>
                         <h2>Welcome to KONFIZ</h2>
-                        <p>Here's what's happening with your store today.</p>
+                        <p>
+                            Here's what's happening with your store today.
+                        </p>
                     </div>
-                    <button className="primary-btn" onClick={() => selectPage("Add Product")}>
+
+                    <button
+                        className="primary-btn"
+                        onClick={() => selectPage("Add Product")}
+                    >
                         + Add New Product
                     </button>
                 </div>
@@ -2006,9 +2068,12 @@ function Dashboard({ onLogout }) {
                     {stats.map(stat => (
                         <div className="stat-card" key={stat.title}>
                             <div className="stat-top">
-                                <span className="stat-title">{stat.title}</span>
+                                <span className="stat-title">
+                                    {stat.title}
+                                </span>
                                 <div className="stat-icon">{stat.icon}</div>
                             </div>
+
                             <div className="stat-value">{stat.value}</div>
                             <div className="stat-change">{stat.change}</div>
                         </div>
@@ -2018,50 +2083,31 @@ function Dashboard({ onLogout }) {
                 <div className="dashboard-grid">
                     <div className="dashboard-panel">
                         <div className="panel-heading">
-                            <h3>Recent Orders</h3>
-                            <button onClick={() => selectPage("Orders")}>View All</button>
+                            <h3>Quick Actions</h3>
                         </div>
 
-                        {recentOrders.length === 0 ? (
-                            <div className="empty-state">
-                                <div className="empty-icon">🛒</div>
-                                <strong>No orders yet</strong>
-                                <span>Customer orders will appear here.</span>
-                            </div>
-                        ) : (
-                            <div className="admin-table-wrapper">
-                                <table className="admin-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Order ID</th>
-                                            <th>Customer</th>
-                                            <th>Amount</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {recentOrders.map((order, index) => (
-                                            <tr key={order.id || order.orderId || index}>
-                                                <td>{order.orderId || order.id || `Order ${index + 1}`}</td>
-                                                <td>{getOrderCustomer(order)}</td>
-                                                <td>{formatCurrency(getOrderAmount(order))}</td>
-                                                <td>{order.status || "Pending"}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="dashboard-panel">
-                        <div className="panel-heading"><h3>Quick Actions</h3></div>
                         <div className="quick-actions">
                             {[
-                                ["＋ Add Product", "Add a new store product", "Add Product"],
-                                ["▤ Products", "Manage existing products", "Manage Products"],
-                                ["🛒 Orders", "View customer orders", "Orders"],
-                                ["▣ Inventory", "Check available stock", "Inventory"]
+                                [
+                                    "＋ Add Product",
+                                    "Add a new store product",
+                                    "Add Product"
+                                ],
+                                [
+                                    "▤ Products",
+                                    "Manage existing products",
+                                    "Manage Products"
+                                ],
+                                [
+                                    "🛒 Orders",
+                                    "View customer orders",
+                                    "Orders"
+                                ],
+                                [
+                                    "▣ Inventory",
+                                    "Check available stock",
+                                    "Inventory"
+                                ]
                             ].map(([title, description, page]) => (
                                 <button
                                     className="quick-action"
@@ -2074,21 +2120,57 @@ function Dashboard({ onLogout }) {
                             ))}
                         </div>
                     </div>
+
+                    <div className="dashboard-panel">
+                        <div className="panel-heading">
+                            <h3>Store Overview</h3>
+                        </div>
+
+                        <div className="quick-actions">
+                            <button
+                                className="quick-action"
+                                onClick={() => selectPage("Customers")}
+                            >
+                                <strong>♙ Customers</strong>
+                                <span>View registered customers</span>
+                            </button>
+
+                            <button
+                                className="quick-action"
+                                onClick={() => selectPage("Categories")}
+                            >
+                                <strong>▧ Categories</strong>
+                                <span>Manage product categories</span>
+                            </button>
+
+                            <button
+                                className="quick-action"
+                                onClick={() => selectPage("Enquiries")}
+                            >
+                                <strong>✉ Enquiries</strong>
+                                <span>View customer enquiries</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <div className="dashboard-panel" style={{ marginTop: 20 }}>
                     <div className="panel-heading">
                         <h3>Low Stock Products</h3>
-                        <button onClick={() => selectPage("Inventory")}>View Inventory</button>
+                        <button onClick={() => selectPage("Inventory")}>
+                            View Inventory
+                        </button>
                     </div>
 
-                    {lowStockProducts.length === 0
-                        ? <p>All products have sufficient stock.</p>
-                        : lowStockProducts.map(product => (
+                    {lowStockProducts.length === 0 ? (
+                        <p>All products have sufficient stock.</p>
+                    ) : (
+                        lowStockProducts.map(product => (
                             <p key={product.id}>
                                 {product.name} — {product.stock || 0} remaining
                             </p>
-                        ))}
+                        ))
+                    )}
                 </div>
             </>
         );
@@ -2103,19 +2185,26 @@ function Dashboard({ onLogout }) {
             if (event.key === null || event.key === "konfizProducts") {
                 setProducts(readStorage("konfizProducts", []));
             }
-            if (event.key === null || event.key === "konfizOrders") {
-                setOrders(readStorage("konfizOrders", []));
+
+            if (
+                event.key === null ||
+                event.key === "konfizRegisteredCustomers"
+            ) {
+                setCustomers(
+                    readStorage("konfizRegisteredCustomers", [])
+                );
             }
-            if (event.key === null || event.key === "konfizRegisteredCustomers") {
-                setCustomers(readStorage("konfizRegisteredCustomers", []));
-            }
+
             if (event.key === null || event.key === "konfizCategories") {
                 setCategories(readStorage("konfizCategories", []));
             }
         };
 
         window.addEventListener("storage", handleStorageChange);
-        return () => window.removeEventListener("storage", handleStorageChange);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+        };
     }, []);
 
     // =====================================
@@ -2162,12 +2251,19 @@ function Dashboard({ onLogout }) {
                 return renderInventory();
 
             case "Orders":
-                return renderOrders();
+                return <ManageOrders />;
 
             case "Customers":
                 return renderCustomers();
+
             case "Blog":
                 return <Blog />;
+
+            case "Enquiries":
+                return <ReachOut />;
+
+            case "Coupon":
+                return <Coupon />;
 
             case "Settings":
                 return renderSettings();
@@ -2187,10 +2283,15 @@ function Dashboard({ onLogout }) {
         <div className="admin-layout">
             <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}>
                 <Link to="/" className="admin-brand-link">
-                    <div className="admin-brand">KONFIZ<span>.</span></div>
+                    <div className="admin-brand">
+                        <img
+                            src={imageSchema.brand.logo.src}
+                            alt={imageSchema.brand.logo.alt}
+                            className="navbar-logo"
+                        />
+                    </div>
                 </Link>
 
-                <div className="admin-brand-sub">MASTER ADMIN PANEL</div>
                 <div className="sidebar-label">MAIN MENU</div>
 
                 <div className="sidebar-menu">
@@ -2198,17 +2299,25 @@ function Dashboard({ onLogout }) {
                         <button
                             key={item.name}
                             type="button"
-                            className={`sidebar-item ${activePage === item.name ? "active" : ""}`}
+                            className={`sidebar-item ${
+                                activePage === item.name ? "active" : ""
+                            }`}
                             onClick={() => selectPage(item.name)}
                         >
-                            <span className="sidebar-icon">{item.icon}</span>
+                            <span className="sidebar-icon">
+                                {item.icon}
+                            </span>
                             {item.name}
                         </button>
                     ))}
                 </div>
 
                 <div className="sidebar-bottom">
-                    <button className="admin-logout" type="button" onClick={handleLogout}>
+                    <button
+                        className="admin-logout"
+                        type="button"
+                        onClick={handleLogout}
+                    >
                         ↪ &nbsp; Logout
                     </button>
                 </div>
@@ -2216,19 +2325,29 @@ function Dashboard({ onLogout }) {
 
             <main className="admin-main">
                 <header className="admin-topbar">
-                    <div style={{ display: "flex", alignItems: "center", gap: 15 }}>
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 15
+                        }}
+                    >
                         <button
                             className="mobile-menu"
                             type="button"
-                            onClick={() => setSidebarOpen(previous => !previous)}
+                            onClick={() =>
+                                setSidebarOpen(previous => !previous)
+                            }
                         >
                             ☰
                         </button>
+
                         <div className="topbar-title">{activePage}</div>
                     </div>
 
                     <div className="admin-profile">
                         <div className="profile-avatar">A</div>
+
                         <div className="profile-info">
                             <strong>{user?.name || "Master Admin"}</strong>
                             <span>{adminEmail}</span>
@@ -2239,28 +2358,28 @@ function Dashboard({ onLogout }) {
                 <div className="admin-content">
                     {renderPage()}
                 </div>
-
-
-
             </main>
 
-
             {/* =====================================
-                    EDIT PRODUCT MODAL
-                ===================================== */}
+                EDIT PRODUCT MODAL
+            ===================================== */}
 
             {showEditModal && editForm && (
                 <div className="edit-modal-overlay">
                     <div className="edit-modal edit-modal-large">
 
-                        {/* HEADER */}
                         <div className="edit-modal-header">
                             <div>
                                 <h2>Edit Product</h2>
-                                <p>Update your KONFiZ product information.</p>
+                                <p>
+                                    Update your KONFiZ product information.
+                                </p>
                             </div>
 
-                            <button type="button" onClick={closeEditModal}>
+                            <button
+                                type="button"
+                                onClick={closeEditModal}
+                            >
                                 ✕
                             </button>
                         </div>
@@ -2268,11 +2387,11 @@ function Dashboard({ onLogout }) {
                         <form onSubmit={saveEditedProduct}>
 
                             {/* BASIC INFORMATION */}
+
                             <section className="edit-form-section">
                                 <h3>Basic Product Information</h3>
 
                                 <div className="form-grid">
-
                                     <div className="form-group">
                                         <label>Product Name *</label>
                                         <input
@@ -2301,7 +2420,9 @@ function Dashboard({ onLogout }) {
                                             onChange={handleEditCategoryChange}
                                             required
                                         >
-                                            <option value="">Select Category</option>
+                                            <option value="">
+                                                Select Category
+                                            </option>
 
                                             {categories.map(category => (
                                                 <option
@@ -2318,7 +2439,6 @@ function Dashboard({ onLogout }) {
                                         <label>Subcategories (Maximum 2)</label>
 
                                         <div className="subcategory-checkbox-list">
-
                                             {editSubcategories.length ? (
                                                 editSubcategories.map(subcategory => {
                                                     const id = getSubId(subcategory);
@@ -2342,7 +2462,9 @@ function Dashboard({ onLogout }) {
                                                                 }
                                                             />
 
-                                                            <span>{getSubName(subcategory)}</span>
+                                                            <span>
+                                                                {getSubName(subcategory)}
+                                                            </span>
                                                         </label>
                                                     );
                                                 })
@@ -2351,7 +2473,6 @@ function Dashboard({ onLogout }) {
                                                     No subcategories available.
                                                 </small>
                                             )}
-
                                         </div>
                                     </div>
 
@@ -2364,7 +2485,9 @@ function Dashboard({ onLogout }) {
                                             placeholder="Belgian Chocolate, Vanilla, Strawberry"
                                             required
                                         />
-                                        <small>Separate multiple flavours with commas.</small>
+                                        <small>
+                                            Separate multiple flavours with commas.
+                                        </small>
                                     </div>
 
                                     <div className="form-group full-width">
@@ -2382,16 +2505,19 @@ function Dashboard({ onLogout }) {
                                             <span>Premium Product</span>
                                         </label>
                                     </div>
-
                                 </div>
                             </section>
 
                             {/* DESCRIPTION */}
+
                             <section className="edit-form-section">
                                 <h3>Product Description</h3>
 
                                 <div className="form-group">
-                                    <label>Complete Product Description *</label>
+                                    <label>
+                                        Complete Product Description *
+                                    </label>
+
                                     <textarea
                                         name="description"
                                         rows="8"
@@ -2402,7 +2528,6 @@ function Dashboard({ onLogout }) {
                                 </div>
 
                                 <div className="form-grid">
-
                                     <div className="form-group">
                                         <label>Product Rating (0–5)</label>
                                         <input
@@ -2438,11 +2563,11 @@ function Dashboard({ onLogout }) {
                                             placeholder="Enter serving instructions..."
                                         />
                                     </div>
-
                                 </div>
                             </section>
 
                             {/* PRODUCT IMAGES */}
+
                             <section className="edit-form-section">
                                 <h3>Product Images</h3>
 
@@ -2483,7 +2608,9 @@ function Dashboard({ onLogout }) {
                                 </div>
 
                                 <div className="form-group">
-                                    <label>Additional Images (Maximum 4)</label>
+                                    <label>
+                                        Additional Images (Maximum 4)
+                                    </label>
 
                                     <input
                                         type="file"
@@ -2504,7 +2631,6 @@ function Dashboard({ onLogout }) {
                                     </small>
 
                                     <div className="product-gallery-preview">
-
                                         {editForm.images
                                             .filter(image => image !== editForm.image)
                                             .map((image, index) => (
@@ -2527,12 +2653,12 @@ function Dashboard({ onLogout }) {
                                                     </button>
                                                 </div>
                                             ))}
-
                                     </div>
                                 </div>
                             </section>
 
                             {/* PACK SIZE AND PRICING */}
+
                             <section className="edit-form-section">
                                 <h3>Unit, Pack Size & Pricing</h3>
 
@@ -2552,7 +2678,9 @@ function Dashboard({ onLogout }) {
                                             }))
                                         }
                                     >
-                                        <option value="ml">Millilitre (ml)</option>
+                                        <option value="ml">
+                                            Millilitre (ml)
+                                        </option>
                                         <option value="g">Gram (g)</option>
                                     </select>
                                 </div>
@@ -2561,7 +2689,6 @@ function Dashboard({ onLogout }) {
                                     <label>Available Pack Sizes</label>
 
                                     <div className="pack-size-admin-list">
-
                                         {editForm.sizes.map(size => (
                                             <div
                                                 className="pack-size-admin-item"
@@ -2581,7 +2708,6 @@ function Dashboard({ onLogout }) {
                                                 </button>
                                             </div>
                                         ))}
-
                                     </div>
 
                                     <div className="add-weight-row">
@@ -2612,7 +2738,6 @@ function Dashboard({ onLogout }) {
                                     <h4>Individual Price Configuration</h4>
 
                                     <div className="pack-price-preview">
-
                                         <div className="price-config-header">
                                             <strong>Pack Size</strong>
                                             <strong>Regular Price (₹)</strong>
@@ -2659,14 +2784,13 @@ function Dashboard({ onLogout }) {
                                                 />
                                             </div>
                                         ))}
-
                                     </div>
                                 </div>
                             </section>
 
                             {/* ADDONS */}
-                            <section className="edit-form-section">
 
+                            <section className="edit-form-section">
                                 <div className="addon-section-heading">
                                     <div>
                                         <h3>Optional Product Add-ons</h3>
@@ -2745,14 +2869,18 @@ function Dashboard({ onLogout }) {
                                                     onClick={() =>
                                                         removeEditAddon(index)
                                                     }
-                                                >  Remove </button>
+                                                >
+                                                    Remove
+                                                </button>
                                             </div>
                                         ))}
 
                                         <button
                                             type="button"
                                             onClick={addEditAddon}
-                                        >     + Add Add-on </button>
+                                        >
+                                            + Add Add-on
+                                        </button>
                                     </>
                                 )}
 
@@ -2764,6 +2892,7 @@ function Dashboard({ onLogout }) {
                             </section>
 
                             {/* PRODUCT STATUS */}
+
                             <section className="edit-form-section">
                                 <h3>Product Status</h3>
 
@@ -2782,19 +2911,23 @@ function Dashboard({ onLogout }) {
                             </section>
 
                             {/* ACTIONS */}
-                            <div className="edit-modal-actions">
 
+                            <div className="edit-modal-actions">
                                 <button
                                     type="button"
                                     onClick={closeEditModal}
-                                >  Cancel  </button>
-                                <button type="submit">     Save Changes </button>
+                                >
+                                    Cancel
+                                </button>
+
+                                <button type="submit">
+                                    Save Changes
+                                </button>
                             </div>
                         </form>
                     </div>
                 </div>
             )}
-
         </div>
     );
 }

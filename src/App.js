@@ -9,16 +9,12 @@ import {
     useLocation
 } from "react-router-dom";
 
-// =====================================
 // CONTEXT IMPORTS
-// =====================================
 
 import { CartProvider } from "./context/cartcontext";
 import { AuthProvider, useAuth } from "./context/authContext";
 
-// =====================================
 // PAGE IMPORTS
-// =====================================
 
 import Home from "./pages/home";
 import Product from "./pages/product";
@@ -29,22 +25,21 @@ import Checkout from "./pages/checkout";
 
 import OurStory from "./pages/ourStory";
 import WeMakeYouSell from "./pages/weMakeYouSell";
-import DistinguishedFlavours from "./pages/DistinguishedFlavours";
 import QuickDelivery from "./pages/QuickDelivery";
 
-import CustomerDashboard from "./pages/CustomerDashboard";
+import CustomerDashboard from "./pages/customer/CustomerDashboard";
 import NotFound from "./pages/NotFound";
 import ProductDetails from "./pages/productdetails";
 import Blog from "./pages/blog_list";
 import BlogDetails from "./pages/blog_details";
+import Contact from "./pages/contact-us";
+import TermsConditions from "./pages/termsCondition";
 
-// =====================================
 // COMPONENT IMPORTS
-// =====================================
 
 import Loader from "./components/loader";
+import PrivacyPolicy from "./pages/privacyPolicy";
 
-// =====================================
 // AUTH HELPERS
 // =====================================
 
@@ -56,17 +51,18 @@ const getUserRole = (user) => {
     return String(user?.role || "").trim().toLowerCase();
 };
 
-// =====================================
 // LOGIN ROUTE PROTECTION
 // =====================================
 
 function LoginRoute() {
-
-    const { user } = useAuth();
+    const { user, loading } = useAuth();
     const location = useLocation();
 
-    if (isUserAuthenticated(user)) {
+    if (loading) {
+        return <Loader />;
+    }
 
+    if (isUserAuthenticated(user)) {
         const role = getUserRole(user);
 
         if (role === "admin") {
@@ -74,8 +70,6 @@ function LoginRoute() {
         }
 
         if (role === "customer") {
-
-            // Return to the originally requested page if available
             const requestedPage = location.state?.from;
 
             const destination =
@@ -94,46 +88,43 @@ function LoginRoute() {
     return <Login />;
 }
 
-// =====================================
 // GLOBAL ROLE-BASED ROUTE PROTECTION
 // =====================================
 
 function ProtectedRoute({ children, allowedRoles = [] }) {
-
-    const { user } = useAuth();
+    const { user, loading } = useAuth();
     const location = useLocation();
 
-    // Save the page the customer tried to access
-    if (!isUserAuthenticated(user)) {
+    // Wait until the backend authentication check finishes
+    if (loading) {
+        return (
+            <div className="auth-loading">
+                Checking your session...
+            </div>
+        );
+    }
 
+    // Not logged in
+    if (!isUserAuthenticated(user)) {
         return (
             <Navigate
                 to="/login"
+                state={{ from: location }}
                 replace
-                state={{
-                    from:
-                        location.pathname +
-                        location.search +
-                        location.hash
-                }}
             />
         );
     }
 
-    // Normalize role
+    // Check user role
     const userRole = getUserRole(user);
 
-    // Check access permission
     if (!allowedRoles.includes(userRole)) {
         return <Navigate to="/" replace />;
     }
 
     return children;
 }
-
-// =====================================
 // APP ROUTES
-// =====================================
 
 function AppRoutes() {
 
@@ -144,9 +135,7 @@ function AppRoutes() {
         window.scrollTo(0, 0);
     }, [location.pathname]);
 
-    // =====================================
     // CUSTOMER-SPECIFIC CART IDENTIFICATION
-    // =====================================
 
     const cartUserId = isUserAuthenticated(user)
         ? (
@@ -163,9 +152,7 @@ function AppRoutes() {
 
             <Routes>
 
-                {/* =====================================
-                    PUBLIC PAGES
-                ===================================== */}
+                {/* PUBLIC PAGES */}
 
                 <Route
                     path="/"
@@ -197,11 +184,6 @@ function AppRoutes() {
                 />
 
                 <Route
-                    path="/distinguished-flavours"
-                    element={<DistinguishedFlavours />}
-                />
-
-                <Route
                     path="/quick-delivery"
                     element={<QuickDelivery />}
                 />
@@ -211,11 +193,27 @@ function AppRoutes() {
                     element={<ProductDetails />}
                 />
 
-                {/* =====================================
-                    CUSTOMER + ADMIN PAGES
-                ===================================== */}
+                <Route path="/contact" element={<Contact />} />
 
                 <Route
+                    path="/terms-and-conditions"
+                    element={<TermsConditions />}
+                />
+                <Route
+                    path="/privacy-policy"
+                    element={<PrivacyPolicy />}
+                />
+
+                {/* for guest customer purpose */}
+                <Route
+                    path="/products"
+                    element={<Product />}
+                />
+
+
+
+                {/* for login after purpose CUSTOMER + ADMIN PAGES*/}
+                {/* <Route
                     path="/products"
                     element={
                         <ProtectedRoute
@@ -224,7 +222,7 @@ function AppRoutes() {
                             <Product />
                         </ProtectedRoute>
                     }
-                />
+                /> */}
 
                 <Route
                     path="/cart"
@@ -248,9 +246,7 @@ function AppRoutes() {
                     }
                 />
 
-                {/* =====================================
-                    CUSTOMER ONLY
-                ===================================== */}
+                {/* CUSTOMER ONLY  */}
 
                 <Route
                     path="/customer/dashboard"
@@ -263,9 +259,7 @@ function AppRoutes() {
                     }
                 />
 
-                {/* =====================================
-                    ADMIN ONLY
-                ===================================== */}
+                {/*   ADMIN ONLY */}
 
                 <Route
                     path="/admin/dashboard"
@@ -278,9 +272,7 @@ function AppRoutes() {
                     }
                 />
 
-                {/* =====================================
-                    404 PAGE
-                ===================================== */}
+                {/* 404 PAGE */}
 
                 <Route
                     path="*"
@@ -293,9 +285,7 @@ function AppRoutes() {
     );
 }
 
-// =====================================
 // GLOBAL LOADER
-// =====================================
 
 function GlobalLoader() {
 
@@ -318,9 +308,7 @@ function GlobalLoader() {
     return <Loader />;
 }
 
-// =====================================
 // MAIN APP
-// =====================================
 
 function App() {
 

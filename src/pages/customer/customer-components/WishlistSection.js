@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../../context/authContext";
-import { useCart } from "../../context/cartcontext";
+import { useAuth } from "../../../context/authContext";
+import { useCart } from "../../../context/cartcontext";
 
 function WishlistSection() {
     const { user } = useAuth();

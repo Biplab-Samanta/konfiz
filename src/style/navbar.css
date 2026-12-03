@@ -18,9 +18,9 @@
 /* ================= TOP OFFER BAR ================= */
 
 .topbar {
-    background: #292929;
+    background: #a85d5d;
     color: #fff;
-    padding: 10px;
+    padding: 20px;
     font-size: 13px;
 }
 
@@ -53,18 +53,9 @@
 
 /* ================= LOGO ================= */
 
-.logo {
-    display: flex;
-    flex-direction: column;
-
-    color: var(--nav-brown);
-
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: -2px;
-    line-height: 1;
-
-    flex-shrink: 0;
+.navbar-logo {
+    width: 156px; 
+    height: 43px;
 }
 
 .logo small {
@@ -121,21 +112,16 @@
 .mega-menu {
     position: absolute;
     top: 100%;
-    left: 50%;
+    left: 150%;
     transform: translateX(-50%) translateY(12px);
-
     width: min(850px, 90vw);
-
     padding: 25px;
     background: #fff;
     border-radius: 16px;
-
     box-shadow: 0 15px 45px rgba(0, 0, 0, .13);
-
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-
     transition: .3s ease;
     z-index: 9999;
 }
@@ -877,7 +863,7 @@ button.navbar-cart-button {
         width: 42px;
         height: 42px;
         right: 16px;
-        bottom: 20px;
+        bottom: 70px;
         font-size: 16px;
     }
 }

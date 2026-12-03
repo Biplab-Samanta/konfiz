@@ -8,9 +8,8 @@ import { useAuth } from "../context/authContext";
 import DynamicIcon from "./dynamicIcon";
 import CartDrawer from "./CartDrawer";
 import Marquee from "react-fast-marquee";
-// import { FaArrowUp } from "react-icons/fa";
+import imageSchema from "../data/imageschema";
 
-// import "../App.css";
 import "../style/navbar.css";
 // =====================================
 // PRODUCT CATEGORIES
@@ -65,17 +64,9 @@ const productCategories = [
 // =====================================
 
 const navigationLinks = [
-    {
+     {
         name: "30 Minute Delivery in Kolkata",
         path: "/quick-delivery"
-    },
-    {
-        name: "Our Distinguished Flavours",
-        path: "/distinguished-flavours"
-    },
-     {
-        name: "Blog",
-        path: "/blog"
     },
     {
         name: "We Make You Sell",
@@ -84,7 +75,15 @@ const navigationLinks = [
     {
         name: "Our Story",
         path: "/our-story"
-    }
+    },
+    {
+        name: "Blog",
+        path: "/blog"
+    },
+    {
+        name: "Contact Us",
+        path: "/contact"
+    } 
 ];
 
 
@@ -102,27 +101,19 @@ function MobileNavLink({ to, children, onNavigate }) {
 }
 
 
-// =====================================
+
 // MAIN NAVBAR
-// =====================================
+
 
 function Navbar() {
 
-    // =====================================
     // AUTHENTICATION
-    // =====================================
+
 
     const { user, logout } = useAuth();
 
     const navigate = useNavigate();
-    // const handleCategoryClick = (category) => {
-    //     const categoryId = category
-    //         .toLowerCase()
-    //         .trim()
-    //         .replace(/\s+/g, "-");
 
-    //     navigate(`/products#${categoryId}`);
-    // };
     const location = useLocation();
 
     const userRole = String(user?.role || "").toLowerCase().trim();
@@ -141,9 +132,9 @@ function Navbar() {
         : "/customer/dashboard";
 
 
-    // =====================================
+
     // CART STATE
-    // =====================================
+
 
     const [cartOpen, setCartOpen] = useState(false);
 
@@ -155,42 +146,12 @@ function Navbar() {
     const displayCartCount = cartCount ?? totalQuantity ?? 0;
 
 
-    // =====================================
-    // SCROLL STATE
-    // =====================================
-
-    // const [isScrolled, setIsScrolled] = useState(false);
-
-    // useEffect(() => {
-
-    //     const handleScroll = () => {
-    //         setIsScrolled(window.scrollY > 80);
-    //     };
-
-    //     window.addEventListener("scroll", handleScroll, {
-    //         passive: true
-    //     });
-
-    //     return () => {
-    //         window.removeEventListener("scroll", handleScroll);
-    //     };
-
-    // }, []);
-
-
-    // =====================================
     // MOBILE OFFCANVAS STATE
-    // =====================================
-
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
     const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
 
 
-    // =====================================
     // MOBILE MENU FUNCTIONS
-    // =====================================
-
     const closeMobileMenu = () => {
         setMobileMenuOpen(false);
         setMobileProductsOpen(false);
@@ -205,46 +166,41 @@ function Navbar() {
     };
 
     // scroll to top 
-    // =====================================
-// SCROLL STATE + SCROLL TO TOP
-// =====================================
 
-const [isScrolled, setIsScrolled] = useState(false);
-const [showScrollTop, setShowScrollTop] = useState(false);
+    const [isScrolled, setIsScrolled] = useState(false);
+    const [showScrollTop, setShowScrollTop] = useState(false);
 
-useEffect(() => {
+    useEffect(() => {
 
-    const handleScroll = () => {
-        const scrollPosition = window.scrollY;
+        const handleScroll = () => {
+            const scrollPosition = window.scrollY;
 
-        setIsScrolled(scrollPosition > 80);
-        setShowScrollTop(scrollPosition > 300);
+            setIsScrolled(scrollPosition > 80);
+            setShowScrollTop(scrollPosition > 300);
+        };
+
+        window.addEventListener("scroll", handleScroll, {
+            passive: true
+        });
+
+        // Check initial scroll position
+        handleScroll();
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+
+    }, []);
+
+    const scrollToTop = () => {
+        window.scrollTo({
+            top: 0,
+            left: 0,
+            behavior: "smooth"
+        });
     };
 
-    window.addEventListener("scroll", handleScroll, {
-        passive: true
-    });
-
-    // Check initial scroll position
-    handleScroll();
-
-    return () => {
-        window.removeEventListener("scroll", handleScroll);
-    };
-
-}, []);
-
-const scrollToTop = () => {
-    window.scrollTo({
-        top: 0,
-        left: 0,
-        behavior: "smooth"
-    });
-};
-    // =====================================
     // BODY SCROLL LOCK
-    // =====================================
-
     useEffect(() => {
 
         document.body.style.overflow = mobileMenuOpen
@@ -258,9 +214,7 @@ const scrollToTop = () => {
     }, [mobileMenuOpen]);
 
 
-    // =====================================
     // ESCAPE KEY
-    // =====================================
 
     useEffect(() => {
 
@@ -280,18 +234,14 @@ const scrollToTop = () => {
     }, []);
 
 
-    // =====================================
     // CLOSE DRAWER AFTER ROUTE CHANGE
-    // =====================================
 
     useEffect(() => {
         closeMobileMenu();
     }, [location.pathname, location.search]);
 
 
-    // =====================================
     // LOGOUT
-    // =====================================
 
     const handleLogout = () => {
 
@@ -304,9 +254,7 @@ const scrollToTop = () => {
     };
 
 
-    // =====================================
     // CART FUNCTIONS
-    // =====================================
 
     const openCart = () => {
         closeMobileMenu();
@@ -318,9 +266,7 @@ const scrollToTop = () => {
     };
 
 
-    // =====================================
     // MOBILE ACCOUNT NAVIGATION
-    // =====================================
 
     const openAccount = () => {
 
@@ -330,9 +276,7 @@ const scrollToTop = () => {
     };
 
 
-    // =====================================
     // ACTIVE NAVIGATION
-    // =====================================
 
     const isHomeActive = location.pathname === "/";
 
@@ -343,16 +287,12 @@ const scrollToTop = () => {
         location.pathname.includes("dashboard");
 
 
-    // =====================================
     // RENDER
-    // =====================================
 
     return (
         <>
 
-            {/* =====================================
-                TOP OFFER BAR
-            ===================================== */}
+            {/*   TOP OFFER BAR */}
 
             <div className="topbar">
 
@@ -379,9 +319,7 @@ const scrollToTop = () => {
             </div>
 
 
-            {/* =====================================
-                MAIN NAVBAR
-            ===================================== */}
+            {/*   MAIN NAVBAR= */}
 
             <nav className={`navbar ${isScrolled ? "navbar-hidden" : ""}`}>
 
@@ -394,8 +332,12 @@ const scrollToTop = () => {
                         className="logo"
                         onClick={closeMobileMenu}
                     >
-                        KONFiZ
-                        <small>ICE CREAM</small>
+                        <img
+                            src={imageSchema.brand.logo.src}
+                            alt={imageSchema.brand.logo.alt}
+                            className="navbar-logo"
+                        />
+                        {/* <small>ICE CREAM</small> */}
                     </Link>
 
                     <button
@@ -414,15 +356,13 @@ const scrollToTop = () => {
                 </div>
 
 
-                {/* =====================================
-                    DESKTOP NAVIGATION
-                ===================================== */}
+                {/*  DESKTOP NAVIGATION */}
 
                 <div className="nav-links">
 
-                    <Link to="/">
+                    {/* <Link to="/">
                         Home
-                    </Link>
+                    </Link> */}
 
 
                     {/* PRODUCTS MEGA MENU */}
@@ -480,31 +420,23 @@ const scrollToTop = () => {
                                                 <h3>{category.name}</h3>
                                                 <p>{category.description}</p>
                                             </div>
-
                                         </Link>
-
                                     ))}
-
                                 </div>
 
 
                                 <div className="mega-menu-footer">
-
                                     <span>
-                                        🍦 A little scoop of happiness
+                                        A little scoop of happiness
                                         in every bite!
                                     </span>
 
                                     <Link to="/products">
                                         View All Products →
                                     </Link>
-
                                 </div>
-
                             </div>
-
                         </div>
-
                     </div>
 
 
@@ -518,33 +450,25 @@ const scrollToTop = () => {
                         >
                             {link.name}
                         </Link>
-
                     ))}
-
                 </div>
 
 
-                {/* =====================================
-                    DESKTOP USER SECTION
-                ===================================== */}
+
+                {/* DESKTOP USER SECTION */}
+
 
                 <div className="navbar-user-section">
-
                     {isLoggedIn ? (
-
                         <div className="navbar-profile">
-
                             <div className="profile-info">
-
                                 <span className="profile-icon">
                                     <DynamicIcon
                                         name="profile"
                                         size={21}
                                     />
                                 </span>
-
                                 <div className="profile-details">
-
                                     <strong>
                                         {isAdmin
                                             ? "Administrator"
@@ -552,7 +476,6 @@ const scrollToTop = () => {
                                             customer?.fullName ||
                                             "Customer"}
                                     </strong>
-
                                     <small>
                                         {isAdmin
                                             ? "Admin"
@@ -560,16 +483,13 @@ const scrollToTop = () => {
                                             customer?.id ||
                                             "Customer"}
                                     </small>
-
                                 </div>
 
 
                                 {/* PROFILE DROPDOWN */}
 
                                 <div className="profile-dropdown">
-
                                     <h3>Profile Information</h3>
-
                                     <p>
                                         <strong>Name:</strong>{" "}
                                         {isAdmin
@@ -578,19 +498,16 @@ const scrollToTop = () => {
                                             customer?.fullName ||
                                             "Customer"}
                                     </p>
-
                                     <p>
                                         <strong>Role:</strong>{" "}
                                         {isAdmin ? "Admin" : "Customer"}
                                     </p>
-
                                     <p>
                                         <strong>Email:</strong>{" "}
                                         {isAdmin
                                             ? adminEmail || "N/A"
                                             : customer?.email || "N/A"}
                                     </p>
-
 
                                     {isCustomer && (
                                         <>
@@ -600,7 +517,6 @@ const scrollToTop = () => {
                                                     customer?.id ||
                                                     "N/A"}
                                             </p>
-
                                             <p>
                                                 <strong>Mobile:</strong>{" "}
                                                 {customer?.mobile ||
@@ -615,8 +531,7 @@ const scrollToTop = () => {
                                         <Link
                                             to="/admin/dashboard"
                                             className="profile-dashboard-link"
-                                        >
-                                            <DynamicIcon
+                                        ><DynamicIcon
                                                 name="dashboard"
                                                 size={17}
                                             />
@@ -650,11 +565,8 @@ const scrollToTop = () => {
                                         />
                                         Logout
                                     </button>
-
                                 </div>
-
                             </div>
-
                         </div>
 
                     ) : (
@@ -686,11 +598,8 @@ const scrollToTop = () => {
                         <span className="navbar-cart-count">
                             {displayCartCount}
                         </span>
-
                     </button>
-
                 </div>
-
             </nav>
 
 
@@ -1016,7 +925,7 @@ const scrollToTop = () => {
                     aria-label="Scroll to top"
                     title="Scroll to top"
                 >
-                  <DynamicIcon name="rocket" size={22} />
+                    <DynamicIcon name="rocket" size={22} />
                 </button>
             )}
 

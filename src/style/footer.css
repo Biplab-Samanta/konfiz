@@ -1,6 +1,4 @@
-/* ==============================
-   KONFIZ FOOTER
-============================== */
+/*  KONFIZ FOOTER */
 
 .konfiz-footer {
     background: #24152b;
@@ -67,7 +65,7 @@
     padding: 65px 8%;
     display: grid;
     gap: 35px;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
 }
 
 .footer-logo {
@@ -132,6 +130,9 @@
     font-size: 14px;
     line-height: 1.8;
     margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .footer-contact a {
@@ -146,10 +147,16 @@
 }
 
 .footer-socials a {
-    color: #f4a7c5;
+    color: #ffffff;
     text-decoration: none;
     font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
 }
+
+
 
 /* BOTTOM */
 
@@ -228,6 +235,9 @@
         flex-direction: column;
         text-align: center;
         padding: 25px 6%;
+    }
+    .footer-contact p {
+        align-items: start;
     }
 }
 

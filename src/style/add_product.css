@@ -716,3 +716,26 @@
 }
 
 
+.gst-rate-field {
+    max-width: 420px;
+    margin-top: 22px;
+}
+
+.gst-rate-field input {
+    width: 100%;
+}
+
+.gst-preview {
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: #fff0e8;
+    border: 1px solid #ffd1bd;
+    border-radius: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.gst-preview strong {
+    color: #ea5b18;
+}
+

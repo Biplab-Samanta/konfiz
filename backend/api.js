@@ -1,13 +1,13 @@
 
 const express = require("express");
 const mongoose = require("mongoose");
+const ReachOut = require("./models/ReachOut");
 
 const router = express.Router();
 
 // =====================================
 // PRODUCT MODEL
 // =====================================
-
 const productSchema = new mongoose.Schema(
     {
         name: {
@@ -477,6 +477,171 @@ router.delete("/products/:id", async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Unable to delete product."
+        });
+    }
+});
+/*-----reachout---*/
+// =====================================
+// REACH OUT - SUBMIT CUSTOMER ENQUIRY
+// POST /api/reachout
+// =====================================
+
+router.post("/reachout", async (req, res) => {
+    try {
+        if (!checkDatabase(res)) return;
+
+        const { name, email, phone, subject, message } = req.body;
+
+        if (
+            typeof name !== "string" ||
+            !name.trim() ||
+            typeof email !== "string" ||
+            !email.trim() ||
+            typeof message !== "string" ||
+            !message.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, email and message are required."
+            });
+        }
+
+        if (
+            name.length > 100 ||
+            email.length > 150 ||
+            (phone && phone.length > 20) ||
+            message.length > 3000
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "One or more fields exceed the allowed length."
+            });
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email.trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid email address."
+            });
+        }
+
+        const enquiry = await ReachOut.create({
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            phone: typeof phone === "string" ? phone.trim() : "",
+            subject: subject || "General Enquiry",
+            message: message.trim()
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Enquiry submitted successfully.",
+            data: enquiry
+        });
+
+    } catch (error) {
+        console.error("Reach Out submission error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to save your enquiry."
+        });
+    }
+});
+
+
+// =====================================
+// REACH OUT - GET ALL ENQUIRIES
+// GET /api/reachout
+// =====================================
+
+router.get("/reachout", async (req, res) => {
+    try {
+        if (!checkDatabase(res)) return;
+
+        const enquiries = await ReachOut.find()
+            .sort({ createdAt: -1 })
+            .lean();
+
+        return res.json({
+            success: true,
+            count: enquiries.length,
+            data: enquiries
+        });
+
+    } catch (error) {
+        console.error("Fetch Reach Out enquiries error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch enquiries."
+        });
+    }
+});
+
+
+// =====================================
+// REACH OUT - UPDATE ENQUIRY STATUS
+// PATCH /api/reachout/:id/status
+// =====================================
+
+router.patch("/reachout/:id/status", async (req, res) => {
+    try {
+        if (!checkDatabase(res)) return;
+
+        const { id } = req.params;
+        const { status } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid enquiry ID."
+            });
+        }
+
+        const allowedStatuses = [
+            "New",
+            "Contacted",
+            "Resolved"
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid enquiry status."
+            });
+        }
+
+        const enquiry = await ReachOut.findByIdAndUpdate(
+            id,
+            { $set: { status } },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!enquiry) {
+            return res.status(404).json({
+                success: false,
+                message: "Enquiry not found."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Enquiry status updated successfully.",
+            data: enquiry
+        });
+
+    } catch (error) {
+        console.error("Update Reach Out status error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update enquiry status."
         });
     }
 });

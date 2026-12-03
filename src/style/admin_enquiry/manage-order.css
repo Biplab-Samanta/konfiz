@@ -1,0 +1,233 @@
+
+.manage-orders-page {
+    width: 100%;
+    min-width: 0;
+    color: #333;
+}
+
+.manage-orders-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.manage-orders-eyebrow {
+    color: #ea5b18;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.manage-orders-heading h2 {
+    margin: 6px 0;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.manage-orders-heading p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.orders-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: #ea5b18;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.orders-refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.orders-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.orders-summary-card {
+    padding: 17px;
+    border: 1px solid #f1e5e9;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.orders-summary-card span {
+    display: block;
+    margin-bottom: 8px;
+    color: #777;
+    font-size: 12px;
+}
+
+.orders-summary-card strong {
+    color: #333;
+    font-size: 23px;
+}
+
+.orders-toolbar {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.orders-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 460px);
+    padding: 0 13px;
+    border: 1px solid #e8e8e8;
+    border-radius: 9px;
+    background: #fff;
+    color: #888;
+}
+
+.orders-search-box input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #333;
+    font-size: 13px;
+}
+
+.orders-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.manage-orders-table {
+    width: 100%;
+    min-width: 1900px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.manage-orders-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 14px 12px;
+    background: #fff0f5;
+    color: #633b4b;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.manage-orders-table td {
+    padding: 13px 12px;
+    border-top: 1px solid #f1f1f1;
+    color: #555;
+    font-size: 12px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.manage-orders-table tbody tr:hover {
+    background: #fffafd;
+}
+
+.order-id-cell {
+    color: #ea5b18 !important;
+    font-weight: 800;
+}
+
+.order-item-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.order-address-cell {
+    max-width: 260px;
+    white-space: normal !important;
+    line-height: 1.5;
+}
+
+.order-total-cell {
+    color: #ea5b18 !important;
+    font-weight: 800;
+}
+
+.order-invoice-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #ea5b18;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.order-invoice-link:hover {
+    text-decoration: underline;
+}
+
+.invoice-not-ready {
+    color: #999;
+    font-size: 11px;
+}
+
+.orders-empty,
+.orders-message {
+    padding: 35px !important;
+    color: #888 !important;
+    text-align: center;
+}
+
+.orders-error {
+    display: flex;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid #ffd0d0;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #b42318;
+}
+
+.orders-error p {
+    margin: 6px 0 12px;
+    font-size: 13px;
+}
+
+.orders-error button {
+    padding: 8px 13px;
+    border: 0;
+    border-radius: 7px;
+    background: #ea5b18;
+    color: #fff;
+    cursor: pointer;
+}
+
+@media (max-width: 700px) {
+    .manage-orders-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .orders-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .orders-refresh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

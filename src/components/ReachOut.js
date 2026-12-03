@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import "../style/reachout.css";
-
+const API_URL = "http://localhost:5000/api/reachout";
 const initialForm = {
     name: "",
     email: "",
@@ -10,7 +10,7 @@ const initialForm = {
     message: ""
 };
 
-const ReachOut = ({ onSubmit }) => {
+const ReachOut = () => {
     const [formData, setFormData] = useState(initialForm);
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState({
@@ -27,64 +27,79 @@ const ReachOut = ({ onSubmit }) => {
         }));
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        setStatus({ type: "", message: "" });
+    setStatus({ type: "", message: "" });
 
-        if (
-            !formData.name.trim() ||
-            !formData.email.trim() ||
-            !formData.message.trim()
-        ) {
-            setStatus({
-                type: "error",
-                message: "Please fill in all required fields."
-            });
-            return;
+    if (
+        !formData.name.trim() ||
+        !formData.email.trim() ||
+        !formData.message.trim()
+    ) {
+        setStatus({
+            type: "error",
+            message: "Please fill in all required fields."
+        });
+        return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(formData.email)) {
+        setStatus({
+            type: "error",
+            message: "Please enter a valid email address."
+        });
+        return;
+    }
+
+    try {
+        setLoading(true);
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: formData.name.trim(),
+                email: formData.email.trim(),
+                phone: formData.phone.trim(),
+                subject: formData.subject,
+                message: formData.message.trim()
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Unable to submit enquiry."
+            );
         }
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        setStatus({
+            type: "success",
+            message: "Thank you! Your enquiry has been submitted successfully."
+        });
 
-        if (!emailRegex.test(formData.email)) {
-            setStatus({
-                type: "error",
-                message: "Please enter a valid email address."
-            });
-            return;
-        }
+        setFormData(initialForm);
 
-        if (typeof onSubmit !== "function") {
-            setStatus({
-                type: "info",
-                message: "Your form is ready. Submission service will be connected soon."
-            });
-            return;
-        }
+    } catch (error) {
+        console.error("Reach Out form error:", error);
 
-        try {
-            setLoading(true);
+        setStatus({
+            type: "error",
+            message: error.message || "Unable to submit your enquiry."
+        });
 
-            await onSubmit(formData);
+    } finally {
+        setLoading(false);
+    }
+};
 
-            setStatus({
-                type: "success",
-                message: "Thank you! Your enquiry has been submitted successfully."
-            });
-
-            setFormData(initialForm);
-
-        } catch (error) {
-            console.error("Reach Out form error:", error);
-
-            setStatus({
-                type: "error",
-                message: "Unable to submit your enquiry. Please try again."
-            });
-        } finally {
-            setLoading(false);
-        }
-    };
 
     return (
         <section className="reachout-section">

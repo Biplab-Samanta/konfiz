@@ -39,11 +39,12 @@ import {
     X,
     Rocket,
     ArrowUp,
-    ArrowUpCircle,
+    ArrowUpCircle
 } from "lucide-react";
+import { Clock } from "lucide-react";
 
 
-const iconSchema = {
+const iconSchema = {    
 
     // WEBSITE
     home: House,
@@ -76,6 +77,8 @@ const iconSchema = {
     email: Mail,
     phone: Phone,
     location: MapPin,
+    clock: Clock,
+
 
     // ACTIONS
     delete: Trash2,
@@ -100,6 +103,7 @@ const iconSchema = {
     account: CircleUserRound,
     payment: CreditCard,
     notification: Bell
+
 
 };
 

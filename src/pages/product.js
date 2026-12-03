@@ -826,47 +826,61 @@ function Product() {
         closeAddonPopup();
     };
 
-    const handleAddToCart = (product) => {
-        if (!user || !user.authenticated) {
-            navigate("/login", {
-                state: {
-                    from: location.pathname + location.search + location.hash
-                }
-            });
-            return;
-        }
+    // =====================================
+// ADD TO CART
+// =====================================
 
-        const productId = getProductId(product);
-        const selected = selections[productId] || {};
-        const options = getWeightOptions(product);
+const handleAddToCart = (product) => {
+    // Redirect only when there is no logged-in user.
+    if (!user) {
+        navigate("/login", {
+            state: {
+                from:
+                    location.pathname +
+                    location.search +
+                    location.hash
+            }
+        });
 
-        const weight =
-            selected.weight !== undefined
-                ? selected.weight
-                : options[0];
+        return;
+    }
 
-        const quantity = Math.max(1, Number(selected.quantity || 1));
+    const productId = getProductId(product);
+    const selected = selections[productId] || {};
+    const options = getWeightOptions(product);
 
-        if (!getStock(product)) return;
+    const weight =
+        selected.weight !== undefined
+            ? selected.weight
+            : options[0];
 
-        const availableAddons = Array.isArray(product.addons)
-            ? product.addons
-            : [];
+    const quantity = Math.max(
+        1,
+        Number(selected.quantity || 1)
+    );
 
-        if (availableAddons.length > 0) {
-            setAddonPopup({
-                open: true,
-                product,
-                weight,
-                quantity,
-                addons: []
-            });
-            return;
-        }
+    if (!getStock(product)) return;
 
-        completeAddToCart(product, weight, quantity, []);
-    };
+    const availableAddons = Array.isArray(product.addons)
+        ? product.addons
+        : [];
 
+    // Show the add-on popup if the product has add-ons.
+    if (availableAddons.length > 0) {
+        setAddonPopup({
+            open: true,
+            product,
+            weight,
+            quantity,
+            addons: []
+        });
+
+        return;
+    }
+
+    // Add directly to the cart.
+    completeAddToCart(product, weight, quantity, []);
+};
     // =====================================
     // WISHLIST
     // =====================================
@@ -1848,7 +1862,7 @@ function Product() {
                             ×
                         </button>
 
-                        <h2>Make It Extra Special! 🍨</h2>
+                        <h2>Make It Extra Special!</h2>
                         <p>Choose your favourite toppings.</p>
 
                         <div className="addon-modal-product">

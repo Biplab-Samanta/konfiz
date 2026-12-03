@@ -4,12 +4,11 @@
    Premium Glassmorphism Design
 ========================================= */
 
-/* 1. GLOBAL */
 * {
     box-sizing: border-box;
 }
 
-.login-page {
+.login-container {
     min-height: 100vh;
     width: 100%;
     display: flex;
@@ -18,74 +17,69 @@
     padding: 30px 20px;
     position: relative;
     overflow: hidden;
-
     font-family: "Segoe UI", Arial, sans-serif;
 
     background:
-        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.8), transparent 30%),
-        radial-gradient(circle at 85% 80%, rgba(242, 216, 200, 0.9), transparent 35%),
+        radial-gradient(circle at 15% 20%, rgba(255,255,255,.8), transparent 30%),
+        radial-gradient(circle at 85% 80%, rgba(242,216,200,.9), transparent 35%),
         linear-gradient(135deg, #f8e8e8, #f2d8c8, #fff9f3);
 }
 
-/* Decorative background circles */
-.login-page::before,
-.login-page::after {
+.login-container::before,
+.login-container::after {
     content: "";
     position: absolute;
     border-radius: 50%;
-    filter: blur(2px);
     pointer-events: none;
+    filter: blur(2px);
 }
 
-.login-page::before {
+.login-container::before {
     width: 280px;
     height: 280px;
-    background: rgba(255, 255, 255, 0.38);
+    background: rgba(255,255,255,.38);
     top: -90px;
     left: -80px;
 }
 
-.login-page::after {
+.login-container::after {
     width: 350px;
     height: 350px;
-    background: rgba(137, 82, 55, 0.10);
+    background: rgba(137,82,55,.1);
     bottom: -130px;
     right: -100px;
 }
 
 /* =========================================
-   2. GLASS LOGIN CARD
+   LOGIN CARD
 ========================================= */
 
-.login-card {
+.login-box {
     position: relative;
     z-index: 1;
-
     width: 100%;
-    max-width: 450px;
-    padding: 40px;
+    max-width: 460px;
+    padding: 38px;
 
-    background: rgba(255, 255, 255, 0.42);
-
+    background: rgba(255,255,255,.48);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
 
-    border: 1px solid rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(255,255,255,.75);
     border-radius: 24px;
 
     box-shadow:
-        0 20px 60px rgba(57, 37, 30, 0.13),
-        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        0 20px 60px rgba(57,37,30,.13),
+        inset 0 1px 0 rgba(255,255,255,.75);
 
-    animation: loginCardAppear 0.6s ease;
+    animation: loginAppear .6s ease;
 }
 
-@keyframes loginCardAppear {
+@keyframes loginAppear {
     from {
         opacity: 0;
-        transform: translateY(25px) scale(0.98);
+        transform: translateY(25px) scale(.98);
     }
-
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -93,338 +87,231 @@
 }
 
 /* =========================================
-   3. BACK HOME BUTTON
+   BRANDING
 ========================================= */
 
-.back-home-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-
-    text-decoration: none;
-
-    background: rgba(255, 255, 255, 0.55);
-    color: #39251e;
-
-    padding: 10px 16px;
-    border-radius: 30px;
-
-    border: 1px solid rgba(255, 255, 255, 0.7);
-
-    font-size: 13px;
-    font-weight: 600;
-
-    transition: all 0.3s ease;
-}
-
-.back-home-btn:hover {
-    background: #39251e;
-    color: #fff;
-    transform: translateX(-3px);
-}
-
-/* =========================================
-   4. BRANDING
-========================================= */
-
-.login-logo {
+.login-header {
     text-align: center;
+}
 
-    font-size: 34px;
+.login-header h2 {
+    font-size: 36px;
     font-weight: 900;
     letter-spacing: 4px;
-
     color: #39251e;
-
-    margin-top: 15px;
-    margin-bottom: 5px;
-
-    text-shadow: 0 2px 8px rgba(57, 37, 30, 0.08);
+    margin: 0;
 }
 
-.login-subtitle {
-    text-align: center;
-
+.login-header p {
     color: #8c6756;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 2.5px;
-
-    margin-bottom: 28px;
+    margin: 5px 0 25px;
 }
 
-/* =========================================
-   5. TITLES
-========================================= */
-
-.login-title {
-    text-align: center;
-
-    font-size: 26px;
+.login-header h3 {
+    font-size: 25px;
     font-weight: 750;
-
     color: #39251e;
-
-    margin: 0 0 8px;
-}
-
-.login-description {
-    text-align: center;
-
-    font-size: 13px;
-    line-height: 1.6;
-
-    color: #806b60;
-
-    margin: 0 0 22px;
+    margin: 0 0 20px;
 }
 
 /* =========================================
-   6. ROLE SELECTOR
+   LOGIN TABS
 ========================================= */
 
-.login-role-selector {
+.login-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-
-    margin: 22px 0;
+    gap: 7px;
     padding: 5px;
+    margin-bottom: 25px;
 
-    background: rgba(255, 255, 255, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.65);
+    background: rgba(255,255,255,.4);
+    border: 1px solid rgba(255,255,255,.65);
     border-radius: 13px;
 }
 
-.login-role-selector button {
-    padding: 12px 6px;
-
+.login-tabs button {
+    padding: 12px 5px;
     border: 1px solid transparent;
     border-radius: 9px;
-
     background: transparent;
     color: #72564a;
-
     font-size: 13px;
     font-weight: 700;
-
     cursor: pointer;
-
-    transition: all 0.3s ease;
+    transition: all .3s ease;
 }
 
-.login-role-selector button:hover {
-    background: rgba(255, 255, 255, 0.55);
+.login-tabs button:hover {
+    background: rgba(255,255,255,.65);
     color: #39251e;
 }
 
-.login-role-selector button.active {
-    background: rgba(57, 37, 30, 0.94);
+.login-tabs button.active {
+    background: #39251e;
     color: #fff;
-
-    border-color: rgba(255, 255, 255, 0.3);
-
-    box-shadow: 0 5px 14px rgba(57, 37, 30, 0.18);
+    box-shadow: 0 5px 14px rgba(57,37,30,.18);
 }
 
 /* =========================================
-   7. FORM GROUPS
+   FORM
 ========================================= */
 
-.login-group {
-    margin-bottom: 19px;
+.login-box form {
+    width: 100%;
 }
 
-.login-group label {
-    display: block;
+.login-box form h3 {
+    color: #39251e;
+    font-size: 19px;
+    margin: 0 0 20px;
+    font-weight: 750;
+}
 
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    color: #50372d;
     font-size: 13px;
     font-weight: 700;
-
-    color: #50372d;
-
     margin-bottom: 8px;
 }
 
-/* =========================================
-   8. GLASS INPUTS
-========================================= */
-
-.login-input {
+.form-group input {
     width: 100%;
     height: 49px;
-
     padding: 0 15px;
 
-    border: 1px solid rgba(128, 91, 72, 0.2);
+    border: 1px solid rgba(128,91,72,.2);
     border-radius: 10px;
 
-    background: rgba(255, 255, 255, 0.48);
-
+    background: rgba(255,255,255,.55);
     color: #39251e;
 
     font-family: inherit;
     font-size: 14px;
-
     outline: none;
 
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-
-    transition: all 0.3s ease;
+    transition: all .3s ease;
 }
 
-.login-input::placeholder {
+.form-group input::placeholder {
     color: #a18b80;
 }
 
-.login-input:hover {
-    border-color: rgba(128, 91, 72, 0.45);
-    background: rgba(255, 255, 255, 0.65);
+.form-group input:hover {
+    border-color: rgba(128,91,72,.45);
+    background: rgba(255,255,255,.75);
 }
 
-.login-input:focus {
+.form-group input:focus {
     border-color: #956348;
-
-    background: rgba(255, 255, 255, 0.85);
-
-    box-shadow:
-        0 0 0 3px rgba(149, 99, 72, 0.12),
-        0 5px 15px rgba(57, 37, 30, 0.05);
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 0 0 3px rgba(149,99,72,.12);
 }
 
 /* =========================================
-   9. PASSWORD FIELD
+   SHOW PASSWORD
 ========================================= */
 
-.password-wrapper {
-    position: relative;
+.show-password {
+    margin: 0 0 17px;
 }
 
-.password-wrapper input {
-    padding-right: 68px;
-}
-
-.password-toggle {
-    position: absolute;
-
-    right: 13px;
-    top: 50%;
-
-    transform: translateY(-50%);
-
-    background: transparent;
-    border: none;
-
-    color: #89583f;
-
+.show-password label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #806b60;
     font-size: 12px;
-    font-weight: 700;
-
     cursor: pointer;
-    transition: color 0.2s ease;
 }
 
-.password-toggle:hover {
-    color: #39251e;
+.show-password input {
+    accent-color: #57382d;
+    cursor: pointer;
 }
 
 /* =========================================
-   10. MAIN LOGIN BUTTON
+   SUBMIT BUTTON
 ========================================= */
 
-.login-button,
-button.demo-login-button {
+.login-submit {
     width: 100%;
-    height: 50px;
+    height: 51px;
+    margin-top: 8px;
 
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: none;
     border-radius: 10px;
 
     background: linear-gradient(135deg, #57382d, #39251e);
-
     color: #fff;
 
     font-size: 14px;
     font-weight: 800;
-    letter-spacing: 0.7px;
+    letter-spacing: .8px;
 
     cursor: pointer;
 
-    margin-top: 8px;
-
-    box-shadow: 0 8px 20px rgba(57, 37, 30, 0.18);
-
-    transition: all 0.3s ease;
+    box-shadow: 0 8px 20px rgba(57,37,30,.18);
+    transition: all .3s ease;
 }
 
-.login-button:hover,
-button.demo-login-button:hover {
+.login-submit:hover {
     background: linear-gradient(135deg, #81523d, #56372b);
-
     transform: translateY(-2px);
-
-    box-shadow: 0 12px 25px rgba(57, 37, 30, 0.22);
+    box-shadow: 0 12px 25px rgba(57,37,30,.22);
 }
 
-.login-button:active,
-button.demo-login-button:active {
+.login-submit:active {
     transform: translateY(0);
 }
 
-.login-button:disabled,
-button.demo-login-button:disabled {
-    opacity: 0.6;
+.login-submit:disabled {
+    opacity: .6;
     cursor: not-allowed;
     transform: none;
 }
 
 /* =========================================
-   11. LOGIN / REGISTRATION SWITCH
+   REGISTER / LOGIN SWITCH
 ========================================= */
 
-.login-register-switch {
+.login-switch {
     text-align: center;
-
-    margin-top: 23px;
-
+    margin: 22px 0 0;
     color: #806b60;
     font-size: 13px;
 }
 
-.login-register-switch p {
-    margin: 0;
-}
-
-.login-register-switch button {
+.login-switch button {
     background: transparent;
     border: none;
-
     color: #8b5135;
-
     font-size: 13px;
     font-weight: 800;
-
     cursor: pointer;
-
-    transition: all 0.2s ease;
 }
 
-.login-register-switch button:hover {
+.login-switch button:hover {
     color: #39251e;
     text-decoration: underline;
 }
 
 /* =========================================
-   12. ERROR & SUCCESS MESSAGES
+   ERROR MESSAGE
 ========================================= */
 
-.login-error {
-    background: rgba(255, 235, 232, 0.88);
-
-    border: 1px solid rgba(211, 47, 47, 0.15);
+.error-message {
+    background: rgba(255,235,232,.9);
+    border: 1px solid rgba(211,47,47,.15);
     border-left: 4px solid #c0392b;
-
     color: #b42318;
 
     padding: 12px 14px;
@@ -432,152 +319,108 @@ button.demo-login-button:disabled {
 
     font-size: 13px;
     line-height: 1.5;
-
-    margin: 12px 0 20px;
+    margin: 12px 0 18px;
 }
 
-.login-success {
-    background: rgba(232, 246, 235, 0.9);
+/* =========================================
+   SUCCESS MESSAGE
+========================================= */
 
-    border: 1px solid rgba(35, 107, 53, 0.15);
+.success-message {
+    background: rgba(232,246,235,.9);
+    border: 1px solid rgba(35,107,53,.15);
     border-left: 4px solid #278344;
-
     color: #236b35;
 
     padding: 12px 14px;
     border-radius: 9px;
 
     font-size: 13px;
-    margin: 12px 0;
-}
-
-/* =========================================
-   13. SECURITY & FOOTER
-========================================= */
-
-.login-security {
-    text-align: center;
-
-    color: #806b60;
-    font-size: 12px;
-
-    margin-top: 25px;
-}
-
-.login-footer {
-    text-align: center;
-
-    color: #a18b80;
-    font-size: 11px;
-
-    margin-top: 22px;
     line-height: 1.5;
+    margin: 12px 0 18px;
 }
 
 /* =========================================
-   14. OPTIONAL ADMIN CREDENTIAL PANEL
-   Hidden unless explicitly used in JSX
+   VENDOR NOTICE
 ========================================= */
 
-.admin-demo-credentials {
-    background: rgba(255, 244, 233, 0.65);
-
-    border: 1px dashed rgba(183, 121, 82, 0.55);
-    border-radius: 10px;
-
-    padding: 15px;
-    margin: 18px 0;
-
-    text-align: left;
-
-    backdrop-filter: blur(8px);
+.vendor-notice {
+    padding: 25px 18px;
+    text-align: center;
+    background: rgba(255,255,255,.4);
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 14px;
 }
 
-.admin-demo-credentials h4 {
+.vendor-notice h3 {
     color: #39251e;
-    margin: 0 0 12px;
-    font-size: 15px;
+    font-size: 20px;
+    margin: 0 0 10px;
 }
 
-.admin-credential-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-
-    margin: 8px 0;
-
-    font-size: 13px;
-    color: #39251e;
-
-    overflow-wrap: anywhere;
-}
-
-.admin-demo-credentials p {
-    font-size: 11px;
+.vendor-notice p {
     color: #806b60;
-    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0;
 }
 
 /* =========================================
-   15. RESPONSIVE DESIGN
+   RESPONSIVE
 ========================================= */
 
 @media (max-width: 600px) {
-    .login-page {
+    .login-container {
         padding: 20px 14px;
     }
 
-    .login-card {
+    .login-box {
         max-width: 100%;
         padding: 30px 23px;
         border-radius: 20px;
     }
 
-    .login-logo {
+    .login-header h2 {
         font-size: 30px;
     }
 
-    .login-title {
+    .login-header h3 {
         font-size: 23px;
-    }
-
-    .login-subtitle {
-        margin-bottom: 24px;
     }
 }
 
 @media (max-width: 380px) {
-    .login-card {
+    .login-box {
         padding: 25px 17px;
     }
 
-    .login-role-selector {
+    .login-tabs {
         gap: 4px;
     }
 
-    .login-role-selector button {
+    .login-tabs button {
         padding: 10px 3px;
         font-size: 11px;
     }
 
-    .login-input {
+    .form-group input {
         height: 46px;
         font-size: 13px;
     }
 }
 
 /* =========================================
-   16. ACCESSIBILITY
+   ACCESSIBILITY
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
-    .login-card {
+    .login-box {
         animation: none;
     }
 
-    .login-card *,
-    .login-card *::before,
-    .login-card *::after {
-        transition-duration: 0.01ms !important;
+    .login-box *,
+    .login-box *::before,
+    .login-box *::after {
+        transition: none !important;
     }
 }

@@ -1,221 +1,214 @@
 
 import React, { useState } from "react";
 import "../../style/login.css";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
 
-function Login({ onLogin }) {
-    // const location = useLocation();
+const API_URL =
+    process.env.REACT_APP_API_URL || "http://localhost:5000/api";
 
-    const { login } = useAuth();
+function Login() {
+    const { login, checkAuth } = useAuth();
     const navigate = useNavigate();
-    const routeLocation = useLocation();
+    const location = useLocation();
 
-    // =====================================
-    // MASTER ADMIN CREDENTIALS
-    // =====================================
-
-    const ADMIN_EMAIL = "admin@konfiz.com";
-    const ADMIN_PASSWORD = "Konfiz@123";
-
-    // =====================================
-    // STORAGE
-    // =====================================
-
-    const ACCOUNT_KEY = "konfiz_accounts";
-
-    const getAccounts = () => {
-        try {
-            return JSON.parse(localStorage.getItem(ACCOUNT_KEY)) || [];
-        } catch {
-            return [];
-        }
-    };
-
-    const saveAccounts = (accounts) => {
-        localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts));
-    };
-
-    // =====================================
-    // STATES
-    // =====================================
-
-    // Customer is selected by default
-    const [selectedRole, setSelectedRole] = useState("customer");
-
+    // Login type
+    const [activeTab, setActiveTab] = useState("customer");
     const [isRegister, setIsRegister] = useState(false);
 
-    const [name, setName] = useState("");
-    const [mobile, setMobile] = useState("");
-    const [email, setEmail] = useState("");
-    const [location, setLocation] = useState("");
-
+    // Login form
+    const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
+
+    // Registration form
+    const [registerData, setRegisterData] = useState({
+        name: "",
+        mobile: "",
+        email: "",
+        password: "",
+        confirmPassword: ""
+    });
 
     const [showPassword, setShowPassword] = useState(false);
-
     const [loading, setLoading] = useState(false);
+    const [message, setMessage] = useState("");
     const [error, setError] = useState("");
 
-    // =====================================
-    // RESET FORM
-    // =====================================
+    // =========================================
+    // COMMON HELPERS
+    // =========================================
 
-    const resetForm = () => {
-        setName("");
-        setMobile("");
-        setEmail("");
-        setLocation("");
-        setPassword("");
-        setConfirmPassword("");
-        setShowPassword(false);
+    const resetMessages = () => {
+        setMessage("");
         setError("");
     };
 
-    const switchRole = (role) => {
-        setSelectedRole(role);
-        setIsRegister(false);
-        resetForm();
+    const handleRegisterChange = (e) => {
+        const { name, value } = e.target;
+
+        setRegisterData((prev) => ({
+            ...prev,
+            [name]: value
+        }));
     };
 
-    // =====================================
-    // GENERATE CUSTOMER / VENDOR ID
-    // =====================================
+    // =========================================
+    // REDIRECT AFTER LOGIN
+    // =========================================
 
-    const generateId = (role) => {
-        const accounts = getAccounts();
-
-        const prefix =
-            role === "customer" ? "KON-CUS-" : "KON-VEN-";
-
-        const highestNumber = accounts
-            .filter((account) => account.role === role)
-            .reduce((max, account) => {
-                const number = parseInt(
-                    String(account.id || "").replace(prefix, ""),
-                    10
-                );
-
-                return Number.isFinite(number)
-                    ? Math.max(max, number)
-                    : max;
-            }, 1000);
-
-        return `${prefix}${String(highestNumber + 1).padStart(4, "0")}`;
-    };
-
-    // =====================================
-    // COMPLETE LOGIN
-    // =====================================
-
-
-    const completeLogin = (user, fallbackDestination) => {
-
-        // Never store password in the login session
-        const sessionUser = { ...user };
-        delete sessionUser.password;
-
-        sessionUser.authenticated = true;
-
-        login(sessionUser);
-
-        if (onLogin) {
-            onLogin(sessionUser);
-        }
-
-        // Return customer to the page they originally requested
-        const requestedPage = routeLocation.state?.from;
-
-        const destination =
-            sessionUser.role === "customer"
-                ? (
-                    typeof requestedPage === "string"
-                        ? requestedPage
-                        : requestedPage?.pathname
-                            ? `${requestedPage.pathname}${requestedPage.search || ""}${requestedPage.hash || ""}`
-                            : fallbackDestination || "/products"
-                )
-                : fallbackDestination;
-
-        navigate(destination, { replace: true });
-
-    };
-
-
-    // =====================================
-    // ADMIN LOGIN
-    // =====================================
-
-    const handleAdminLogin = (e) => {
-        e.preventDefault();
-        setError("");
-
-        setLoading(true);
-
-        if (
-            email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-            password === ADMIN_PASSWORD
-        ) {
-            const adminUser = {
-                id: "KON-ADMIN-001",
-                name: "Master Admin",
-                email: ADMIN_EMAIL,
-                role: "admin",
-                authenticated: true
-            };
-
-            completeLogin(adminUser, "/admin/dashboard");
-        } else {
-            setError("Invalid admin email or password.");
-        }
-
-        setLoading(false);
-    };
-
-    // =====================================
-    // CUSTOMER / VENDOR REGISTRATION
-    // =====================================
-
-    const handleRegister = (e) => {
-        e.preventDefault();
-        setError("");
-
-        const cleanName = name.trim();
-        const cleanMobile = mobile.trim();
-        const cleanEmail = email.trim().toLowerCase();
-        const cleanLocation = location.trim();
-
-        if (!cleanName) {
-            setError("Please enter your name.");
+    const redirectUser = (user) => {
+        if (!user) {
+            setError("Unable to verify your account. Please login again.");
             return;
         }
 
-        if (!/^[0-9]{10}$/.test(cleanMobile)) {
+        const role = String(user.role || "").toLowerCase();
+
+        if (role === "admin") {
+            navigate("/admin/dashboard", { replace: true });
+            return;
+        }
+
+        if (role === "customer") {
+            const requestedPath = location.state?.from?.pathname;
+
+            navigate(requestedPath || "/products", {
+                replace: true
+            });
+            return;
+        }
+
+        if (role === "vendor") {
+            navigate("/vendor/dashboard", { replace: true });
+            return;
+        }
+
+        setError("Your account has an invalid user role.");
+    };
+
+    // =========================================
+    // CUSTOMER / ADMIN LOGIN
+    // =========================================
+
+    const handleLogin = async (e) => {
+        e.preventDefault();
+        resetMessages();
+
+        if (!identifier.trim() || !password) {
+            setError("Please enter your login details.");
+            return;
+        }
+
+        if (activeTab === "vendor") {
+            setError("Vendor login will be available in a future update.");
+            return;
+        }
+
+        if (
+            activeTab === "admin" &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())
+        ) {
+            setError("Please enter a valid admin email address.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+
+            // Backend verifies admin/customer credentials.
+            const response = await login({
+                identifier: identifier.trim(),
+                password: password
+            });
+
+            let authenticatedUser =
+                response?.user || response;
+
+            // If login does not return the user, check the session.
+            if (
+                !authenticatedUser ||
+                !authenticatedUser.role
+            ) {
+                const session = await checkAuth();
+                authenticatedUser =
+                    session?.user || session;
+            }
+
+            if (!authenticatedUser?.role) {
+                throw new Error(
+                    "Login successful, but account verification failed."
+                );
+            }
+
+            const actualRole = String(
+                authenticatedUser.role
+            ).toLowerCase();
+
+            if (activeTab === "admin" && actualRole !== "admin") {
+                throw new Error(
+                    "This account is not authorized for admin login."
+                );
+            }
+
+            if (
+                activeTab === "customer" &&
+                actualRole !== "customer"
+            ) {
+                throw new Error(
+                    "Please use the correct login type for this account."
+                );
+            }
+
+            redirectUser(authenticatedUser);
+
+        } catch (err) {
+            setError(
+                err.message || "Login failed. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // =========================================
+    // CUSTOMER REGISTRATION
+    // =========================================
+
+    const handleRegister = async (e) => {
+        e.preventDefault();
+        resetMessages();
+
+        const {
+            name,
+            mobile,
+            email,
+            password,
+            confirmPassword
+        } = registerData;
+
+        if (
+            !name.trim() ||
+            !mobile.trim() ||
+            !email.trim() ||
+            !password ||
+            !confirmPassword
+        ) {
+            setError("Please fill in all registration fields.");
+            return;
+        }
+
+        if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
             setError("Enter a valid 10-digit mobile number.");
             return;
         }
 
-        if (selectedRole === "vendor" && !cleanEmail) {
-            setError("Email is required for vendor registration.");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            setError("Enter a valid email address.");
             return;
         }
 
-        if (
-            cleanEmail &&
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
-        ) {
-            setError("Please enter a valid email address.");
-            return;
-        }
-
-        if (selectedRole === "vendor" && !cleanLocation) {
-            setError("Please enter your business location.");
-            return;
-        }
-
-        if (password.length < 6) {
-            setError("Password must contain at least 6 characters.");
+        if (password.length < 8) {
+            setError("Password must contain at least 8 characters.");
             return;
         }
 
@@ -224,461 +217,349 @@ function Login({ onLogin }) {
             return;
         }
 
-        const accounts = getAccounts();
+        try {
+            setLoading(true);
 
-        const duplicateMobile = accounts.some(
-            (account) => account.mobile === cleanMobile
-        );
-
-        if (duplicateMobile) {
-            setError(
-                "This mobile number is already registered. Please login."
+            const response = await fetch(
+                `${API_URL}/auth/register`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        name: name.trim(),
+                        mobile: mobile.trim(),
+                        email: email.trim().toLowerCase(),
+                        password
+                    })
+                }
             );
-            return;
-        }
 
-        if (cleanEmail) {
-            const duplicateEmail = accounts.some(
-                (account) =>
-                    account.email?.toLowerCase() === cleanEmail
-            );
+            const data = await response.json();
 
-            if (duplicateEmail) {
-                setError("This email address is already registered.");
-                return;
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Customer registration failed."
+                );
             }
+
+            setMessage(
+                "Registration successful! Your account has been created."
+            );
+
+            setRegisterData({
+                name: "",
+                mobile: "",
+                email: "",
+                password: "",
+                confirmPassword: ""
+            });
+
+            // Registration does not automatically log the customer in.
+            setIsRegister(false);
+            setActiveTab("customer");
+
+            // If backend creates a session during registration,
+            // synchronize the authentication context.
+            await checkAuth();
+
+        } catch (err) {
+            setError(
+                err.message || "Unable to register. Please try again."
+            );
+        } finally {
+            setLoading(false);
         }
-
-        const newUser = {
-            id: generateId(selectedRole),
-            name: cleanName,
-            mobile: cleanMobile,
-            email: cleanEmail,
-            password: password,
-            role: selectedRole,
-            registrationDate: new Date().toISOString(),
-            authenticated: true
-        };
-
-        // Vendor-specific details
-        if (selectedRole === "vendor") {
-            newUser.location = cleanLocation;
-            newUser.vendorStatus = "active";
-        }
-
-        accounts.push(newUser);
-        saveAccounts(accounts);
-
-        const destination =
-            selectedRole === "customer"
-                ? (routeLocation.state?.from || "/products")
-                : "/vendor/dashboard";
-
-        completeLogin(newUser, destination);
     };
 
-    // =====================================
-    // CUSTOMER / VENDOR LOGIN
-    // =====================================
-
-    const handleUserLogin = (e) => {
-        e.preventDefault();
-        setError("");
-
-        const cleanMobile = mobile.trim();
-
-        if (!/^[0-9]{10}$/.test(cleanMobile)) {
-            setError("Enter your registered 10-digit mobile number.");
-            return;
-        }
-
-        const accounts = getAccounts();
-
-        const matchedUser = accounts.find(
-            (account) =>
-                account.mobile === cleanMobile &&
-                account.password === password &&
-                account.role === selectedRole
-        );
-
-        if (!matchedUser) {
-            setError("Invalid mobile number or password.");
-            return;
-        }
-
-        // Check vendor access status
-        if (
-            selectedRole === "vendor" &&
-            matchedUser.vendorStatus !== "active"
-        ) {
-            setError("Your vendor account is not active yet.");
-            return;
-        }
-
-        const destination =
-            selectedRole === "customer"
-                ? (routeLocation.state?.from || "/products")
-                : "/vendor/dashboard";
-
-        completeLogin(matchedUser, destination);
-    };
-
-    // =====================================
-    // PASSWORD FIELD
-    // =====================================
-
-    const renderPasswordField = (label, value, setter) => (
-        <div className="login-group">
-            <label>{label}</label>
-
-            <div className="password-wrapper">
-                <input
-                    type={showPassword ? "text" : "password"}
-                    className="login-input"
-                    placeholder={`Enter ${label.toLowerCase()}`}
-                    value={value}
-                    onChange={(e) => setter(e.target.value)}
-                    required
-                />
-
-                <button
-                    type="button"
-                    className="password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                >
-                    {showPassword ? "Hide" : "Show"}
-                </button>
-            </div>
-        </div>
-    );
-
-    // =====================================
-    // MAIN UI
-    // =====================================
+    // =========================================
+    // UI
+    // =========================================
 
     return (
-        <div className="login-page">
+        <div className="login-container">
 
-            <div className="login-card">
+            <div className="login-box">
 
-                <Link to="/" className="back-home-btn">
-                    ← Back to Home
-                </Link>
-
-                {/* BRAND */}
-
-                <div className="login-logo">
-                    KONFIZ
+                <div className="login-header">
+                    <h2>KONFiZ</h2>
+                    <p>ICE CREAM & HAPPINESS</p>
+                    <h3>
+                        {isRegister
+                            ? "Create Your Account"
+                            : "Welcome Back"}
+                    </h3>
                 </div>
 
-                <div className="login-subtitle">
-                    ICE CREAM & HAPPINESS
-                </div>
+                {/* LOGIN TYPE TABS */}
 
-                <h2 className="login-title">
-                    {isRegister ? "Create Your Account" : "Welcome Back!"}
-                </h2>
+                {!isRegister && (
+                    <div className="login-tabs">
 
-                <p className="login-description">
-                    {isRegister
-                        ? "Join the KONFiZ family."
-                        : "Sign in to your KONFiZ account."}
-                </p>
+                        <button
+                            type="button"
+                            className={
+                                activeTab === "admin" ? "active" : ""
+                            }
+                            onClick={() => {
+                                setActiveTab("admin");
+                                resetMessages();
+                            }}
+                        >
+                            Admin
+                        </button>
 
-                {/* =====================================
-                    ROLE SELECTOR
-                ===================================== */}
+                        <button
+                            type="button"
+                            className={
+                                activeTab === "customer" ? "active" : ""
+                            }
+                            onClick={() => {
+                                setActiveTab("customer");
+                                resetMessages();
+                            }}
+                        >
+                            Customer
+                        </button>
 
-                <div className="login-role-selector">
+                        <button
+                            type="button"
+                            className={
+                                activeTab === "vendor" ? "active" : ""
+                            }
+                            onClick={() => {
+                                setActiveTab("vendor");
+                                resetMessages();
+                            }}
+                        >
+                            Vendor
+                        </button>
 
-                    <button
-                        type="button"
-                        className={
-                            selectedRole === "customer" ? "active" : ""
-                        }
-                        onClick={() => switchRole("customer")}
-                    >
-                        Customer
-                    </button>
+                    </div>
+                )}
 
-                    <button
-                        type="button"
-                        className={
-                            selectedRole === "vendor" ? "active" : ""
-                        }
-                        onClick={() => switchRole("vendor")}
-                    >
-                        Vendor
-                    </button>
+                {/* SUCCESS MESSAGE */}
 
-                    <button
-                        type="button"
-                        className={
-                            selectedRole === "admin" ? "active" : ""
-                        }
-                        onClick={() => switchRole("admin")}
-                    >
-                        Admin
-                    </button>
+                {message && (
+                    <div className="success-message">
+                        {message}
+                    </div>
+                )}
 
-                </div>
-
-                {/* ROLE DESCRIPTION */}
-
-                <p className="login-description">
-                    {selectedRole === "customer" &&
-                        "Shop your favourite ice creams and manage your orders."}
-
-                    {selectedRole === "vendor" &&
-                        "Access your KONFiZ franchise partner account."}
-
-                    {selectedRole === "admin" &&
-                        "Authorized administration access only."}
-                </p>
-
-                {/* ERROR */}
+                {/* ERROR MESSAGE */}
 
                 {error && (
-                    <div className="login-error">
+                    <div className="error-message">
                         {error}
                     </div>
                 )}
 
-                {/* =====================================
-                    ADMIN LOGIN
-                ===================================== */}
-                {/* DEFAULT ADMIN CREDENTIALS */}
+                {/* VENDOR PLACEHOLDER */}
 
-                <div className="admin-demo-credentials">
-                    <h4>🔐 Default Admin Credentials</h4>
-
-                    <div className="admin-credential-row">
-                        <span>Email:</span>
-                        <strong>admin@konfiz.com</strong>
+                {activeTab === "vendor" && !isRegister && (
+                    <div className="vendor-notice">
+                        <h3>Vendor Login</h3>
+                        <p>
+                            Vendor registration and login will be
+                            available in the next phase.
+                        </p>
                     </div>
-
-                    <div className="admin-credential-row">
-                        <span>Password:</span>
-                        <strong>Konfiz@123</strong>
-                    </div>
-
-                    <p>Use these credentials to access the admin dashboard.</p>
-                </div>
-                {selectedRole === "admin" && (
-                    <form onSubmit={handleAdminLogin}>
-
-                        <div className="login-group">
-                            <label>Admin Email</label>
-
-                            <input
-                                type="email"
-                                className="login-input"
-                                placeholder="Enter admin email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                            />
-                        </div>
-
-                        {renderPasswordField(
-                            "Admin Password",
-                            password,
-                            setPassword
-                        )}
-
-                        <button
-                            type="submit"
-                            className="login-button"
-                            disabled={loading}
-                        >
-                            {loading ? "Signing In..." : "ADMIN SIGN IN"}
-                        </button>
-
-                    </form>
                 )}
 
-                {/* =====================================
-                    CUSTOMER / VENDOR REGISTRATION
-                ===================================== */}
+                {/* CUSTOMER REGISTRATION */}
 
-                {selectedRole !== "admin" && isRegister && (
+                {isRegister && (
                     <form onSubmit={handleRegister}>
 
-                        <div className="login-group">
-                            <label>
-                                {selectedRole === "vendor"
-                                    ? "Owner / Applicant Name"
-                                    : "Full Name"}
-                            </label>
+                        <h3>Customer Registration</h3>
 
+                        <div className="form-group">
+                            <label>Full Name</label>
                             <input
                                 type="text"
-                                className="login-input"
-                                placeholder="Enter your name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                name="name"
+                                placeholder="Enter your full name"
+                                value={registerData.name}
+                                onChange={handleRegisterChange}
+                                autoComplete="name"
                                 required
                             />
                         </div>
 
-                        <div className="login-group">
+                        <div className="form-group">
                             <label>Mobile Number</label>
-
                             <input
                                 type="tel"
-                                className="login-input"
-                                placeholder="Enter 10 digit mobile number"
-                                value={mobile}
-                                onChange={(e) =>
-                                    setMobile(
-                                        e.target.value
-                                            .replace(/\D/g, "")
-                                            .slice(0, 10)
-                                    )
-                                }
+                                name="mobile"
+                                placeholder="Enter 10-digit mobile number"
+                                value={registerData.mobile}
+                                onChange={handleRegisterChange}
                                 maxLength={10}
+                                autoComplete="tel"
                                 required
                             />
                         </div>
 
-                        <div className="login-group">
-                            <label>
-                                Email Address
-                                {selectedRole === "customer"
-                                    ? " (Optional)"
-                                    : ""}
-                            </label>
-
+                        <div className="form-group">
+                            <label>Email Address</label>
                             <input
                                 type="email"
-                                className="login-input"
-                                placeholder="Enter email address"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required={selectedRole === "vendor"}
+                                name="email"
+                                placeholder="Enter your email"
+                                value={registerData.email}
+                                onChange={handleRegisterChange}
+                                autoComplete="email"
+                                required
                             />
                         </div>
 
-                        {selectedRole === "vendor" && (
-                            <div className="login-group">
-                                <label>Business / Franchise Location</label>
+                        <div className="form-group">
+                            <label>Password</label>
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                name="password"
+                                placeholder="Create password"
+                                value={registerData.password}
+                                onChange={handleRegisterChange}
+                                autoComplete="new-password"
+                                required
+                            />
+                        </div>
 
+                        <div className="form-group">
+                            <label>Confirm Password</label>
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                name="confirmPassword"
+                                placeholder="Confirm password"
+                                value={registerData.confirmPassword}
+                                onChange={handleRegisterChange}
+                                autoComplete="new-password"
+                                required
+                            />
+                        </div>
+
+                        <div className="show-password">
+                            <label>
                                 <input
-                                    type="text"
-                                    className="login-input"
-                                    placeholder="Enter your city or location"
-                                    value={location}
-                                    onChange={(e) => setLocation(e.target.value)}
-                                    required
+                                    type="checkbox"
+                                    checked={showPassword}
+                                    onChange={(e) =>
+                                        setShowPassword(e.target.checked)
+                                    }
                                 />
-                            </div>
-                        )}
-
-                        {renderPasswordField(
-                            "Create Password",
-                            password,
-                            setPassword
-                        )}
-
-                        {renderPasswordField(
-                            "Confirm Password",
-                            confirmPassword,
-                            setConfirmPassword
-                        )}
+                                Show Password
+                            </label>
+                        </div>
 
                         <button
                             type="submit"
-                            className="login-button"
+                            className="login-submit"
                             disabled={loading}
                         >
                             {loading
                                 ? "Creating Account..."
-                                : selectedRole === "customer"
-                                    ? "CREATE CUSTOMER ACCOUNT"
-                                    : "REGISTER AS VENDOR"}
+                                : "REGISTER"}
                         </button>
+
+                        <p className="login-switch">
+                            Already have an account?{" "}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsRegister(false);
+                                    resetMessages();
+                                }}
+                            >
+                                Login
+                            </button>
+                        </p>
 
                     </form>
                 )}
 
-                {/* =====================================
-                    CUSTOMER / VENDOR LOGIN
-                ===================================== */}
+                {/* ADMIN / CUSTOMER LOGIN */}
 
-                {selectedRole !== "admin" && !isRegister && (
-                    <form onSubmit={handleUserLogin}>
+                {!isRegister && activeTab !== "vendor" && (
+                    <form onSubmit={handleLogin}>
 
-                        <div className="login-group">
-                            <label>Mobile Number</label>
+                        <h3>
+                            {activeTab === "admin"
+                                ? "Admin Login"
+                                : "Customer Login"}
+                        </h3>
+
+                        <div className="form-group">
+                            <label>
+                                {activeTab === "admin"
+                                    ? "Admin Email"
+                                    : "Mobile Number or Email"}
+                            </label>
 
                             <input
-                                type="tel"
-                                className="login-input"
-                                placeholder="Enter registered mobile number"
-                                value={mobile}
-                                onChange={(e) =>
-                                    setMobile(
-                                        e.target.value
-                                            .replace(/\D/g, "")
-                                            .slice(0, 10)
-                                    )
+                                type="text"
+                                placeholder={
+                                    activeTab === "admin"
+                                        ? "Enter admin email"
+                                        : "Enter mobile number or email"
                                 }
-                                maxLength={10}
+                                value={identifier}
+                                onChange={(e) =>
+                                    setIdentifier(e.target.value)
+                                }
+                                autoComplete="username"
                                 required
                             />
                         </div>
 
-                        {renderPasswordField(
-                            "Password",
-                            password,
-                            setPassword
-                        )}
+                        <div className="form-group">
+                            <label>Password</label>
+
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                placeholder="Enter password"
+                                value={password}
+                                onChange={(e) =>
+                                    setPassword(e.target.value)
+                                }
+                                autoComplete="current-password"
+                                required
+                            />
+                        </div>
+
+                        <div className="show-password">
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={showPassword}
+                                    onChange={(e) =>
+                                        setShowPassword(e.target.checked)
+                                    }
+                                />
+                                Show Password
+                            </label>
+                        </div>
 
                         <button
                             type="submit"
-                            className="demo-login-button"
+                            className="login-submit"
                             disabled={loading}
                         >
                             {loading
                                 ? "Please Wait..."
-                                : selectedRole === "customer"
-                                    ? "CUSTOMER SIGN IN"
-                                    : "VENDOR SIGN IN"}
+                                : "LOGIN"}
                         </button>
 
-                    </form>
-                )}
-
-                {/* =====================================
-                    LOGIN / REGISTER SWITCH
-                ===================================== */}
-
-                {selectedRole !== "admin" && (
-                    <div className="login-register-switch">
-
-                        {isRegister ? (
-                            <p>
-                                Already have an account?{" "}
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsRegister(false);
-                                        resetForm();
-                                    }}
-                                >
-                                    Sign In
-                                </button>
-                            </p>
-                        ) : (
-                            <p>
+                        {activeTab === "customer" && (
+                            <p className="login-switch">
                                 Don't have an account?{" "}
-
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setIsRegister(true);
-                                        resetForm();
+                                        resetMessages();
                                     }}
                                 >
                                     Register Now
@@ -686,22 +567,11 @@ function Login({ onLogin }) {
                             </p>
                         )}
 
-                    </div>
+                    </form>
                 )}
 
-                {/* SECURITY */}
-
-                <div className="login-security">
-                    🔒 Secure KONFiZ Account
-                </div>
-
-                {/* FOOTER */}
-
-                <div className="login-footer">
-                    © {new Date().getFullYear()} KONFIZ. All Rights Reserved.
-                </div>
-
             </div>
+
         </div>
     );
 }
