@@ -1611,7 +1611,7 @@ function Product() {
                                                         <div className="product-info">
                                                             <div className="product-bottom-row">
                                                                 <Link
-                                                                    to={`/products/details/${encodeURIComponent(productId)}`}
+                                                                    to={`/products/details/${makeSlug(product.name)}`}
                                                                     className="product-details-link"
                                                                 >
                                                                     <h3>{product.name}</h3>
