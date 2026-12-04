@@ -5,12 +5,14 @@ import { useAuth } from "../context/authContext";
 import "../style/product.css";
 import Navbar from "../components/navber";
 import { useCart } from "../context/cartcontext";
+import DynamicIcon from "../components/dynamicIcon.js";
+
+import { API_URL } from "../config/api.js";
 
 // =====================================
 // HELPERS
 // =====================================
 
-const API_URL = "http://localhost:5000/api";
 
 const makeSlug = (value = "") =>
     String(value)
@@ -827,60 +829,60 @@ function Product() {
     };
 
     // =====================================
-// ADD TO CART
-// =====================================
+    // ADD TO CART
+    // =====================================
 
-const handleAddToCart = (product) => {
-    // Redirect only when there is no logged-in user.
-    if (!user) {
-        navigate("/login", {
-            state: {
-                from:
-                    location.pathname +
-                    location.search +
-                    location.hash
-            }
-        });
+    const handleAddToCart = (product) => {
+        // Redirect only when there is no logged-in user.
+        if (!user) {
+            navigate("/login", {
+                state: {
+                    from:
+                        location.pathname +
+                        location.search +
+                        location.hash
+                }
+            });
 
-        return;
-    }
+            return;
+        }
 
-    const productId = getProductId(product);
-    const selected = selections[productId] || {};
-    const options = getWeightOptions(product);
+        const productId = getProductId(product);
+        const selected = selections[productId] || {};
+        const options = getWeightOptions(product);
 
-    const weight =
-        selected.weight !== undefined
-            ? selected.weight
-            : options[0];
+        const weight =
+            selected.weight !== undefined
+                ? selected.weight
+                : options[0];
 
-    const quantity = Math.max(
-        1,
-        Number(selected.quantity || 1)
-    );
+        const quantity = Math.max(
+            1,
+            Number(selected.quantity || 1)
+        );
 
-    if (!getStock(product)) return;
+        if (!getStock(product)) return;
 
-    const availableAddons = Array.isArray(product.addons)
-        ? product.addons
-        : [];
+        const availableAddons = Array.isArray(product.addons)
+            ? product.addons
+            : [];
 
-    // Show the add-on popup if the product has add-ons.
-    if (availableAddons.length > 0) {
-        setAddonPopup({
-            open: true,
-            product,
-            weight,
-            quantity,
-            addons: []
-        });
+        // Show the add-on popup if the product has add-ons.
+        if (availableAddons.length > 0) {
+            setAddonPopup({
+                open: true,
+                product,
+                weight,
+                quantity,
+                addons: []
+            });
 
-        return;
-    }
+            return;
+        }
 
-    // Add directly to the cart.
-    completeAddToCart(product, weight, quantity, []);
-};
+        // Add directly to the cart.
+        completeAddToCart(product, weight, quantity, []);
+    };
     // =====================================
     // WISHLIST
     // =====================================
@@ -1291,7 +1293,7 @@ const handleAddToCart = (product) => {
                         </div>
                     </div>
 
-                    
+
                 </section>
 
                 {/* SEARCH */}
@@ -1541,206 +1543,83 @@ const handleAddToCart = (product) => {
                                                 const inWishlist = isInWishlist(productId);
 
                                                 return (
-                                                    <article
-                                                        className="product-card"
-                                                        key={productId}
-                                                    >
-
+                                                    <article className="product-card" key={productId}>
                                                         {/* PRODUCT IMAGE */}
+                                                        <div
+                                                            className="product-image-wrapper"
+                                                            onClick={() =>
+                                                               navigate(`/products/details/${makeSlug(product.name)}`)
+                                                            }
+                                                            role="link"
+                                                            tabIndex={0}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === "Enter" || e.key === " ") {
+                                                                    e.preventDefault();
+                                                                   navigate(`/products/details/${makeSlug(product.name)}`);
+                                                                }
+                                                            }}
+                                                        >
+                                                            {product.image ? (
+                                                                <img
+                                                                    src={product.image}
+                                                                    alt={product.name || "KONFiZ ice cream"}
+                                                                    loading="lazy"
+                                                                />
+                                                            ) : (
+                                                                <div className="product-image-placeholder">🍨</div>
+                                                            )}
 
-                                                        <div className="product-image-wrapper">
+                                                            {/* PREMIUM BADGE */}
+                                                            {(product.isPremium || product.premium || product.featured) && (
+                                                                <span className="product-premium-badge">
+                                                                    ★ PREMIUM
+                                                                </span>
+                                                            )}
+
+                                                            {/* WISHLIST */}
                                                             <button
                                                                 type="button"
                                                                 className={`wishlist-btn ${inWishlist ? "active" : ""}`}
-                                                                onClick={() =>
-                                                                    toggleWishlist(product)
-                                                                }
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    toggleWishlist(product);
+                                                                }}
                                                                 aria-label={
-                                                                    inWishlist
-                                                                        ? "Remove from wishlist"
-                                                                        : "Add to wishlist"
+                                                                    inWishlist ? "Remove from wishlist" : "Add to wishlist"
                                                                 }
                                                             >
                                                                 {inWishlist ? "♥" : "♡"}
                                                             </button>
 
-                                                            {product.image ? (
-                                                                <img
-                                                                    src={product.image}
-                                                                    alt={
-                                                                        product.name ||
-                                                                        "KONFiZ ice cream"
-                                                                    }
-                                                                    loading="lazy"
-                                                                />
-                                                            ) : (
-                                                                <div className="product-image-placeholder">
-                                                                    🍨
-                                                                </div>
-                                                            )}
-
-                                                            {(product.isPremium ||
-                                                                product.premium ||
-                                                                product.featured) && (
-                                                                    <span className="product-premium-badge">
-                                                                        ★ PREMIUM
-                                                                    </span>
-                                                                )}
-
-                                                            {product.isNew && (
-                                                                <span className="product-badge">
-                                                                    New
-                                                                </span>
-                                                            )}
+                                                            {/* ADD TO CART */}
+                                                            <button
+                                                                type="button"
+                                                                className="image-cart-btn"
+                                                                disabled={!getStock(product)}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleAddToCart(product);
+                                                                }}
+                                                                aria-label="Add to cart"
+                                                                title={!getStock(product) ? "Out of Stock" : "Add to Cart"}
+                                                            >
+                                                                <DynamicIcon name="cart" size={18} />
+                                                            </button>
                                                         </div>
 
-                                                        {/* PRODUCT INFO */}
-
+                                                        {/* PRODUCT INFORMATION */}
                                                         <div className="product-info">
-                                                            <div className="product-title-row">
+                                                            <div className="product-bottom-row">
                                                                 <Link
-                                                                    to={`/products/details/${productId}`}
+                                                                    to={`/products/details/${encodeURIComponent(productId)}`}
                                                                     className="product-details-link"
                                                                 >
                                                                     <h3>{product.name}</h3>
                                                                 </Link>
 
-                                                                {Number(product.rating) > 0 && (
-                                                                    <span className="product-rating">
-                                                                        ★ {Number(
-                                                                            product.rating
-                                                                        ).toFixed(1)}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-
-                                                            <p className="product-description card-description">
-                                                                {product.description ||
-                                                                    "A delicious KONFiZ treat."}
-                                                            </p>
-
-                                                            {/* WEIGHT */}
-
-                                                            <div className="product-selection">
-                                                                <label>Select Size</label>
-
-                                                                <select
-                                                                    value={selectedWeight ?? ""}
-                                                                    onChange={(e) =>
-                                                                        handleWeightChange(
-                                                                            productId,
-                                                                            e.target.value
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    {weightOptions.map(
-                                                                        (weight, index) => (
-                                                                            <option
-                                                                                key={`${productId}-${index}`}
-                                                                                value={weight ?? ""}
-                                                                            >
-                                                                                {weight === null
-                                                                                    ? "Standard"
-                                                                                    : `${weight} ${getUnit(product)}`}
-                                                                            </option>
-                                                                        )
-                                                                    )}
-                                                                </select>
-                                                            </div>
-
-                                                            {/* PRICE AND QUANTITY */}
-
-                                                            <div className="product-card-bottom">
-                                                                <div className="product-price">
-                                                                    <span className="price-label">
-                                                                        {priceDetails.hasOffer
-                                                                            ? "Special Offer Price"
-                                                                            : "Price"}
-                                                                    </span>
-
-                                                                    <div className="product-price-line">
-                                                                        <strong className="product-price-current">
-                                                                            ₹{priceDetails.sellingPrice.toFixed(2)}
-                                                                        </strong>
-
-                                                                        {priceDetails.hasOffer && (
-                                                                            <>
-                                                                                <del className="product-price-original">
-                                                                                    ₹{priceDetails.regularPrice.toFixed(2)}
-                                                                                </del>
-
-                                                                                <span className="product-discount-badge">
-                                                                                    {priceDetails.discount}% OFF
-                                                                                </span>
-                                                                            </>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="quantity-controls">
-                                                                    <button
-                                                                        type="button"
-                                                                        aria-label="Decrease quantity"
-                                                                        onClick={() =>
-                                                                            handleQuantityChange(
-                                                                                productId,
-                                                                                quantity - 1
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        −
-                                                                    </button>
-
-                                                                    <span>{quantity}</span>
-
-                                                                    <button
-                                                                        type="button"
-                                                                        aria-label="Increase quantity"
-                                                                        onClick={() =>
-                                                                            handleQuantityChange(
-                                                                                productId,
-                                                                                quantity + 1
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        +
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-
-                                                            {/* TOTAL */}
-
-                                                            <div className="product-total">
-                                                                Total:{" "}
-                                                                <strong>
-                                                                    ₹{(
-                                                                        basePrice * quantity
-                                                                    ).toFixed(2)}
+                                                                <strong className="product-price-current">
+                                                                    ₹{priceDetails.sellingPrice.toFixed(2)}
                                                                 </strong>
-                                                            </div>
-
-                                                            <div className="pro-button-wrapper">
-                                                                <div className="pro-details-button">
-                                                                  
-                                                                    <Link to={`/products/details/${encodeURIComponent(
-                                                                        product._id || product.id || product.sku
-                                                                    )}`}>
-                                                                        View Details
-                                                                    </Link>
-                                                                </div>
-
-                                                                <button
-                                                                    type="button"
-                                                                    className="add-cart-btn"
-                                                                    disabled={!getStock(product)}
-                                                                    onClick={() =>
-                                                                        handleAddToCart(product)
-                                                                    }
-                                                                >
-                                                                    {!getStock(product)
-                                                                        ? "Out of Stock"
-                                                                        : "+ Add to Cart"}
-                                                                </button>
                                                             </div>
                                                         </div>
                                                     </article>

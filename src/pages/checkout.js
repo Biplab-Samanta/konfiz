@@ -6,23 +6,18 @@ import Navbar from "../components/navber";
 import { useCart } from "../context/cartcontext";
 import { useAuth } from "../context/authContext";
 import Footer from "../components/footer";
+import { ORDER_API } from "../config/api.js";
 
 import "../style/checkout.css";
 
-// =============================================
 // API CONFIGURATION
-// =============================================
-
-const API_URL =
-    process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const API_URL = ORDER_API;
 
 const RAZORPAY_KEY_ID =
     process.env.REACT_APP_RAZORPAY_KEY_ID;
 
-// =============================================
-// LOAD RAZORPAY CHECKOUT SCRIPT
-// =============================================
 
+// LOAD RAZORPAY CHECKOUT SCRIPT
 const loadRazorpayScript = () => {
     return new Promise((resolve) => {
         if (window.Razorpay) {
@@ -41,10 +36,8 @@ const loadRazorpayScript = () => {
         }
 
         const script = document.createElement("script");
-
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
         script.async = true;
-
         script.onload = () => resolve(true);
         script.onerror = () => resolve(false);
 
@@ -52,14 +45,11 @@ const loadRazorpayScript = () => {
     });
 };
 
-// =============================================
 // CHECKOUT COMPONENT
-// =============================================
 
 function Checkout() {
 
     const navigate = useNavigate();
-
     const { user } = useAuth();
 
     const {
@@ -73,40 +63,25 @@ function Checkout() {
         taxType = "intra"
     } = useCart();
 
-    // =============================================
     // CUSTOMER ID
-    // =============================================
-
     const customerId =
         user?.customerId ||
         user?.id ||
         user?._id ||
         user?.userId;
 
-    // =============================================
     // STATES
-    // =============================================
-
     const [paymentMethod, setPaymentMethod] = useState("cod");
-
     const [orderPlaced, setOrderPlaced] = useState(false);
-
     const [orderId, setOrderId] = useState("");
-
     const [confirmedOrder, setConfirmedOrder] = useState(null);
-
     const [loading, setLoading] = useState(false);
 
     const [otpSent, setOtpSent] = useState(false);
-
     const [otp, setOtp] = useState("");
-
     const [otpVerified, setOtpVerified] = useState(false);
-
     const [demoOtp, setDemoOtp] = useState("");
-
     const [otpMessage, setOtpMessage] = useState("");
-
     const [error, setError] = useState("");
 
     const [formData, setFormData] = useState({
@@ -120,7 +95,7 @@ function Checkout() {
     });
 
     // =============================================
-    // UPDATE CUSTOMER DETAILS WHEN USER LOADS
+    // UPDATE CUSTOMER DETAILS
     // =============================================
 
     useEffect(() => {
@@ -165,10 +140,7 @@ function Checkout() {
     };
 
     const getQuantity = (item) => {
-        return Math.max(
-            1,
-            Number(item.quantity || item.qty || 1)
-        );
+        return Math.max(1, Number(item.quantity || item.qty || 1));
     };
 
     const getPrice = (item) => {
@@ -192,7 +164,7 @@ function Checkout() {
     };
 
     // =============================================
-    // GET PRODUCT IMAGE
+    // PRODUCT IMAGE
     // =============================================
 
     const getItemImage = (item) => {
@@ -212,7 +184,6 @@ function Checkout() {
             item.product?.images?.[0] ||
             "";
 
-        // Keep the original image URL unchanged.
         return typeof image === "string" ? image : "";
     };
 
@@ -224,6 +195,10 @@ function Checkout() {
             "Regular"
         );
     };
+
+    // =============================================
+    // TOTAL CALCULATIONS
+    // =============================================
 
     const subtotal =
         Number(subTotal) ||
@@ -265,13 +240,11 @@ function Checkout() {
         setError("");
 
         if (name === "mobile") {
-
             setOtpSent(false);
             setOtpVerified(false);
             setOtp("");
             setDemoOtp("");
             setOtpMessage("");
-
         }
     };
 
@@ -331,9 +304,7 @@ function Checkout() {
         setError("");
         setOtpMessage("");
 
-        if (!validateDeliveryDetails()) {
-            return;
-        }
+        if (!validateDeliveryDetails()) return;
 
         if (!cart.length) {
             setError("Your cart is empty.");
@@ -341,9 +312,7 @@ function Checkout() {
         }
 
         // DEMO ONLY - NO REAL SMS IS SENT
-
         setDemoOtp("123456");
-
         setOtp("");
         setOtpSent(true);
         setOtpVerified(false);
@@ -370,23 +339,12 @@ function Checkout() {
         }
 
         if (otp === demoOtp) {
-
             setOtpVerified(true);
-
-            setOtpMessage(
-                "Mobile number verified successfully!"
-            );
-
+            setOtpMessage("Mobile number verified successfully!");
             setError("");
-
         } else {
-
             setOtpVerified(false);
-
-            setOtpMessage(
-                "Incorrect OTP. Please try again."
-            );
-
+            setOtpMessage("Incorrect OTP. Please try again.");
         }
     };
 
@@ -407,7 +365,7 @@ function Checkout() {
     };
 
     // =============================================
-    // CREATE MONGODB ORDER ITEMS
+    // CREATE ORDER ITEMS
     // =============================================
 
     const createOrderItems = () => {
@@ -415,12 +373,9 @@ function Checkout() {
         return cart.map((item) => {
 
             const quantity = getQuantity(item);
-
             const unitPrice = getPrice(item);
-
             const basicAmount = unitPrice * quantity;
 
-            // Allocate cart tax proportionally to each item.
             const itemTax =
                 subtotal > 0
                     ? (basicAmount / subtotal) * tax
@@ -429,20 +384,12 @@ function Checkout() {
             const itemTotal = basicAmount + itemTax;
 
             return {
-
                 productId: item.productId || item._id || undefined,
-
                 itemName: getItemName(item),
-
-                // SAVE PRODUCT IMAGE WITH ORDER
                 image: getItemImage(item),
-
                 sku: item.sku || "",
-
                 quantity,
-
                 unitPrice,
-
                 basicAmount,
 
                 gstRate:
@@ -451,20 +398,15 @@ function Checkout() {
                         : 0,
 
                 taxAmount: itemTax,
-
                 total: itemTotal,
-
                 selectedSize: getItemSize(item),
-
                 addOns: item.addOns || []
-
             };
-
         });
     };
 
     // =============================================
-    // CREATE ORDER SNAPSHOT
+    // CREATE ORDER DATA
     // =============================================
 
     const createOrderData = (
@@ -476,19 +418,14 @@ function Checkout() {
             paymentMethod === "cod" ? "cod" : "razorpay";
 
         return {
-
             orderId: generatedOrderId,
-
             customerId,
 
             customerName: formData.name.trim(),
-
             customerEmail: formData.email.trim(),
-
             customerMobile: formData.mobile.trim(),
 
             email: formData.email.trim(),
-
             phoneNumber: formData.mobile.trim(),
 
             customer: {
@@ -496,13 +433,9 @@ function Checkout() {
             },
 
             address: formData.address.trim(),
-
             city: formData.city.trim(),
-
             state: formData.state.trim(),
-
             country: "India",
-
             pincode: formData.pincode.trim(),
 
             customerGSTIN: user?.gstin || "",
@@ -510,31 +443,21 @@ function Checkout() {
             items: createOrderItems(),
 
             basicAmount: subtotal,
-
             subtotal,
-
             productTax: tax,
-
             tax,
 
             cgst: taxType === "intra" ? cgstAmount : 0,
-
             sgst: taxType === "intra" ? sgstAmount : 0,
-
             igst: taxType === "inter" ? igstAmount : 0,
 
             shippingPrice: 0,
-
             shippingTax: 0,
-
             discount: 0,
-
             couponCode: "",
 
             total,
-
             grandTotal: total,
-
             totalAmount: total,
 
             paymentMethod: normalizedPaymentMethod,
@@ -551,11 +474,8 @@ function Checkout() {
                 paymentDetails.razorpayPaymentId || "",
 
             orderStatus: "placed",
-
             mobileVerified: true,
-
             orderDate: new Date().toISOString()
-
         };
     };
 
@@ -568,8 +488,7 @@ function Checkout() {
         razorpaySignature = ""
     ) => {
 
-        const response = await fetch(`${API_URL}/orders`, {
-
+        const response = await fetch(API_URL, {
             method: "POST",
 
             headers: {
@@ -579,50 +498,51 @@ function Checkout() {
             credentials: "include",
 
             body: JSON.stringify({
-
                 ...order,
-
                 paymentMethod: order.paymentMethod,
-
                 basicAmount: order.basicAmount,
-
                 productTax: order.productTax,
-
                 total: order.total,
-
                 razorpaySignature
-
             })
-
         });
 
-        let data;
+        const responseText = await response.text();
+
+        let data = {};
 
         try {
-            data = await response.json();
+            data = responseText ? JSON.parse(responseText) : {};
         } catch (parseError) {
+
+            console.error(
+                "Order API returned non-JSON response:",
+                response.status,
+                responseText
+            );
+
             throw new Error(
-                "The server returned an invalid response while saving your order."
+                `Order API returned an invalid response (HTTP ${response.status}). Check the backend route and server logs.`
             );
         }
 
+        console.log("ORDER API URL:", API_URL);
         console.log("ORDER API STATUS:", response.status);
         console.log("ORDER API RESPONSE:", data);
 
-        const savedOrder = data?.order || data;
-
-        console.log("SAVED ORDER:", savedOrder);
-
         if (!response.ok) {
             throw new Error(
-                data?.message || "Unable to save your order."
+                data?.message ||
+                `Unable to save your order (HTTP ${response.status}).`
             );
         }
+
+        const savedOrder = data?.order || data?.data?.order || data;
 
         if (!savedOrder || !savedOrder.orderId) {
             throw new Error(
                 data?.message ||
-                "Order response did not contain a valid order ID."
+                "Order response did not contain a valid order ID. Please check the backend response."
             );
         }
 
@@ -647,7 +567,6 @@ function Checkout() {
         }
 
         setConfirmedOrder(order);
-
         setOrderId(order.orderId);
 
         if (typeof clearCart === "function") {
@@ -655,7 +574,6 @@ function Checkout() {
         }
 
         setOrderPlaced(true);
-
         setError("");
 
         return true;
@@ -684,6 +602,7 @@ function Checkout() {
             }
 
             // CREATE PAYMENT ORDER
+            // This endpoint must match your backend route.
 
             const createResponse = await fetch(
                 `${API_URL}/payments/create-order`,
@@ -718,17 +637,12 @@ function Checkout() {
             // RAZORPAY OPTIONS
 
             const options = {
-
                 key: RAZORPAY_KEY_ID,
-
                 amount: createData.order.amount,
-
                 currency: createData.order.currency || "INR",
 
                 name: "KONFiZ",
-
                 description: "KONFiZ Ice Cream Order",
-
                 image: "/logo192.png",
 
                 order_id: createData.order.id,
@@ -755,8 +669,6 @@ function Checkout() {
                     setError("");
 
                     try {
-
-                        // VERIFY PAYMENT ON BACKEND
 
                         const verifyResponse = await fetch(
                             `${API_URL}/payments/verify`,
@@ -790,8 +702,6 @@ function Checkout() {
                             );
                         }
 
-                        // CREATE ORDER DATA
-
                         const generatedOrderId =
                             "KON-ORD-" + Date.now();
 
@@ -805,8 +715,6 @@ function Checkout() {
                                     paymentResponse.razorpay_payment_id
                             }
                         );
-
-                        // SAVE ORDER TO MONGODB
 
                         const savedOrder = await saveOrderToMongo(
                             order,
@@ -851,8 +759,6 @@ function Checkout() {
                 }
             };
 
-            // OPEN RAZORPAY
-
             const razorpay = new window.Razorpay(options);
 
             razorpay.on(
@@ -865,7 +771,6 @@ function Checkout() {
                         response.error?.description ||
                         "Payment failed. Please try again."
                     );
-
                 }
             );
 
@@ -881,7 +786,6 @@ function Checkout() {
             );
 
             setLoading(false);
-
         }
     };
 
@@ -892,7 +796,6 @@ function Checkout() {
     const handlePlaceOrder = async (e) => {
 
         e.preventDefault();
-
         setError("");
 
         if (loading) return;
@@ -909,9 +812,7 @@ function Checkout() {
             return;
         }
 
-        if (!validateDeliveryDetails()) {
-            return;
-        }
+        if (!validateDeliveryDetails()) return;
 
         if (!otpVerified) {
             setError(
@@ -919,8 +820,6 @@ function Checkout() {
             );
             return;
         }
-
-        // RAZORPAY PAYMENT
 
         if (paymentMethod === "razorpay") {
             setLoading(true);
@@ -964,11 +863,8 @@ function Checkout() {
     // =============================================
 
     const handleCloseThankYou = () => {
-
         setOrderPlaced(false);
-
         navigate("/products");
-
     };
 
     // =============================================
@@ -982,12 +878,8 @@ function Checkout() {
                 <Navbar />
 
                 <div className="checkout-empty">
-
                     <div>
-
-                        <div className="empty-cart-icon">
-                            🛒
-                        </div>
+                        <div className="empty-cart-icon">🛒</div>
 
                         <h2>Your Cart Is Empty</h2>
 
@@ -1002,9 +894,7 @@ function Checkout() {
                         >
                             Explore Ice Cream 🍦
                         </button>
-
                     </div>
-
                 </div>
 
                 <Footer />
@@ -1023,7 +913,6 @@ function Checkout() {
                 <Navbar />
 
                 <div className="thankyou-overlay">
-
                     <div className="thankyou-popup">
 
                         <button
@@ -1035,13 +924,8 @@ function Checkout() {
                             ×
                         </button>
 
-                        <div className="thankyou-icon">
-                            🍦
-                        </div>
-
-                        <div className="thankyou-check">
-                            ✓
-                        </div>
+                        <div className="thankyou-icon">🍦</div>
+                        <div className="thankyou-check">✓</div>
 
                         <h1>Thank You!</h1>
 
@@ -1059,11 +943,8 @@ function Checkout() {
                         </p>
 
                         <div className="thankyou-order">
-
                             <span>YOUR ORDER ID</span>
-
                             <strong>{orderId}</strong>
-
                         </div>
 
                         <div className="thankyou-delivery">
@@ -1071,13 +952,10 @@ function Checkout() {
                         </div>
 
                         <div className="thankyou-total">
-
                             Order Total:
-
                             <strong>
                                 {formatPrice(confirmedOrder.total)}
                             </strong>
-
                         </div>
 
                         <p>
@@ -1101,7 +979,6 @@ function Checkout() {
                         </p>
 
                     </div>
-
                 </div>
             </>
         );
@@ -1117,10 +994,7 @@ function Checkout() {
 
             <div className="checkout-page">
 
-                {/* CHECKOUT HEADER */}
-
                 <div className="checkout-heading">
-
                     <span>KONFiZ ICE CREAM & HAPPINESS</span>
 
                     <h1>Complete Your Order</h1>
@@ -1128,7 +1002,6 @@ function Checkout() {
                     <p>
                         Almost there! Your happiness is just one step away.
                     </p>
-
                 </div>
 
                 <div className="checkout-layout">
@@ -1155,7 +1028,6 @@ function Checkout() {
                                 <div className="checkout-form-grid">
 
                                     <div className="checkout-field">
-
                                         <label>Full Name *</label>
 
                                         <input
@@ -1166,11 +1038,9 @@ function Checkout() {
                                             placeholder="Enter your full name"
                                             required
                                         />
-
                                     </div>
 
                                     <div className="checkout-field">
-
                                         <label>Email Address *</label>
 
                                         <input
@@ -1181,15 +1051,12 @@ function Checkout() {
                                             placeholder="example@email.com"
                                             required
                                         />
-
                                     </div>
 
                                     <div className="checkout-field">
-
                                         <label>Mobile Number *</label>
 
                                         <div className="mobile-input-wrapper">
-
                                             <span>+91</span>
 
                                             <input
@@ -1199,7 +1066,6 @@ function Checkout() {
                                                 inputMode="numeric"
                                                 value={formData.mobile}
                                                 onChange={(e) => {
-
                                                     const value =
                                                         e.target.value.replace(/\D/g, "");
 
@@ -1209,18 +1075,14 @@ function Checkout() {
                                                             value
                                                         }
                                                     });
-
                                                 }}
                                                 placeholder="10-digit mobile number"
                                                 required
                                             />
-
                                         </div>
-
                                     </div>
 
                                     <div className="checkout-field">
-
                                         <label>PIN Code *</label>
 
                                         <input
@@ -1230,7 +1092,6 @@ function Checkout() {
                                             inputMode="numeric"
                                             value={formData.pincode}
                                             onChange={(e) => {
-
                                                 const value =
                                                     e.target.value.replace(/\D/g, "");
 
@@ -1240,16 +1101,13 @@ function Checkout() {
                                                         value
                                                     }
                                                 });
-
                                             }}
                                             placeholder="6-digit PIN code"
                                             required
                                         />
-
                                     </div>
 
                                     <div className="checkout-field full-width">
-
                                         <label>Full Delivery Address *</label>
 
                                         <textarea
@@ -1259,11 +1117,9 @@ function Checkout() {
                                             placeholder="House number, street, area, landmark..."
                                             required
                                         />
-
                                     </div>
 
                                     <div className="checkout-field">
-
                                         <label>City *</label>
 
                                         <input
@@ -1274,11 +1130,9 @@ function Checkout() {
                                             placeholder="Enter city"
                                             required
                                         />
-
                                     </div>
 
                                     <div className="checkout-field">
-
                                         <label>State *</label>
 
                                         <input
@@ -1289,7 +1143,6 @@ function Checkout() {
                                             placeholder="Enter state"
                                             required
                                         />
-
                                     </div>
 
                                 </div>
@@ -1298,12 +1151,9 @@ function Checkout() {
 
                                 <div className="otp-verification-section">
 
-                                    <h3>
-                                        📱 Verify Your Mobile Number
-                                    </h3>
+                                    <h3>📱 Verify Your Mobile Number</h3>
 
                                     {!otpSent && !otpVerified && (
-
                                         <button
                                             type="button"
                                             className="send-otp-btn"
@@ -1311,11 +1161,9 @@ function Checkout() {
                                         >
                                             Send OTP →
                                         </button>
-
                                     )}
 
                                     {otpSent && !otpVerified && (
-
                                         <div className="otp-input-area">
 
                                             <p>
@@ -1355,13 +1203,10 @@ function Checkout() {
                                                 </button>
 
                                             </div>
-
                                         </div>
-
                                     )}
 
                                     {otpMessage && (
-
                                         <p className={
                                             otpVerified
                                                 ? "otp-message otp-message-success"
@@ -1369,15 +1214,12 @@ function Checkout() {
                                         }>
                                             {otpMessage}
                                         </p>
-
                                     )}
 
                                     {otpVerified && (
-
                                         <div className="otp-success">
                                             ✓ Mobile Number Verified Successfully
                                         </div>
-
                                     )}
 
                                 </div>
@@ -1399,8 +1241,6 @@ function Checkout() {
 
                                 <div className="payment-options">
 
-                                    {/* CASH ON DELIVERY */}
-
                                     <label className={
                                         paymentMethod === "cod"
                                             ? "payment-option active"
@@ -1417,25 +1257,16 @@ function Checkout() {
                                             }}
                                         />
 
-                                        <span className="payment-icon">
-                                            💵
-                                        </span>
+                                        <span className="payment-icon">💵</span>
 
                                         <span className="payment-info">
-
-                                            <strong>
-                                                Cash on Delivery
-                                            </strong>
-
+                                            <strong>Cash on Delivery</strong>
                                             <small>
                                                 Pay when your order arrives
                                             </small>
-
                                         </span>
 
                                     </label>
-
-                                    {/* RAZORPAY */}
 
                                     <label className={
                                         paymentMethod === "razorpay"
@@ -1453,12 +1284,9 @@ function Checkout() {
                                             }}
                                         />
 
-                                        <span className="payment-icon">
-                                            💳
-                                        </span>
+                                        <span className="payment-icon">💳</span>
 
                                         <span className="payment-info">
-
                                             <strong>
                                                 Online Payment with Razorpay
                                             </strong>
@@ -1466,7 +1294,6 @@ function Checkout() {
                                             <small>
                                                 UPI, Google Pay, PhonePe, Cards and Net Banking
                                             </small>
-
                                         </span>
 
                                     </label>
@@ -1474,9 +1301,7 @@ function Checkout() {
                                 </div>
 
                                 {paymentMethod === "razorpay" && (
-
                                     <div className="razorpay-info">
-
                                         <p>
                                             <strong>Secure Online Payment</strong>
                                         </p>
@@ -1486,9 +1311,7 @@ function Checkout() {
                                             secure payment window to complete
                                             your payment.
                                         </p>
-
                                     </div>
-
                                 )}
 
                             </section>
@@ -1496,11 +1319,9 @@ function Checkout() {
                             {/* ERROR MESSAGE */}
 
                             {error && (
-
                                 <div className="checkout-error">
                                     ⚠️ {error}
                                 </div>
-
                             )}
 
                             {/* PLACE ORDER BUTTON */}
@@ -1510,7 +1331,6 @@ function Checkout() {
                                 disabled={!otpVerified || loading}
                                 className="checkout-primary-btn place-order-btn"
                             >
-
                                 {loading
                                     ? "Processing..."
                                     : paymentMethod === "razorpay"
@@ -1519,15 +1339,11 @@ function Checkout() {
                                             ? `Confirm Order • ${formatPrice(total)}`
                                             : "Verify Mobile Number First"
                                 }
-
                             </button>
-
                             <p className="checkout-secure-text">
-                                🔒 Secure checkout with KONFiZ
+                                Secure checkout with KONFiZ
                             </p>
-
                         </form>
-
                     </div>
 
                     {/* RIGHT SIDE: ORDER SUMMARY */}
@@ -1535,19 +1351,13 @@ function Checkout() {
                     <aside className="checkout-right">
 
                         <div className="order-summary-card">
-
                             <h2>Your Order</h2>
-
                             <p className="checkout-item-count">
                                 {totalItems} items in your cart
                             </p>
-
-                            {/* PRODUCT LIST */}
-
                             <div className="checkout-products">
 
                                 {cart.map((item, index) => (
-
                                     <div
                                         className="checkout-product"
                                         key={
@@ -1558,18 +1368,14 @@ function Checkout() {
                                     >
 
                                         {getItemImage(item) ? (
-
                                             <img
                                                 src={getItemImage(item)}
                                                 alt={getItemName(item)}
                                             />
-
                                         ) : (
-
                                             <div className="checkout-no-image">
                                                 🍨
                                             </div>
-
                                         )}
 
                                         <div className="checkout-product-info">
@@ -1577,13 +1383,11 @@ function Checkout() {
                                             <strong>
                                                 {getItemName(item)}
                                             </strong>
-
                                             <small>
                                                 {getItemSize(item)} × {getQuantity(item)}
                                             </small>
 
                                             {item.addOns?.length > 0 && (
-
                                                 <small>
                                                     Extras: {
                                                         item.addOns
@@ -1595,19 +1399,15 @@ function Checkout() {
                                                             .join(", ")
                                                     }
                                                 </small>
-
                                             )}
 
                                         </div>
-
                                         <strong>
                                             {formatPrice(
                                                 getPrice(item) * getQuantity(item)
                                             )}
                                         </strong>
-
                                     </div>
-
                                 ))}
 
                             </div>
@@ -1615,89 +1415,44 @@ function Checkout() {
                             {/* PRICE BREAKDOWN */}
 
                             <div className="checkout-price-row">
-
                                 <span>Subtotal</span>
-
-                                <strong>
-                                    {formatPrice(subtotal)}
-                                </strong>
-
+                                <strong>{formatPrice(subtotal)}</strong>
                             </div>
 
                             {taxType === "inter" ? (
-
                                 <div className="checkout-price-row">
-
                                     <span>IGST</span>
-
-                                    <strong>
-                                        {formatPrice(igstAmount)}
-                                    </strong>
-
+                                    <strong>{formatPrice(igstAmount)}</strong>
                                 </div>
-
                             ) : (
-
                                 <>
-
                                     <div className="checkout-price-row">
-
                                         <span>CGST</span>
-
-                                        <strong>
-                                            {formatPrice(cgstAmount)}
-                                        </strong>
-
+                                        <strong>{formatPrice(cgstAmount)}</strong>
                                     </div>
-
                                     <div className="checkout-price-row">
-
                                         <span>SGST</span>
-
-                                        <strong>
-                                            {formatPrice(sgstAmount)}
-                                        </strong>
-
+                                        <strong>{formatPrice(sgstAmount)}</strong>
                                     </div>
-
                                 </>
-
                             )}
 
                             <div className="checkout-price-row">
-
                                 <span>Delivery Charges</span>
-
-                                <strong className="free-delivery">
-                                    FREE
-                                </strong>
-
+                                <strong className="free-delivery">FREE</strong>
                             </div>
-
                             <div className="checkout-total-row">
-
                                 <span>Grand Total</span>
-
-                                <strong>
-                                    {formatPrice(total)}
-                                </strong>
-
+                                <strong>{formatPrice(total)}</strong>
                             </div>
-
                             <div className="checkout-happiness">
-                                🍦 Made with love, served with happiness!
+                               Made with love, served with happiness!
                             </div>
-
                         </div>
-
                     </aside>
-
                 </div>
-
             </div>
-
             <Footer />
-
         </>
     );
 }

@@ -117,9 +117,11 @@
 .product-search-section {
   margin: 15px 0;
 }
-input[type="search"]::-webkit-search-cancel-button{
+
+input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
+
 .search-box {
   display: flex;
   align-items: center;
@@ -602,6 +604,7 @@ p.product-description.card-description {
 
 .add-cart-btn:hover {
   background: #4e2c1e;
+  color: #fff;
 }
 
 .add-cart-btn:disabled {
@@ -1339,75 +1342,76 @@ p.product-description.card-description {
 ========================================= */
 
 .product-premium-badge {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    z-index: 3;
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
 
-    padding: 7px 13px;
-    border-radius: 30px;
+  padding: 7px 13px;
+  border-radius: 30px;
 
-    background: var(--accent-color, var(--accent, #e85d75));
-    color: #ffffff;
+  background: var(--accent-color, var(--accent, #e85d75));
+  color: #ffffff;
 
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
 
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* =========================================
    PRODUCT PRICE DESIGN
 ========================================= */
 
-.product-price {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+.list-product-price {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .price-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: #858585;
-    letter-spacing: 0.4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #858585;
+  letter-spacing: 0.4px;
 }
 
 .product-price-line {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 9px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
 }
 
 .product-price-current {
-    font-size: 23px;
-    font-weight: 800;
-    color: var(--accent-color, var(--accent, #e85d75));
-    line-height: 1.2;
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--accent-color, var(--accent, #e85d75));
+  line-height: 1.2;
 }
 
 .product-price-original {
-    font-size: 14px;
-    font-weight: 500;
-    color: #929292;
-    text-decoration: line-through;
+  font-size: 14px;
+  font-weight: 500;
+  color: #929292;
+  text-decoration: line-through;
 }
 
 .product-discount-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
 
-    border-radius: 5px;
+  border-radius: 5px;
 
-    background: var(--accent-color, var(--accent, #e85d75));
-    color: #ffffff;
+  background: var(--accent-color, var(--accent, #e85d75));
+  color: #ffffff;
 
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
 }
 
 /* =========================================
@@ -1415,15 +1419,189 @@ p.product-description.card-description {
 ========================================= */
 
 @media (max-width: 480px) {
-    .product-price-current {
-        font-size: 20px;
-    }
+  .product-price-current {
+    font-size: 20px;
+  }
 
-    .product-price-original {
-        font-size: 12px;
-    }
+  .product-price-original {
+    font-size: 12px;
+  }
 
-    .product-discount-badge {
-        font-size: 9px;
-    }
+  .product-discount-badge {
+    font-size: 9px;
+  }
+}
+
+
+.product-card {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #eee;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.product-image-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f8f5f1;
+}
+
+.product-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.product-card:hover .product-image-wrapper img {
+  transform: scale(1.06);
+}
+
+.product-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 55px;
+}
+
+.wishlist-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #333;
+  font-size: 23px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.wishlist-btn.active {
+  color: #e63946;
+}
+
+.product-premium-badge {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  z-index: 2;
+  background: #d5a642;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.image-cart-btn {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #333;
+  font-size: 23px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.product-card:hover .image-cart-btn,
+.image-cart-btn:focus-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.image-cart-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.product-info {
+  padding: 14px;
+}
+
+.product-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.product-bottom-row {
+    display: flex;
+    gap: 14px;
+    justify-content: space-between;
+}
+.product-details-link {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.product-title-row h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.product-rating {
+  flex-shrink: 0;
+  color: #d69e00;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.product-price {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.product-price-current {
+  font-size: 19px;
+  font-weight: 800;
+  color: #222;
+}
+
+.product-price-original {
+  color: #999;
+  font-size: 13px;
+}
+
+.product-discount-badge {
+  color: #16834a;
+  background: #e8f7ee;
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (hover: none) {
+  .image-cart-btn {
+    opacity: 1;
+    transform: none;
+  }
 }

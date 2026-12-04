@@ -2342,7 +2342,7 @@ label.addon-toggle {
     min-width: 140px;
 }
 
-.customer-avatar {
+.customer-name-cell .customer-avatar {
     width: 34px;
     height: 34px;
     flex-shrink: 0;
@@ -2363,7 +2363,6 @@ label.addon-toggle {
 }
 
 /* Phone */
-
 .customer-phone {
     color: #55443c;
     font-weight: 600;
@@ -2371,7 +2370,6 @@ label.addon-toggle {
 }
 
 /* Email */
-
 .customer-email {
     color: #89766b;
     font-size: 12px;

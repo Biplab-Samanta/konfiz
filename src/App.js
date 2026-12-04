@@ -39,6 +39,7 @@ import TermsConditions from "./pages/termsCondition";
 
 import Loader from "./components/loader";
 import PrivacyPolicy from "./pages/privacyPolicy";
+import ManageOrders from "./pages/admin/order";
 
 // AUTH HELPERS
 // =====================================
@@ -189,10 +190,10 @@ function AppRoutes() {
                 />
 
                 <Route
-                    path="/products/details/:productId"
+                    path="/products/details/:slug"
                     element={<ProductDetails />}
                 />
-
+                <Route path="/shared-orders/:slug" element={<ManageOrders />} />
                 <Route path="/contact" element={<Contact />} />
 
                 <Route

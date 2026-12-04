@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "../../style/cupon-code.css";
 
-const API_URL =
-    process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+import { COUPON_API } from "../../config/api.js";
+
+const API_URL = COUPON_API;
 
 const initialForm = {
     code: "",

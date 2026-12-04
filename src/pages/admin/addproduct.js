@@ -1,6 +1,7 @@
 
 import React, { useMemo, useState } from "react";
 import "../../style/add_product.css";
+import { PRODUCT_API } from "../../config/api.js";
 
 const DEFAULT_WEIGHTS = [100, 250, 500, 1000];
 
@@ -337,7 +338,6 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
                 active: true
             }
         ]);
-
         setAddonName("");
         setAddonPrice("");
         setError("");
@@ -349,9 +349,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
         );
     };
 
-    // =====================================
     // IMAGE HANDLERS
-    // =====================================
 
     const readImage = (file) => {
         return new Promise((resolve, reject) => {
@@ -375,8 +373,7 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
 
                     const scale = Math.min(
                         MAX_WIDTH / width,
-                        MAX_HEIGHT / height,
-                        1
+                        MAX_HEIGHT / height,                        1
                     );
 
                     width = Math.round(width * scale);
@@ -493,25 +490,19 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
         );
 
         setIsPremium(false);
-
         setEnableAddons(false);
         setAddons([]);
         setAddonName("");
         setAddonPrice("");
-
         setMainImage("");
         setGalleryImages([]);
-
         setError("");
     };
 
-    // =====================================
-    // SUBMIT PRODUCT
-    // =====================================
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError("");
+        // SUBMIT PRODUCT
+        const handleSubmit = async (e) => {
+            e.preventDefault();
+            setError("");
 
         // BASIC VALIDATION
 
@@ -747,15 +738,15 @@ function AddProduct({ onAddProduct, onCancel, categories = [] }) {
         };
 
         // SAVE PRODUCT TO MONGODB
-
         try {
             const response = await fetch(
-                "http://localhost:5000/api/products",
+                `${PRODUCT_API}/products`,
                 {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
+                    credentials: "include",
                     body: JSON.stringify(newProduct)
                 }
             );

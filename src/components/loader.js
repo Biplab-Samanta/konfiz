@@ -2,7 +2,7 @@
 import React from "react";
 import "../style/loader.css";
 
-import iceCreamLoader from "../images/loader_images/loader.gif";
+// import iceCreamLoader from "../images/loader_images/loader.gif";
 import imageSchema from "../data/imageschema";
 
 function Loader() {
@@ -16,11 +16,11 @@ function Loader() {
                 />
             </div>
             <br />
-            <div><img
+            {/* <div><img
                 src={iceCreamLoader}
                 alt="Loading"
                 className="loader-icecream"
-            /></div>
+            /></div> */}
 
 
         </div>

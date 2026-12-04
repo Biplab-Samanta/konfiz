@@ -10,18 +10,13 @@ import {
     ChevronUp,
     MapPin,
     Truck,
-    IndianRupee,
     ImageOff
 } from "lucide-react";
 
 import "../../../style/customer/customer-order.css";
-
-const API_URL = (
-    process.env.REACT_APP_API_URL || "http://localhost:5000"
-).replace(/\/+$/, "").replace(/\/api$/, "");
+import { API_URL } from "../../../config/api.js";
 
 const Orders = () => {
-
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -36,20 +31,39 @@ const Orders = () => {
             setLoading(true);
             setError("");
 
-            const response = await fetch(
-                `${API_URL}/api/orders/my-orders`,
-                {
-                    method: "GET",
-                    credentials: "include",
-                    cache: "no-store",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Cache-Control": "no-cache"
-                    }
-                }
-            );
+            const baseURL = API_URL.replace(/\/+$/, "");
+            const ordersURL = `${baseURL.replace(/\/api$/, "")}/api/orders/my-orders`;
 
-            const data = await response.json();
+            console.log("Fetching customer orders:", ordersURL);
+
+            const response = await fetch(ordersURL, {
+                method: "GET",
+                credentials: "include",
+                cache: "no-store",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "Cache-Control": "no-cache"
+                }
+            });
+
+            const responseText = await response.text();
+
+            let data;
+
+            try {
+                data = JSON.parse(responseText);
+            } catch (parseError) {
+                console.error("Orders API returned non-JSON response:", {
+                    url: response.url,
+                    status: response.status,
+                    response: responseText.slice(0, 500)
+                });
+
+                throw new Error(
+                    `Invalid server response. HTTP ${response.status}. The orders API returned HTML instead of JSON.`
+                );
+            }
 
             if (!response.ok) {
                 throw new Error(
@@ -60,6 +74,10 @@ const Orders = () => {
             const fetchedOrders = Array.isArray(data)
                 ? data
                 : data.orders || data.data?.orders || [];
+
+            if (!Array.isArray(fetchedOrders)) {
+                throw new Error("Invalid orders data received from server.");
+            }
 
             setOrders(fetchedOrders);
 
@@ -89,9 +107,9 @@ const Orders = () => {
 
     const getOrderItems = (order) => (
         Array.isArray(order.items) ? order.items :
-            Array.isArray(order.orderItems) ? order.orderItems :
-                Array.isArray(order.products) ? order.products :
-                    []
+        Array.isArray(order.orderItems) ? order.orderItems :
+        Array.isArray(order.products) ? order.products :
+        []
     );
 
     const getTotal = (order) => (
@@ -195,6 +213,7 @@ const Orders = () => {
 
     const getProductPrice = (item) => {
         const quantity = getProductQuantity(item);
+
         const basicAmount = Number(
             item.basicAmount ?? getUnitPrice(item) * quantity
         );
@@ -337,7 +356,6 @@ const Orders = () => {
 
             {/* HEADER */}
             <div className="customer-orders-heading">
-
                 <div>
                     <span className="orders-eyebrow">
                         YOUR PURCHASES
@@ -359,7 +377,6 @@ const Orders = () => {
                     <RefreshCw size={17} />
                     Refresh
                 </button>
-
             </div>
 
             {/* ERROR */}
@@ -417,7 +434,6 @@ const Orders = () => {
             {/* EMPTY STATE */}
             {!error && orders.length === 0 && (
                 <div className="orders-empty">
-
                     <div className="orders-empty-icon">
                         <ShoppingBag size={38} />
                     </div>
@@ -428,7 +444,6 @@ const Orders = () => {
                         You haven't placed any orders yet.
                         Your purchases will appear here.
                     </p>
-
                 </div>
             )}
 
@@ -442,7 +457,6 @@ const Orders = () => {
                     </div>
 
                     {orders.map((order, index) => {
-
                         const orderId = getOrderId(order);
                         const items = getOrderItems(order);
                         const status = getStatus(order);
@@ -458,9 +472,7 @@ const Orders = () => {
 
                                 {/* ORDER HEADER */}
                                 <div className="customer-order-top">
-
                                     <div className="customer-order-info">
-
                                         <span>ORDER ID</span>
 
                                         <strong>
@@ -471,7 +483,6 @@ const Orders = () => {
                                             <CalendarDays size={14} />
                                             {getOrderDate(order)}
                                         </small>
-
                                     </div>
 
                                     <span
@@ -479,15 +490,12 @@ const Orders = () => {
                                     >
                                         {status}
                                     </span>
-
                                 </div>
 
                                 {/* PRODUCT ITEMS */}
                                 <div className="customer-order-items">
-
                                     {items.length > 0 ? (
                                         items.map((item, itemIndex) => {
-
                                             const image = getProductImage(item);
                                             const addons = getAddOns(item);
 
@@ -499,7 +507,6 @@ const Orders = () => {
 
                                                     {/* PRODUCT IMAGE */}
                                                     <div className="customer-order-item-image">
-
                                                         {image ? (
                                                             <img
                                                                 src={image}
@@ -507,7 +514,10 @@ const Orders = () => {
                                                                 loading="lazy"
                                                                 onError={(e) => {
                                                                     e.currentTarget.style.display = "none";
-                                                                    e.currentTarget.nextSibling.style.display = "flex";
+
+                                                                    if (e.currentTarget.nextSibling) {
+                                                                        e.currentTarget.nextSibling.style.display = "flex";
+                                                                    }
                                                                 }}
                                                             />
                                                         ) : null}
@@ -520,12 +530,10 @@ const Orders = () => {
                                                         >
                                                             <ImageOff size={25} />
                                                         </div>
-
                                                     </div>
 
                                                     {/* PRODUCT INFORMATION */}
                                                     <div className="customer-order-item-info">
-
                                                         <h4>
                                                             {getProductName(item)}
                                                         </h4>
@@ -551,12 +559,10 @@ const Orders = () => {
                                                         <span>
                                                             Qty: {getProductQuantity(item)}
                                                         </span>
-
                                                     </div>
 
                                                     {/* PRODUCT PRICE */}
                                                     <div className="customer-order-item-price">
-
                                                         <strong>
                                                             {formatPrice(getProductPrice(item))}
                                                         </strong>
@@ -564,7 +570,6 @@ const Orders = () => {
                                                         <small>
                                                             {formatPrice(getUnitPrice(item))} / item
                                                         </small>
-
                                                     </div>
 
                                                 </div>
@@ -573,14 +578,11 @@ const Orders = () => {
                                     ) : (
                                         <p>No product details available.</p>
                                     )}
-
                                 </div>
 
                                 {/* ORDER FOOTER */}
                                 <div className="customer-order-footer">
-
                                     <div className="customer-order-payment">
-
                                         <div>
                                             <CreditCard size={16} />
                                             <span>{paymentMethod}</span>
@@ -591,7 +593,6 @@ const Orders = () => {
                                         >
                                             {paymentStatus}
                                         </span>
-
                                     </div>
 
                                     <div className="customer-order-amount">
@@ -601,7 +602,6 @@ const Orders = () => {
                                             {formatPrice(getTotal(order))}
                                         </strong>
                                     </div>
-
                                 </div>
 
                                 {/* VIEW DETAILS */}
@@ -629,9 +629,7 @@ const Orders = () => {
 
                                         {/* PRODUCT TABLE */}
                                         <div className="order-table-wrapper">
-
                                             <table className="customer-order-table">
-
                                                 <thead>
                                                     <tr>
                                                         <th>Product</th>
@@ -643,11 +641,10 @@ const Orders = () => {
                                                 </thead>
 
                                                 <tbody>
-
                                                     {items.map((item, itemIndex) => {
-
                                                         const quantity = getProductQuantity(item);
                                                         const unitPrice = getUnitPrice(item);
+
                                                         const basicAmount = Number(
                                                             item.basicAmount ??
                                                             unitPrice * quantity
@@ -657,7 +654,6 @@ const Orders = () => {
 
                                                         return (
                                                             <tr key={item._id || itemIndex}>
-
                                                                 <td>
                                                                     <strong>
                                                                         {getProductName(item)}
@@ -672,6 +668,7 @@ const Orders = () => {
 
                                                                 <td>
                                                                     {Number(item.gstRate || 0)}%
+
                                                                     <small className="order-product-meta">
                                                                         {formatPrice(taxAmount)}
                                                                     </small>
@@ -685,20 +682,15 @@ const Orders = () => {
                                                                         )}
                                                                     </strong>
                                                                 </td>
-
                                                             </tr>
                                                         );
                                                     })}
-
                                                 </tbody>
-
                                             </table>
-
                                         </div>
 
                                         {/* BILLING */}
                                         <div className="order-billing-summary">
-
                                             <div>
                                                 <span>Basic Amount</span>
                                                 <strong>
@@ -755,12 +747,10 @@ const Orders = () => {
                                                     {formatPrice(getTotal(order))}
                                                 </strong>
                                             </div>
-
                                         </div>
 
                                         {/* CUSTOMER DETAILS */}
                                         <div className="order-customer-details">
-
                                             <h4>Customer Details</h4>
 
                                             <p>
@@ -784,12 +774,10 @@ const Orders = () => {
                                                     {order.customerGSTIN}
                                                 </p>
                                             )}
-
                                         </div>
 
                                         {/* DELIVERY ADDRESS */}
                                         <div className="order-delivery-address">
-
                                             <h4>
                                                 <MapPin size={17} />
                                                 Delivery Address
@@ -798,12 +786,10 @@ const Orders = () => {
                                             <p>
                                                 {getAddress(order) || "Address not available"}
                                             </p>
-
                                         </div>
 
                                         {/* PAYMENT INFORMATION */}
                                         <div className="order-payment-details">
-
                                             <h4>
                                                 <CreditCard size={17} />
                                                 Payment Information
@@ -832,7 +818,6 @@ const Orders = () => {
                                                     {order.invoiceNumber}
                                                 </p>
                                             )}
-
                                         </div>
 
                                     </div>

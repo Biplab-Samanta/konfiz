@@ -23,11 +23,9 @@ import videoSchema from "../data/videoschema";
 // css part 
 import "../../src/App.css";
 
-// =====================================
 // API CONFIGURATION
-// =====================================
+import { API_URL } from "../config/api.js";
 
-const API_URL = "http://localhost:5000/api";
 
 // =====================================
 // HOME CATEGORIES

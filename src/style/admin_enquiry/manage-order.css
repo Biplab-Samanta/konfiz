@@ -1,11 +1,14 @@
 
 .manage-orders-page {
+    max-width: 1320px;
+    margin: auto;
     width: 100%;
     min-width: 0;
     color: #333;
 }
 
 .manage-orders-heading {
+   
     display: flex;
     justify-content: space-between;
     align-items: center;

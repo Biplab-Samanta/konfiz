@@ -3,8 +3,11 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Navbar from "../components/navber"
 import "../style/blog/blog-details.css";
+import { BLOG_API } from "../config/api.js";
 
-const API_URL = "http://localhost:5000/api/blogs";
+
+const API_URL = BLOG_API;
+
 
 function BlogDetails() {
     const { slug } = useParams();
@@ -85,9 +88,7 @@ function BlogDetails() {
         return () => controller.abort();
     }, [slug]);
 
-    // =====================================
     // SEO META TAGS
-    // =====================================
     useEffect(() => {
         if (!blog) return;
 

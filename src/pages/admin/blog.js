@@ -2,7 +2,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import "../../style/blog/admin_blog.css";
 
-const API_URL = "http://localhost:5000/api/blogs";
+import { BLOG_API } from "../../config/api.js";
+
+
+const API_URL = BLOG_API;
 
 // Keep uploaded images below the backend's 12 MB document limit.
 // Base64 increases the original image size by approximately 33%.

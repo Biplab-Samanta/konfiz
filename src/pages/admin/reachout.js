@@ -2,7 +2,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "../../style/admin_enquiry/enquiry.css";
 
-const API_URL = "http://localhost:5000/api/reachout";
+import { reachout_API } from "../../config/api.js";
+
+const API_URL = reachout_API;
 
 function ReachOut() {
     const [enquiries, setEnquiries] = useState([]);

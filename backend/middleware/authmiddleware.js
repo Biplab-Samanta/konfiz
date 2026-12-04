@@ -1,6 +1,6 @@
 
 const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const User = require("../models/user.js");
 
 const protect = async (req, res, next) => {
     try {
@@ -12,12 +12,10 @@ const protect = async (req, res, next) => {
                 message: "Please login first."
             });
         }
-
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
-
         // MASTER ADMIN
         if (
             decoded.id === "konfiz-master-admin" &&
@@ -30,10 +28,8 @@ const protect = async (req, res, next) => {
                 mobile: process.env.ADMIN_MOBILE || "",
                 role: "admin"
             };
-
             return next();
         }
-
         // CUSTOMER
         const user = await User.findById(decoded.id);
 

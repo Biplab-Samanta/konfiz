@@ -4,7 +4,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 
-const User = require("../models/User");
+const User = require("../models/user.js");
 
 const router = express.Router();
 
@@ -625,7 +625,47 @@ router.patch("/profile", protectAuthRoute, async (req, res) => {
         });
     }
 });
+// =============================================
+// GET ALL REGISTERED CUSTOMERS
+// GET /api/auth/customers
+// ADMIN ONLY
+// =============================================
 
+router.get("/customers", protectAuthRoute, async (req, res) => {
+    try {
+        // Only admin can access customer records
+        if (req.user?.role !== "admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Admin access required."
+            });
+        }
+
+        // Fetch only customers from MongoDB users collection
+        const customers = await User.find({
+            role: "customer"
+        })
+            .select(
+                "customerId name email mobile address profileImage status createdAt"
+            )
+            .sort({ createdAt: -1 })
+            .lean();
+
+        return res.status(200).json({
+            success: true,
+            total: customers.length,
+            customers
+        });
+
+    } catch (error) {
+        console.error("Fetch customers error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch customers."
+        });
+    }
+});
 // =============================================
 // LOGOUT
 // POST /api/auth/logout

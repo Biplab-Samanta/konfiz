@@ -12,7 +12,7 @@ export const testimonialData = [
         id: 1,
         type: "b2c",
         name: "Rahul Sharma",
-        image: "/images/testimonials/rahul.jpg",
+        image: "",
         location: "Kolkata",
         rating: 5,
         review:
@@ -24,7 +24,7 @@ export const testimonialData = [
         id: 2,
         type: "b2c",
         name: "Priya Das",
-        image: "/images/testimonials/priya.jpg",
+        image: "",
         location: "Howrah",
         rating: 5,
         review:
@@ -112,7 +112,7 @@ export const testimonialData = [
         designation: "Owner",
         businessName: "Sweet Corner Cafe",
         image: "",
-        logo: "/images/testimonials/sweet-corner.png",
+        logo: "",
         location: "Kolkata",
         rating: 5,
         review:
@@ -200,13 +200,13 @@ export const testimonialData = [
         id: 20,
         type: "brand",
         brandName: "ABC Foods",
-        logo: "/images/brands/amul.png",
+        logo: "",
         representative: "Sourav Roy",
         designation: "Director",
         rating: 4,
         review:
             "Our partnership with KONFiZ has been a wonderful experience. Their commitment to quality, innovation and customer satisfaction makes them a trusted partner.",
-        background: "/images/testimonials/brand-bg.jpg",
+        background: "",
         featured: true,
         status: "active"
     },
@@ -214,7 +214,7 @@ export const testimonialData = [
         id: 21,
         type: "brand",
         brandName: "Fresh Retail",
-        logo: "/images/brands/amul.png",
+        logo: "",
         representative: "Ankit Sharma",
         designation: "Business Head",
         review:
@@ -676,36 +676,35 @@ export const brandPartners = [
     {
         id: 1,
         name: "Amul",
-        logo: "/images/brands/amul.png",
+        logo: "",
     },
     {
         id: 2,
         name: "Brand Two",
-        logo: "/images/brands/amul.png",
-
+        logo: "",
     },
     {
         id: 3,
         name: "Brand Three",
-        logo: "/images/brands/amul.png",
+        logo: "",
 
     },
     {
         id: 4,
         name: "Brand Four",
-        logo: "/images/brands/amul.png",
+        logo: "",
 
     },
     {
         id: 5,
         name: "Brand Five",
-        logo: "/images/brands/amul.png",
+        logo: "",
 
     },
     {
         id: 6,
         name: "Brand Six",
-        logo: "/images/brands/amul.png",
+        logo: "",
 
     }
 ];

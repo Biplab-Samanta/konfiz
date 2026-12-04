@@ -3,8 +3,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/navber"
 import "../style/blog/blog_list.css";
+import { BLOG_API } from "../config/api.js";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = BLOG_API;
 
 const BlogList = () => {
     const [blogs, setBlogs] = useState([]);

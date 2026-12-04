@@ -1,29 +1,25 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/navber";
 import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartcontext";
+import { API_URL } from "../config/api.js";
 
 import "../style/product-details.css";
-
-// =====================================
-// CONFIGURATION
-// =====================================
-
-const API_URL =
-    process.env.REACT_APP_API_URL || "http://localhost:5000/api";
 
 // =====================================
 // HELPERS
 // =====================================
 
-// Always prefer MongoDB _id, then support older IDs.
 const getId = (p) =>
     String(p?._id ?? p?.id ?? p?.sku ?? p?.productId ?? p?.name ?? "");
 
 const slug = (value = "") =>
-    String(value).toLowerCase().trim()
+    String(value)
+        .toLowerCase()
+        .trim()
         .replace(/&/g, "and")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
@@ -34,7 +30,7 @@ const categoryName = (p) => {
     return typeof c === "string"
         ? c
         : c?.name || c?.categoryName || c?.title ||
-        p?.categoryName || "";
+          p?.categoryName || "";
 };
 
 const subcategoryName = (p) => {
@@ -43,7 +39,7 @@ const subcategoryName = (p) => {
     return typeof s === "string"
         ? s
         : s?.name || s?.subcategoryName ||
-        p?.subcategoryName || "";
+          p?.subcategoryName || "";
 };
 
 const unit = (p) =>
@@ -164,7 +160,6 @@ const formatPrice = (price) =>
         maximumFractionDigits: 2
     });
 
-// Supports several common API response formats.
 const extractProducts = (responseData) => {
     if (Array.isArray(responseData)) return responseData;
     if (Array.isArray(responseData?.products)) return responseData.products;
@@ -181,7 +176,7 @@ const extractProducts = (responseData) => {
 // =====================================
 
 function ProductDetails() {
-    const { productId } = useParams();
+    const { slug: productSlug } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -216,8 +211,6 @@ function ProductDetails() {
                 const apiProducts = extractProducts(result);
 
                 if (!cancelled) {
-                    // A successful API response is the source of truth,
-                    // including when the returned array is empty.
                     setProducts(apiProducts);
                     setLoaded(true);
                 }
@@ -264,28 +257,14 @@ function ProductDetails() {
     }, []);
 
     // =====================================
-    // FIND PRODUCT BY MONGODB OR OLD ID
+    // FIND PRODUCT BY NAME SLUG
     // =====================================
 
     const product = useMemo(() => {
-        const requestedId = String(productId || "");
-
-        return products.find((p) => {
-            const possibleIds = [
-                p?._id,
-                p?.id,
-                p?.sku,
-                p?.productId
-            ];
-
-            return possibleIds.some(
-                id =>
-                    id !== undefined &&
-                    id !== null &&
-                    String(id) === requestedId
-            );
-        }) || null;
-    }, [products, productId]);
+        return products.find(
+            p => slug(p?.name || "") === productSlug
+        ) || null;
+    }, [products, productSlug]);
 
     // =====================================
     // IMAGE GALLERY
@@ -302,7 +281,7 @@ function ProductDetails() {
     useEffect(() => {
         setActiveImage(0);
         setShowFullDescription(false);
-    }, [productId]);
+    }, [productSlug]);
 
     // =====================================
     // CUSTOMIZATION
@@ -325,7 +304,7 @@ function ProductDetails() {
         setSelectedAddons([]);
         setQuantity(1);
         setShowAddonPopup(false);
-    }, [productId, product, weightOptions]);
+    }, [productSlug, product, weightOptions]);
 
     const addons = Array.isArray(product?.addons)
         ? product.addons
@@ -553,7 +532,6 @@ function ProductDetails() {
 
     // =====================================
     // LOADING AND NOT FOUND
-    // All hooks are above these conditions.
     // =====================================
 
     if (!loaded) {
@@ -597,8 +575,6 @@ function ProductDetails() {
 
             <div className="pd-container container">
 
-                {/* BREADCRUMB */}
-
                 <div className="pd-breadcrumb">
                     <Link to="/">Home</Link>
                     <span>/</span>
@@ -606,8 +582,6 @@ function ProductDetails() {
                     <span>/</span>
                     <span>{product.name}</span>
                 </div>
-
-                {/* MAIN PRODUCT AREA */}
 
                 <section className="pd-main">
 
@@ -654,8 +628,6 @@ function ProductDetails() {
                             </div>
 
                         </div>
-
-                        {/* THUMBNAILS */}
 
                         {images.length > 1 && (
                             <div className="pd-image-thumbnails">
@@ -715,14 +687,12 @@ function ProductDetails() {
                             )}
                         </div>
 
-                        {/* RATING AND FLAVOUR */}
-
                         <div className="pd-rating-row">
                             <span className="pd-rating">
                                 ★ {Number(product.rating || 0).toFixed(1)}
                             </span>
 
-                            <span className="pd-flavourChoco Mint Delight Ice Cream">
+                            <span className="pd-flavour">
                                 {product.flavour ||
                                     product.flavor ||
                                     "Freshly made with love"}
@@ -734,7 +704,6 @@ function ProductDetails() {
                         {/* WEIGHT SELECTION */}
 
                         <div className="pd-selection-section-wrap">
-
                             <div className="pd-selection-section">
 
                                 <h3>Choose Your Pack Size</h3>
@@ -767,7 +736,6 @@ function ProductDetails() {
                                 </div>
 
                             </div>
-
                         </div>
 
                         <div className="pd-divider"></div>
@@ -931,7 +899,7 @@ function ProductDetails() {
                                     >
 
                                         <Link
-                                            to={`/products/details/${encodeURIComponent(itemId)}`}
+                                            to={`/products/details/${slug(item.name)}`}
                                             className="pd-card-image"
                                         >
                                             {item.image || item.imageUrl ? (
@@ -956,7 +924,7 @@ function ProductDetails() {
                                         <div className="pd-card-content">
 
                                             <Link
-                                                to={`/products/details/${encodeURIComponent(itemId)}`}
+                                                to={`/products/details/${slug(item.name)}`}
                                                 className="pd-card-name"
                                             >
                                                 {item.name}
@@ -1019,7 +987,7 @@ function ProductDetails() {
                                                 </div>
 
                                                 <Link
-                                                    to={`/products/details/${encodeURIComponent(itemId)}`}
+                                                    to={`/products/details/${slug(item.name)}`}
                                                     className="pd-card-button"
                                                     aria-label={`View ${item.name}`}
                                                 >

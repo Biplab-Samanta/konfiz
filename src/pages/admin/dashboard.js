@@ -15,7 +15,7 @@ import imageSchema from "../../data/imageschema.js";
 // STORAGE HELPERS
 // =====================================
 
-const API_URL = "http://localhost:5000/api";
+import { API_URL } from "../../config/api.js";
 
 const readStorage = (key, fallback = []) => {
     try {
@@ -173,31 +173,109 @@ function Dashboard({ onLogout }) {
         selectPage("Manage Products");
     };
 
-    const handleDeleteProduct = (id) => {
+
+    const handleDeleteProduct = async (id) => {
         if (!window.confirm("Are you sure you want to delete this product?")) {
             return;
         }
 
-        setProducts(previous =>
-            previous.filter(product => String(product.id) !== String(id))
-        );
+        try {
+            const response = await fetch(
+                `${API_URL}/products/${id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to delete product.");
+            }
+
+            setProducts(previous =>
+                previous.filter(product => String(product.id) !== String(id))
+            );
+
+            alert("Product deleted successfully!");
+
+        } catch (error) {
+            console.error("Delete product error:", error);
+            alert(error.message);
+        }
     };
 
     // =====================================
-    // CATEGORIES
+    // CATEGORIES - DERIVED FROM MONGODB PRODUCTS
     // =====================================
+    const [categories, setCategories] = useState([]);
+    // const categories = useMemo(() => {
+    //     const categoryMap = new Map();
 
-    const [categories, setCategories] = useState(() =>
-        readStorage("konfizCategories", [])
-    );
+    //     products.forEach(product => {
+    //         const categoryName = String(
+    //             product.category || product.categoryName || ""
+    //         ).trim();
+
+    //         if (!categoryName) return;
+
+    //         const categoryId = String(
+    //             product.categoryId || categoryName
+    //         );
+
+    //         if (!categoryMap.has(categoryId)) {
+    //             categoryMap.set(categoryId, {
+    //                 id: categoryId,
+    //                 name: categoryName,
+    //                 subcategories: []
+    //             });
+    //         }
+
+    //         const category = categoryMap.get(categoryId);
+
+    //         const names = Array.isArray(product.subcategories)
+    //             ? product.subcategories
+    //             : [
+    //                 product.subcategory ||
+    //                 product.subcategoryName ||
+    //                 ""
+    //             ];
+
+    //         const ids = Array.isArray(product.subcategoryIds)
+    //             ? product.subcategoryIds
+    //             : product.subcategoryId
+    //                 ? [product.subcategoryId]
+    //                 : [];
+
+    //         names.forEach((name, index) => {
+    //             const subName = String(name || "").trim();
+
+    //             if (!subName) return;
+
+    //             const subId = String(ids[index] || subName);
+
+    //             const exists = category.subcategories.some(
+    //                 item => item.id === subId ||
+    //                     item.name.toLowerCase() === subName.toLowerCase()
+    //             );
+
+    //             if (!exists) {
+    //                 category.subcategories.push({
+    //                     id: subId,
+    //                     name: subName
+    //                 });
+    //             }
+    //         });
+    //     });
+
+    //     return Array.from(categoryMap.values());
+    // }, [products]);
 
     const [newCategory, setNewCategory] = useState("");
     const [selectedCategoryId, setSelectedCategoryId] = useState("");
     const [newSubcategory, setNewSubcategory] = useState("");
 
-    useEffect(() => {
-        saveStorage("konfizCategories", categories);
-    }, [categories]);
 
     const getCatId = (category) =>
         typeof category === "string"
@@ -886,7 +964,7 @@ function Dashboard({ onLogout }) {
     // SAVE EDITED PRODUCT
     // =====================================
 
-    const saveEditedProduct = (e) => {
+    const saveEditedProduct = async (e) => {
         e.preventDefault();
 
         if (!editProduct || !editForm) return;
@@ -1072,16 +1150,42 @@ function Dashboard({ onLogout }) {
                 updatedAt: new Date().toISOString()
             };
 
+
+            const response = await fetch(
+                `${API_URL}/products/${editProduct.id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "include",
+                    body: JSON.stringify(updatedProduct)
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Product update failed.");
+            }
+
+            const savedProduct = result.product || result.data || updatedProduct;
+
             setProducts(previous =>
                 previous.map(product =>
                     String(product.id) === String(editProduct.id)
-                        ? updatedProduct
+                        ? {
+                            ...product,
+                            ...savedProduct,
+                            id: String(savedProduct._id || savedProduct.id || editProduct.id)
+                        }
                         : product
                 )
             );
 
             closeEditModal();
             alert("Product updated successfully!");
+
 
         } catch (error) {
             console.error("Product update error:", error);
@@ -1432,14 +1536,61 @@ function Dashboard({ onLogout }) {
     };
 
     // =====================================
-    // CUSTOMERS
+    // CUSTOMERS - FETCH FROM MONGODB USERS
     // =====================================
 
-    const [customers, setCustomers] = useState(() =>
-        readStorage("konfizRegisteredCustomers", [])
-    );
-
+    const [customers, setCustomers] = useState([]);
     const [customerSearch, setCustomerSearch] = useState("");
+    const [customersLoading, setCustomersLoading] = useState(false);
+    const [customersError, setCustomersError] = useState("");
+
+    // =====================================
+    // FETCH CUSTOMERS FROM USERS COLLECTION
+    // =====================================
+
+    const fetchCustomers = async () => {
+        try {
+            setCustomersLoading(true);
+            setCustomersError("");
+
+            const response = await fetch(`${API_URL}/auth/customers`, {
+                method: "GET",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to fetch customers."
+                );
+            }
+
+            const customerList = Array.isArray(result.customers)
+                ? result.customers
+                : [];
+
+            setCustomers(customerList);
+
+        } catch (error) {
+            console.error("Customer fetching error:", error);
+            setCustomersError(error.message || "Unable to load customers.");
+        } finally {
+            setCustomersLoading(false);
+        }
+    };
+
+    // Fetch customers when the admin dashboard loads
+    useEffect(() => {
+        if (!isAdmin) return;
+
+        fetchCustomers();
+    }, [isAdmin]);
+
+
 
     const renderCustomers = () => {
         const filteredCustomers = customers.filter(customer => {
@@ -1479,9 +1630,7 @@ function Dashboard({ onLogout }) {
                     <div className="customer-panel-header">
                         <div>
                             <h3>All Customers</h3>
-                            <p>
-                                View customer details and contact information.
-                            </p>
+                            <p>  View customer details and contact information. </p>
                         </div>
 
                         <div className="customer-search">
@@ -1500,7 +1649,21 @@ function Dashboard({ onLogout }) {
                         </div>
                     </div>
 
-                    {filteredCustomers.length === 0 ? (
+                    {customersLoading ? (
+                        <div className="empty-state">
+                            <strong>Loading customers...</strong>
+                            <span>Please wait while customer records are fetched from MongoDB.</span>
+                        </div>
+                    ) : customersError ? (
+                        <div className="empty-state">
+                            <strong>Unable to load customers.</strong>
+                            <span>{customersError}</span>
+
+                            <button type="button" onClick={fetchCustomers}>
+                                Retry
+                            </button>
+                        </div>
+                    ) : filteredCustomers.length === 0 ? (
                         <div className="empty-state">
                             <div className="empty-icon">♙</div>
                             <strong>No matching customers found.</strong>
@@ -1599,22 +1762,57 @@ function Dashboard({ onLogout }) {
     const [inventoryCategory, setInventoryCategory] = useState("All");
     const [inventoryFilter, setInventoryFilter] = useState("All");
 
-    const updateStock = (product, amount) => {
+
+    const updateStock = async (product, amount) => {
         const newStock = Number(amount);
 
-        if (!Number.isFinite(newStock) || newStock < 0) {
-            alert("Stock cannot be negative.");
+        if (!Number.isInteger(newStock) || newStock < 0) {
+            alert("Stock must be a valid non-negative whole number.");
             return;
         }
 
-        setProducts(previous =>
-            previous.map(item =>
-                String(item.id) === String(product.id)
-                    ? { ...item, stock: newStock }
-                    : item
-            )
-        );
+        try {
+            const response = await fetch(
+                `${API_URL}/products/${product.id}/stock`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        stock: newStock
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to update stock.");
+            }
+
+            setProducts(previous =>
+                previous.map(item =>
+                    String(item.id) === String(product.id)
+                        ? {
+                            ...item,
+                            stock: newStock,
+                            inStock: newStock > 0,
+                            available: newStock > 0
+                        }
+                        : item
+                )
+            );
+
+            alert("Inventory updated successfully!");
+
+        } catch (error) {
+            console.error("Inventory update error:", error);
+            alert(error.message);
+        }
     };
+
 
     const renderInventory = () => {
         const totalStock = products.reduce(
@@ -1684,7 +1882,7 @@ function Dashboard({ onLogout }) {
                         </p>
                     </div>
 
-                    <div className="inventory-header-icon">📦</div>
+                    {/* <div className="inventory-header-icon"></div> */}
                 </div>
 
                 <div className="inventory-stats-grid">
@@ -2201,6 +2399,9 @@ function Dashboard({ onLogout }) {
         };
 
         window.addEventListener("storage", handleStorageChange);
+        // if (event.key === null || event.key === "konfizCategories") {
+        //     setCategories(readStorage("konfizCategories", []));
+        // }
 
         return () => {
             window.removeEventListener("storage", handleStorageChange);
@@ -2299,9 +2500,8 @@ function Dashboard({ onLogout }) {
                         <button
                             key={item.name}
                             type="button"
-                            className={`sidebar-item ${
-                                activePage === item.name ? "active" : ""
-                            }`}
+                            className={`sidebar-item ${activePage === item.name ? "active" : ""
+                                }`}
                             onClick={() => selectPage(item.name)}
                         >
                             <span className="sidebar-icon">
