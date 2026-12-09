@@ -15,48 +15,58 @@ import "../style/navbar.css";
 // PRODUCT CATEGORIES
 // =====================================
 
+
 const productCategories = [
     {
         name: "gelato",
         description: "Cup · Cone · Stick",
-        category: "cones"
+        category: "cones",
+        available: true
     },
     {
         name: "kulfi",
         description: "Rajasthani · Punjabi · Matka",
-        category: "tubs"
+        category: "tubs",
+        available: false
     },
     {
         name: "sorbet",
         description: "Cup",
-        category: "family-packs"
+        category: "family-packs",
+        available: false
     },
     {
         name: "popsicles",
         description: "Mini · Big · Real Fruit",
-        category: "sundaes"
+        category: "sundaes",
+        available: false
     },
     {
         name: "chocolate",
         description: "All Chocolate Products",
-        category: "sticks"
+        category: "sticks",
+        available: false
     },
     {
         name: "bread-&-buns",
         description: "All Bakery Products",
-        category: "milkshakes"
+        category: "milkshakes",
+        available: false
     },
     {
         name: "cookies",
         description: "All Cookie Products",
-        category: "cookies"
+        category: "cookies",
+        available: false
     },
     {
         name: "dips-&-spread",
         description: "Hummus · Pesto · Hazelnut · Biskia · Magnum Spread",
-        category: "dips-spreads"
+        category: "dips-spreads",
+        available: false
     }
 ];
+
 
 
 // =====================================
@@ -389,7 +399,12 @@ function Navbar() {
 
                                         <Link
                                             key={category.category}
-                                            to={`/products#${category.name}`}
+                                            to={
+                                                    category.available
+                                                        ? `/products#${category.name}`
+                                                        : "/coming-soon"
+                                                }
+
                                             className="mega-item"
                                         >
                                             <div>
@@ -429,11 +444,7 @@ function Navbar() {
                     ))}
                 </div>
 
-
-
                 {/* DESKTOP USER SECTION */}
-
-
                 <div className="navbar-user-section">
                     {isLoggedIn ? (
                         <div className="navbar-profile">
@@ -461,9 +472,7 @@ function Navbar() {
                                     </small>
                                 </div>
 
-
                                 {/* PROFILE DROPDOWN */}
-
                                 <div className="profile-dropdown">
                                     <h3>Profile Information</h3>
                                     <p>
@@ -579,36 +588,27 @@ function Navbar() {
             </nav>
 
 
-            {/* =====================================
-                MOBILE OFFCANVAS OVERLAY
-            ===================================== */}
+            {/*  MOBILE OFFCANVAS OVERLAY */}
 
             <div
-                className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : ""
-                    }`}
+                className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : "" }`}
                 onClick={closeMobileMenu}
-                aria-hidden={!mobileMenuOpen}
-            >
-
+                aria-hidden={!mobileMenuOpen} >
                 <aside
-                    className={`mobile-offcanvas ${mobileMenuOpen ? "active" : ""
-                        }`}
+                    className={`mobile-offcanvas ${mobileMenuOpen ? "active" : "" }`}
                     onClick={event => event.stopPropagation()}
                     aria-label="Mobile navigation"
                     aria-modal="true"
-                    role="dialog"
-                >
+                    role="dialog" >
 
                     {/* DRAWER HEADER */}
 
                     <div className="mobile-offcanvas-header">
-
                         <Link
                             to="/"
                             className="mobile-menu-logo"
                             onClick={closeMobileMenu}
-                        >
-                            KONFiZ
+                        >  KONFiZ
                             <small>ICE CREAM & HAPPINESS</small>
                         </Link>
 
@@ -675,7 +675,11 @@ function Navbar() {
 
                                         <Link
                                             key={category.category}
-                                            to={`/products?category=${category.category}`}
+                                            to={
+                                                category.available
+                                                    ? `/products?category=${category.category}`
+                                                    : "/coming-soon"
+                                            }
                                             onClick={closeMobileMenu}
                                         >
                                             {category.name}
