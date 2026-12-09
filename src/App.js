@@ -34,6 +34,8 @@ import Blog from "./pages/blog_list";
 import BlogDetails from "./pages/blog_details";
 import Contact from "./pages/contact-us";
 import TermsConditions from "./pages/termsCondition";
+import ComingSoon from "./pages/comingSoon.js";
+import Faq from "./pages/faq.js";
 
 // COMPONENT IMPORTS
 
@@ -203,6 +205,14 @@ function AppRoutes() {
                 <Route
                     path="/privacy-policy"
                     element={<PrivacyPolicy />}
+                />
+                <Route
+                    path="/coming-soon"
+                    element={<ComingSoon />}
+                />
+                <Route
+                    path="/faq"
+                    element={<Faq />}
                 />
 
                 {/* for guest customer purpose */}

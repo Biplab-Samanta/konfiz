@@ -1,0 +1,445 @@
+
+/* =========================================
+   KONFiZ COMING SOON PAGE
+========================================= */
+
+.coming-soon-page {
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+    color: #29202a;
+}
+
+/* =========================================
+   HERO SECTION
+========================================= */
+
+.coming-hero {
+    min-height: 570px;
+    padding: 75px 8%;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 40px;
+    background: linear-gradient(135deg, #fff5f7, #fff0e8);
+}
+
+.coming-hero-content {
+    max-width: 620px;
+}
+
+.coming-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #e84b76;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.coming-hero h1 {
+    margin: 24px 0;
+    font-size: clamp(42px, 5.5vw, 76px);
+    line-height: 1.08;
+    font-weight: 800;
+    color: #30202b;
+}
+
+.coming-hero h1 span {
+    display: block;
+    color: #e84b76;
+}
+
+.coming-description {
+    max-width: 500px;
+    font-size: 16px;
+    line-height: 1.8;
+    color: #766873;
+}
+
+.coming-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 32px;
+}
+
+.coming-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 15px 25px;
+    background: #e84b76;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 50px;
+    font-weight: 700;
+    transition: 0.3s ease;
+}
+
+.coming-button:hover {
+    background: #c82e5b;
+    color: #fff;
+    transform: translateY(-3px);
+}
+
+.coming-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: #766873;
+}
+
+/* =========================================
+   HERO VISUAL
+========================================= */
+
+.coming-hero-visual {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 390px;
+}
+
+.coming-circle {
+    width: min(340px, 75vw);
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f9d4df;
+    box-shadow: 0 25px 70px rgba(232, 75, 118, 0.15);
+}
+
+.coming-circle-inner {
+    width: 82%;
+    aspect-ratio: 1;
+    border: 2px dashed rgba(232, 75, 118, 0.45);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #e84b76;
+}
+
+.coming-circle-inner span {
+    margin-top: 15px;
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 3px;
+}
+
+.coming-circle-inner small {
+    margin-top: 5px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.coming-decoration {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    font-size: 30px;
+}
+
+.decor-one {
+    top: 5%;
+    right: 10%;
+}
+
+.decor-two {
+    bottom: 12%;
+    left: 5%;
+}
+
+.decor-three {
+    bottom: 5%;
+    right: 12%;
+}
+
+/* =========================================
+   POPULAR PRODUCTS
+========================================= */
+
+.coming-products {
+    padding: 85px 8%;
+}
+
+.coming-section-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.coming-section-heading > span {
+    color: #e84b76;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.coming-section-heading h2 {
+    margin: 12px 0;
+    font-size: clamp(30px, 4vw, 43px);
+    font-weight: 800;
+    color: #30202b;
+}
+
+.coming-section-heading p {
+    color: #857985;
+    font-size: 14px;
+}
+
+.coming-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.coming-product-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #f1e8ec;
+    border-radius: 15px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.coming-product-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 15px 35px rgba(70, 35, 50, 0.1);
+}
+
+.coming-product-image {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    background: #fff4f6;
+}
+
+.coming-product-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.coming-product-card:hover .coming-product-image img {
+    transform: scale(1.07);
+}
+
+.coming-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 65px;
+}
+
+.coming-product-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 12px;
+    border-radius: 30px;
+    background: #e84b76;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.coming-product-info {
+    padding: 18px;
+}
+
+.coming-product-info h3 {
+    margin: 0 0 10px;
+    color: #30202b;
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.coming-product-info p {
+    margin: 0;
+    color: #887d86;
+    font-size: 12px;
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.coming-product-price {
+    margin-top: 14px;
+    color: #e84b76;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.coming-product-message {
+    padding: 35px;
+    text-align: center;
+    color: #887d86;
+}
+
+.coming-bottom-action {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.coming-bottom-action a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #e84b76;
+    font-size: 14px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.coming-bottom-action a:hover {
+    color: #c82e5b;
+}
+
+/* =========================================
+   BOTTOM BANNER
+========================================= */
+
+.coming-bottom-banner {
+    padding: 55px 20px;
+    text-align: center;
+    background: #30202b;
+    color: #fff;
+}
+
+.coming-bottom-banner h2 {
+    margin: 0 0 12px;
+    font-size: clamp(25px, 4vw, 36px);
+}
+
+.coming-bottom-banner p {
+    color: #e4cbd5;
+    font-size: 14px;
+}
+
+.coming-bottom-banner span {
+    display: inline-block;
+    margin-top: 20px;
+    color: #ff9bb7;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1000px) {
+    .coming-hero {
+        padding: 60px 5%;
+    }
+
+    .coming-products {
+        padding: 70px 5%;
+    }
+
+    .coming-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .coming-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 55px 22px 35px;
+        gap: 15px;
+    }
+
+    .coming-hero-content {
+        margin: auto;
+    }
+
+    .coming-hero h1 {
+        font-size: 43px;
+    }
+
+    .coming-description {
+        font-size: 14px;
+    }
+
+    .coming-actions {
+        justify-content: center;
+    }
+
+    .coming-hero-visual {
+        min-height: 300px;
+    }
+
+    .coming-circle {
+        width: 265px;
+    }
+
+    .coming-products {
+        padding: 55px 18px;
+    }
+
+    .coming-product-grid {
+        gap: 13px;
+    }
+
+    .coming-product-image {
+        height: 160px;
+    }
+
+    .coming-product-info {
+        padding: 12px;
+    }
+
+    .coming-product-info h3 {
+        font-size: 14px;
+    }
+
+    .coming-product-info p {
+        font-size: 11px;
+    }
+
+    .coming-product-price {
+        font-size: 15px;
+    }
+
+    .coming-decoration {
+        width: 48px;
+        height: 48px;
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 380px) {
+    .coming-product-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .coming-product-image {
+        height: 220px;
+    }
+}

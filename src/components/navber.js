@@ -360,11 +360,6 @@ function Navbar() {
 
                 <div className="nav-links">
 
-                    {/* <Link to="/">
-                        Home
-                    </Link> */}
-
-
                     {/* PRODUCTS MEGA MENU */}
 
                     <div className="nav-dropdown">
@@ -372,9 +367,7 @@ function Navbar() {
                         <Link
                             to="/products"
                             className="nav-product-link"
-                        >
-                            Products
-
+                        >  Products
                             <span className="dropdown-arrow">
                                 <DynamicIcon
                                     name="dropdown"
@@ -385,29 +378,13 @@ function Navbar() {
 
 
                         <div className="mega-menu">
-
                             <div className="mega-menu-content">
-
                                 <div className="mega-menu-heading">
-
-                                    <span>
-                                        EXPLORE OUR PRODUCTS
-                                    </span>
-
-                                    <h2>
-                                        Find Your Favourite Treat!
-                                    </h2>
-
-                                    <p>
-                                        Discover something delicious
-                                        for every mood.
-                                    </p>
-
+                                    <span> EXPLORE OUR PRODUCTS </span>
+                                    <h2> Find Your Favourite Treat! </h2>
+                                    <p> Discover something delicious for every mood. </p>
                                 </div>
-
-
                                 <div className="mega-menu-grid">
-
                                     {productCategories.map(category => (
 
                                         <Link
@@ -415,7 +392,6 @@ function Navbar() {
                                             to={`/products#${category.name}`}
                                             className="mega-item"
                                         >
-
                                             <div>
                                                 <h3>{category.name}</h3>
                                                 <p>{category.description}</p>

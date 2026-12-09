@@ -8,55 +8,11 @@ import "../style/footer.css";
 
 function Footer() {
 
-    // const [email, setEmail] = useState("");
-
-    // const handleSubscribe = (e) => {
-    //     e.preventDefault();
-
-    //     if (!email.trim()) {
-    //         alert("Please enter your email address.");
-    //         return;
-    //     }
-
-    //     alert("Thank you for subscribing to KONFiZ!");
-    //     setEmail("");
-    // };
-
+   
     return (
         <footer className="konfiz-footer">
 
-            {/* NEWSLETTER */}
-            {/* <div className="footer-newsletter">
-                <div className="footer-newsletter-content">
-                    <span className="footer-small-title">
-                        STAY IN TOUCH
-                    </span>
-
-                    <h2>Sweet Updates, Straight to Your Inbox!</h2>
-
-                    <p>
-                        Subscribe to get exclusive offers, new flavours
-                        and delicious updates from KONFiZ.
-                    </p>
-                </div>
-
-                <form
-                    className="footer-subscribe"
-                    onSubmit={handleSubscribe}
-                >
-                    <input
-                        type="email"
-                        placeholder="Enter your email address"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
-
-                    <button type="submit">
-                        Subscribe →
-                    </button>
-                </form>
-            </div> */}
+         
 
 
             {/* MAIN FOOTER */}
@@ -145,27 +101,12 @@ function Footer() {
                     <h3>Quick Links</h3>
 
                     <ul>
-                        <li><Link to="/">Home</Link></li>
+                          <li><Link to="/contact">Contact Us</Link></li>
                         <li><Link to="/products">Our Products</Link></li>
-                        <li><Link to="/categories">Categories</Link></li>
                         <li><Link to="/our-story">Our Story</Link></li>
                         <li><Link to="/cart">My Cart</Link></li>
                     </ul>
-                </div>
-
-
-                {/* CATEGORIES */}
-                {/* <div className="footer-column">
-                    <h3>Our Products</h3>
-
-                    <ul>
-                        <li><Link to="/products">Ice Cream Cones</Link></li>
-                        <li><Link to="/products">Ice Cream Tubs</Link></li>
-                        <li><Link to="/products">Family Packs</Link></li>
-                        <li><Link to="/products">Sundaes</Link></li>
-                        <li><Link to="/products">Special Flavours</Link></li>
-                    </ul>
-                </div> */}
+                </div>              
 
 
                 {/* CUSTOMER SUPPORT */}
@@ -173,7 +114,6 @@ function Footer() {
                     <h3>Customer Care</h3>
 
                     <ul>
-                        <li><Link to="/contact">Contact Us</Link></li>
                         <li><Link to="/faq">FAQs</Link></li>
                         <li><Link to="/orders">Track Order</Link></li>
                         <li><Link to="/privacy-policy">Privacy Policy</Link></li>
