@@ -1,7 +1,13 @@
 {
   "short_name": "konfiz App",
   "name": "Konfiz Ice craem App",
-  "icons": [],
+  "icons": [
+    {
+      "src": "./images/brands/konfiz_fav.png",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ],
   "start_url": ".",
   "display": "standalone",
   "theme_color": "#000000",

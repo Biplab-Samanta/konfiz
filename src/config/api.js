@@ -1,8 +1,5 @@
 
 // KONFiZ CENTRAL API CONFIGURATION
-
-
-
 const BASE_URL =
     process.env.REACT_APP_API_URL ||
     (process.env.NODE_ENV === "production"
@@ -13,6 +10,7 @@ const BASE_URL =
 export const API_URL = BASE_URL;
 
 // Individual API endpoints
+// export const AUTH_API = `${BASE_URL}/auth`;
 export const AUTH_API = `${BASE_URL}/auth`;
 export const BLOG_API = `${BASE_URL}/blogs`;
 export const PRODUCT_API = BASE_URL;

@@ -970,14 +970,12 @@ button.customer-dashboard-menu-btn {
 
 /* MENU BUTTON */
 @media (max-width: 768px) {
-
     button.customer-dashboard-menu-btn {
         position: fixed;
-        top: 200px;
-        left: 0%;
+        top: 86px;
+        left: -4%;
         padding: 11px 17px;
         border: none;
-        border-radius: 8px;
         background: #ea5b18;
         color: #ffffff;
         cursor: pointer;
@@ -986,6 +984,7 @@ button.customer-dashboard-menu-btn {
         visibility: visible;
     }
 }
-.customer-dashboard-main{
-flex: 1;
+
+.customer-dashboard-main {
+    flex: 1;
 }

@@ -1,23 +1,59 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Navbar from "../components/navber";
+import Footer from "../components/footer";
 import { useCart } from "../context/cartcontext";
 import { useAuth } from "../context/authContext";
-import Footer from "../components/footer";
-import { ORDER_API } from "../config/api.js";
+import { ORDER_API, AUTH_API } from "../config/api.js";
 
 import "../style/checkout.css";
 
-// API CONFIGURATION
+// =============================================
+// CONFIGURATION
+// =============================================
+
 const API_URL = ORDER_API;
+const RAZORPAY_KEY_ID = process.env.REACT_APP_RAZORPAY_KEY_ID;
 
-const RAZORPAY_KEY_ID =
-    process.env.REACT_APP_RAZORPAY_KEY_ID;
+// KONFiZ GST registration state
+const SUPPLIER_STATE = "West Bengal";
 
+const PINCODE_API =
+    "https://api.postalpincode.in/pincode";
 
-// LOAD RAZORPAY CHECKOUT SCRIPT
+// =============================================
+// COMMON HELPERS
+// =============================================
+
+const normalizeState = (state) => {
+    return String(state || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+};
+
+const formatPrice = (amount) => {
+    return `₹${Number(amount || 0).toFixed(2)}`;
+};
+
+const readJsonResponse = async (response) => {
+    const responseText = await response.text();
+
+    try {
+        return responseText ? JSON.parse(responseText) : {};
+    } catch {
+        throw new Error(
+            `Invalid server response. HTTP ${response.status}`
+        );
+    }
+};
+
+// =============================================
+// RAZORPAY SCRIPT
+// =============================================
+
 const loadRazorpayScript = () => {
     return new Promise((resolve) => {
         if (window.Razorpay) {
@@ -36,8 +72,10 @@ const loadRazorpayScript = () => {
         }
 
         const script = document.createElement("script");
+
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
         script.async = true;
+
         script.onload = () => resolve(true);
         script.onerror = () => resolve(false);
 
@@ -45,82 +83,326 @@ const loadRazorpayScript = () => {
     });
 };
 
-// CHECKOUT COMPONENT
+// =============================================
+// CHECKOUT
+// =============================================
 
 function Checkout() {
-
     const navigate = useNavigate();
+
     const { user } = useAuth();
 
     const {
         cart = [],
-        clearCart,
-        subTotal = 0,
-        cgst = 0,
-        sgst = 0,
-        igst = 0,
-        grandTotal = 0,
-        taxType = "intra"
+        clearCart
     } = useCart();
 
-    // CUSTOMER ID
     const customerId =
         user?.customerId ||
         user?.id ||
         user?._id ||
         user?.userId;
 
-    // STATES
-    const [paymentMethod, setPaymentMethod] = useState("cod");
-    const [orderPlaced, setOrderPlaced] = useState(false);
-    const [orderId, setOrderId] = useState("");
-    const [confirmedOrder, setConfirmedOrder] = useState(null);
+    // =============================================
+    // GENERAL STATES
+    // =============================================
+
     const [loading, setLoading] = useState(false);
+    const [profileLoading, setProfileLoading] = useState(true);
+
+    const [paymentMethod, setPaymentMethod] = useState("cod");
+
+    const [error, setError] = useState("");
+
+    // =============================================
+    // PIN CODE VERIFICATION
+    // =============================================
+
+    const [pincodeLoading, setPincodeLoading] = useState(false);
+    const [pincodeVerified, setPincodeVerified] = useState(false);
+    const [verifiedPincode, setVerifiedPincode] = useState("");
+    const [pincodeMessage, setPincodeMessage] = useState("");
+
+    // =============================================
+    // OTP STATES
+    // =============================================
 
     const [otpSent, setOtpSent] = useState(false);
     const [otp, setOtp] = useState("");
     const [otpVerified, setOtpVerified] = useState(false);
     const [demoOtp, setDemoOtp] = useState("");
     const [otpMessage, setOtpMessage] = useState("");
-    const [error, setError] = useState("");
+
+    // =============================================
+    // ORDER STATES
+    // =============================================
+
+    const [orderPlaced, setOrderPlaced] = useState(false);
+    const [orderId, setOrderId] = useState("");
+    const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+    // =============================================
+    // DELIVERY FORM
+    // =============================================
 
     const [formData, setFormData] = useState({
-        name: user?.name || "",
+        name: user?.name || user?.fullName || "",
         email: user?.email || "",
         mobile: user?.mobile || "",
         address: user?.address || "",
-        city: user?.city || "",
-        state: user?.state || "",
+        city: "",
+        state: "",
         pincode: user?.pincode || user?.pin || ""
     });
 
     // =============================================
-    // UPDATE CUSTOMER DETAILS
+    // FETCH CUSTOMER PROFILE
     // =============================================
 
     useEffect(() => {
+        let isMounted = true;
 
-        if (!user) return;
+        const fetchCustomerProfile = async () => {
+            try {
+                setProfileLoading(true);
 
-        setFormData((prev) => ({
-            ...prev,
-            name: prev.name || user.name || "",
-            email: prev.email || user.email || "",
-            mobile: prev.mobile || user.mobile || "",
-            address: prev.address || user.address || "",
-            city: prev.city || user.city || "",
-            state: prev.state || user.state || "",
-            pincode: prev.pincode || user.pincode || user.pin || ""
-        }));
+                const response = await fetch(`${AUTH_API}/profile`, {
+                    method: "GET",
+                    credentials: "include",
+                    headers: {
+                        Accept: "application/json"
+                    }
+                });
 
+                const data = await readJsonResponse(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.message || "Unable to load customer profile."
+                    );
+                }
+
+                const customer = data.user || data.profile || data;
+
+                const addresses = Array.isArray(customer.addresses)
+                    ? customer.addresses
+                    : [];
+
+                const defaultAddress =
+                    addresses.find((address) => address.isDefault) ||
+                    addresses[0] ||
+                    {};
+
+                if (!isMounted) return;
+
+                setFormData({
+                    name:
+                        customer.name ||
+                        customer.fullName ||
+                        user?.name ||
+                        "",
+
+                    email:
+                        customer.email ||
+                        user?.email ||
+                        "",
+
+                    mobile:
+                        customer.mobile ||
+                        user?.mobile ||
+                        "",
+
+                    address:
+                        defaultAddress.address ||
+                        customer.address ||
+                        "",
+
+                    city:
+                        defaultAddress.city ||
+                        customer.city ||
+                        "",
+
+                    state:
+                        defaultAddress.state ||
+                        customer.state ||
+                        "",
+
+                    pincode:
+                        defaultAddress.pincode ||
+                        customer.pincode ||
+                        customer.pin ||
+                        ""
+                });
+
+            } catch (err) {
+                console.error("Customer profile error:", err);
+
+                if (isMounted) {
+                    setFormData((previous) => ({
+                        ...previous,
+                        name: previous.name || user?.name || user?.fullName || "",
+                        email: previous.email || user?.email || "",
+                        mobile: previous.mobile || user?.mobile || "",
+                        address: previous.address || user?.address || "",
+                        city: "",
+                        state: "",
+                        pincode: previous.pincode || user?.pincode || user?.pin || ""
+                    }));
+                }
+
+            } finally {
+                if (isMounted) {
+                    setProfileLoading(false);
+                }
+            }
+        };
+
+        if (user) {
+            fetchCustomerProfile();
+        } else {
+            setProfileLoading(false);
+        }
+
+        return () => {
+            isMounted = false;
+        };
     }, [user]);
 
     // =============================================
-    // AUTO REDIRECT AFTER ORDER
+    // VERIFY PIN CODE AND FETCH LOCATION
     // =============================================
 
     useEffect(() => {
+        const pincode = String(formData.pincode || "").trim();
 
+        let isActive = true;
+
+        if (!/^\d{6}$/.test(pincode)) {
+            setPincodeVerified(false);
+            setVerifiedPincode("");
+            setPincodeLoading(false);
+            setPincodeMessage(
+                pincode.length > 0
+                    ? "Enter a valid 6-digit PIN code."
+                    : ""
+            );
+
+            setFormData((previous) => ({
+                ...previous,
+                city: "",
+                state: ""
+            }));
+
+            return;
+        }
+
+        const controller = new AbortController();
+
+        const lookupPincode = async () => {
+            try {
+                setPincodeLoading(true);
+                setPincodeVerified(false);
+                setVerifiedPincode("");
+                setPincodeMessage("Checking PIN code...");
+
+                const response = await fetch(
+                    `${PINCODE_API}/${pincode}`,
+                    {
+                        method: "GET",
+                        signal: controller.signal,
+                        headers: {
+                            Accept: "application/json"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("PIN-code service is unavailable.");
+                }
+
+                const result = await response.json();
+
+                const record = result?.[0];
+
+                if (
+                    record?.Status !== "Success" ||
+                    !Array.isArray(record.PostOffice) ||
+                    record.PostOffice.length === 0
+                ) {
+                    throw new Error(
+                        "Invalid PIN code. Please enter a valid PIN code."
+                    );
+                }
+
+                // A PIN code can have multiple post offices.
+                // The first returned record supplies the district and state.
+                const postOffice = record.PostOffice[0];
+
+                const city = postOffice.District || "";
+                const state = postOffice.State || "";
+
+                if (!city || !state) {
+                    throw new Error(
+                        "Unable to identify the location for this PIN code."
+                    );
+                }
+
+                if (!isActive) return;
+
+                setFormData((previous) => ({
+                    ...previous,
+                    city,
+                    state
+                }));
+
+                setVerifiedPincode(pincode);
+                setPincodeVerified(true);
+
+                setPincodeMessage(
+                    `Verified: ${city}, ${state}`
+                );
+
+            } catch (err) {
+                if (err.name === "AbortError" || !isActive) {
+                    return;
+                }
+
+                console.error("PIN-code lookup error:", err);
+
+                setPincodeVerified(false);
+                setVerifiedPincode("");
+
+                setPincodeMessage(
+                    err.message || "Unable to verify PIN code."
+                );
+
+                setFormData((previous) => ({
+                    ...previous,
+                    city: "",
+                    state: ""
+                }));
+
+            } finally {
+                if (isActive) {
+                    setPincodeLoading(false);
+                }
+            }
+        };
+
+        const timer = setTimeout(lookupPincode, 500);
+
+        return () => {
+            isActive = false;
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [formData.pincode]);
+
+    // =============================================
+    // REDIRECT AFTER ORDER
+    // =============================================
+
+    useEffect(() => {
         if (!orderPlaced) return;
 
         const timer = setTimeout(() => {
@@ -128,19 +410,17 @@ function Checkout() {
         }, 15000);
 
         return () => clearTimeout(timer);
-
     }, [orderPlaced, navigate]);
 
     // =============================================
-    // PRICE HELPERS
+    // CART HELPERS
     // =============================================
 
-    const formatPrice = (price) => {
-        return `₹${Number(price || 0).toFixed(2)}`;
-    };
-
     const getQuantity = (item) => {
-        return Math.max(1, Number(item.quantity || item.qty || 1));
+        return Math.max(
+            1,
+            Number(item.quantity || item.qty || 1)
+        );
     };
 
     const getPrice = (item) => {
@@ -163,14 +443,7 @@ function Checkout() {
         );
     };
 
-    // =============================================
-    // PRODUCT IMAGE
-    // =============================================
-
     const getItemImage = (item) => {
-
-        if (!item) return "";
-
         const image =
             item.image ||
             item.imageUrl ||
@@ -197,43 +470,114 @@ function Checkout() {
     };
 
     // =============================================
+    // GST HELPERS
+    // =============================================
+
+    const getGSTRate = (item) => {
+        const rate = Number(
+            item.gstRate ??
+            item.product?.gstRate ??
+            0
+        );
+
+        if (!Number.isFinite(rate)) return 0;
+
+        return Math.max(0, Math.min(100, rate));
+    };
+
+    const getItemBasicAmount = (item) => {
+        return getPrice(item) * getQuantity(item);
+    };
+
+    const getItemGST = (item) => {
+        return (
+            getItemBasicAmount(item) *
+            getGSTRate(item)
+        ) / 100;
+    };
+
+    // =============================================
+    // GST TYPE
+    // =============================================
+
+    const taxType =
+        pincodeVerified &&
+        verifiedPincode === formData.pincode.trim() &&
+        normalizeState(formData.state) === normalizeState(SUPPLIER_STATE)
+            ? "intra"
+            : "inter";
+
+    // =============================================
     // TOTAL CALCULATIONS
     // =============================================
 
-    const subtotal =
-        Number(subTotal) ||
-        cart.reduce((sum, item) => {
-            return sum + getPrice(item) * getQuantity(item);
-        }, 0);
+    const subtotal = cart.reduce((sum, item) => {
+        return sum + getItemBasicAmount(item);
+    }, 0);
 
-    const cgstAmount = Number(cgst) || 0;
-    const sgstAmount = Number(sgst) || 0;
-    const igstAmount = Number(igst) || 0;
+    const tax = cart.reduce((sum, item) => {
+        return sum + getItemGST(item);
+    }, 0);
 
-    const tax =
-        taxType === "inter"
-            ? igstAmount
-            : cgstAmount + sgstAmount;
+    const cgstAmount =
+        taxType === "intra" ? tax / 2 : 0;
 
-    const total =
-        Number(grandTotal) > 0
-            ? Number(grandTotal)
-            : subtotal + tax;
+    const sgstAmount =
+        taxType === "intra" ? tax / 2 : 0;
+
+    const igstAmount =
+        taxType === "inter" ? tax : 0;
+
+    // =============================================
+    // DELIVERY CHARGES
+    // =============================================
+
+    const deliveryCharge = subtotal > 499 ? 0 : 40;
+
+    const isFreeDelivery = deliveryCharge === 0;
+
+    // =============================================
+    // GRAND TOTAL
+    // =============================================
+
+    const total = subtotal + tax + deliveryCharge;
 
     const totalItems = cart.reduce((sum, item) => {
         return sum + getQuantity(item);
     }, 0);
 
     // =============================================
-    // FORM INPUT CHANGE
+    // FORM CHANGE HANDLER
     // =============================================
 
-    const handleChange = (e) => {
+    const handleChange = (event) => {
+        const { name, value } = event.target;
 
-        const { name, value } = e.target;
+        if (name === "pincode") {
+            setFormData((previous) => ({
+                ...previous,
+                pincode: value,
+                city: "",
+                state: ""
+            }));
 
-        setFormData((prev) => ({
-            ...prev,
+            setPincodeVerified(false);
+            setVerifiedPincode("");
+            setPincodeMessage("");
+
+            // A changed delivery PIN code requires fresh mobile verification.
+            setOtpSent(false);
+            setOtpVerified(false);
+            setOtp("");
+            setDemoOtp("");
+            setOtpMessage("");
+
+            setError("");
+            return;
+        }
+
+        setFormData((previous) => ({
+            ...previous,
             [name]: value
         }));
 
@@ -249,17 +593,20 @@ function Checkout() {
     };
 
     // =============================================
-    // VALIDATE DELIVERY DETAILS
+    // DELIVERY VALIDATION
     // =============================================
 
     const validateDeliveryDetails = () => {
-
         if (!formData.name.trim()) {
             setError("Please enter your full name.");
             return false;
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+        if (
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                formData.email.trim()
+            )
+        ) {
             setError("Please enter a valid email address.");
             return false;
         }
@@ -277,18 +624,21 @@ function Checkout() {
             return false;
         }
 
-        if (!formData.city.trim()) {
-            setError("Please enter your city.");
-            return false;
-        }
-
-        if (!formData.state.trim()) {
-            setError("Please enter your state.");
-            return false;
-        }
-
-        if (!/^\d{6}$/.test(formData.pincode)) {
+        if (!/^\d{6}$/.test(formData.pincode.trim())) {
             setError("Please enter a valid 6-digit PIN code.");
+            return false;
+        }
+
+        if (
+            !pincodeVerified ||
+            verifiedPincode !== formData.pincode.trim()
+        ) {
+            setError("Please wait until your PIN code is verified.");
+            return false;
+        }
+
+        if (!formData.city.trim() || !formData.state.trim()) {
+            setError("Your delivery location could not be verified.");
             return false;
         }
 
@@ -296,11 +646,10 @@ function Checkout() {
     };
 
     // =============================================
-    // SEND DEMO OTP
+    // DEMO OTP
     // =============================================
 
     const handleSendOTP = () => {
-
         setError("");
         setOtpMessage("");
 
@@ -311,7 +660,7 @@ function Checkout() {
             return;
         }
 
-        // DEMO ONLY - NO REAL SMS IS SENT
+        // DEMO ONLY: This does not send a real SMS.
         setDemoOtp("123456");
         setOtp("");
         setOtpSent(true);
@@ -322,12 +671,7 @@ function Checkout() {
         );
     };
 
-    // =============================================
-    // VERIFY OTP
-    // =============================================
-
     const handleVerifyOTP = () => {
-
         if (!otpSent) {
             setOtpMessage("Please request an OTP first.");
             return;
@@ -348,12 +692,7 @@ function Checkout() {
         }
     };
 
-    // =============================================
-    // RESEND OTP
-    // =============================================
-
     const handleResendOTP = () => {
-
         setOtp("");
         setDemoOtp("123456");
         setOtpVerified(false);
@@ -369,38 +708,49 @@ function Checkout() {
     // =============================================
 
     const createOrderItems = () => {
-
         return cart.map((item) => {
-
             const quantity = getQuantity(item);
             const unitPrice = getPrice(item);
             const basicAmount = unitPrice * quantity;
 
-            const itemTax =
-                subtotal > 0
-                    ? (basicAmount / subtotal) * tax
-                    : 0;
+            const gstRate = getGSTRate(item);
+            const taxAmount = (basicAmount * gstRate) / 100;
 
-            const itemTotal = basicAmount + itemTax;
+            const itemCGST =
+                taxType === "intra" ? taxAmount / 2 : 0;
+
+            const itemSGST =
+                taxType === "intra" ? taxAmount / 2 : 0;
+
+            const itemIGST =
+                taxType === "inter" ? taxAmount : 0;
 
             return {
-                productId: item.productId || item._id || undefined,
+                productId:
+                    item.productId ||
+                    item._id ||
+                    item.id ||
+                    undefined,
+
                 itemName: getItemName(item),
                 image: getItemImage(item),
                 sku: item.sku || "",
+
                 quantity,
                 unitPrice,
                 basicAmount,
+                gstRate,
+                taxAmount,
 
-                gstRate:
-                    basicAmount > 0
-                        ? (itemTax / basicAmount) * 100
-                        : 0,
+                cgst: itemCGST,
+                sgst: itemSGST,
+                igst: itemIGST,
 
-                taxAmount: itemTax,
-                total: itemTotal,
+                total: basicAmount + taxAmount,
+
                 selectedSize: getItemSize(item),
-                addOns: item.addOns || []
+
+                addOns: item.addOns || item.addons || []
             };
         });
     };
@@ -413,12 +763,12 @@ function Checkout() {
         generatedOrderId,
         paymentDetails = {}
     ) => {
-
         const normalizedPaymentMethod =
             paymentMethod === "cod" ? "cod" : "razorpay";
 
         return {
             orderId: generatedOrderId,
+
             customerId,
 
             customerName: formData.name.trim(),
@@ -444,15 +794,24 @@ function Checkout() {
 
             basicAmount: subtotal,
             subtotal,
+
             productTax: tax,
             tax,
 
-            cgst: taxType === "intra" ? cgstAmount : 0,
-            sgst: taxType === "intra" ? sgstAmount : 0,
-            igst: taxType === "inter" ? igstAmount : 0,
+            taxType,
 
-            shippingPrice: 0,
+            supplierState: SUPPLIER_STATE,
+            deliveryState: formData.state.trim(),
+
+            cgst: cgstAmount,
+            sgst: sgstAmount,
+            igst: igstAmount,
+
+            shippingPrice: deliveryCharge,
+            deliveryCharge,
             shippingTax: 0,
+            isFreeDelivery,
+
             discount: 0,
             couponCode: "",
 
@@ -474,29 +833,27 @@ function Checkout() {
                 paymentDetails.razorpayPaymentId || "",
 
             orderStatus: "placed",
+
             mobileVerified: true,
+
             orderDate: new Date().toISOString()
         };
     };
 
     // =============================================
-    // SAVE ORDER IN MONGODB
+    // SAVE ORDER
     // =============================================
 
     const saveOrderToMongo = async (
         order,
         razorpaySignature = ""
     ) => {
-
         const response = await fetch(API_URL, {
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             credentials: "include",
-
             body: JSON.stringify({
                 ...order,
                 paymentMethod: order.paymentMethod,
@@ -507,24 +864,7 @@ function Checkout() {
             })
         });
 
-        const responseText = await response.text();
-
-        let data = {};
-
-        try {
-            data = responseText ? JSON.parse(responseText) : {};
-        } catch (parseError) {
-
-            console.error(
-                "Order API returned non-JSON response:",
-                response.status,
-                responseText
-            );
-
-            throw new Error(
-                `Order API returned an invalid response (HTTP ${response.status}). Check the backend route and server logs.`
-            );
-        }
+        const data = await readJsonResponse(response);
 
         console.log("ORDER API URL:", API_URL);
         console.log("ORDER API STATUS:", response.status);
@@ -532,17 +872,20 @@ function Checkout() {
 
         if (!response.ok) {
             throw new Error(
-                data?.message ||
+                data.message ||
                 `Unable to save your order (HTTP ${response.status}).`
             );
         }
 
-        const savedOrder = data?.order || data?.data?.order || data;
+        const savedOrder =
+            data?.order ||
+            data?.data?.order ||
+            data;
 
-        if (!savedOrder || !savedOrder.orderId) {
+        if (!savedOrder?.orderId) {
             throw new Error(
-                data?.message ||
-                "Order response did not contain a valid order ID. Please check the backend response."
+                data.message ||
+                "The server did not return a valid order ID."
             );
         }
 
@@ -554,15 +897,10 @@ function Checkout() {
     // =============================================
 
     const confirmOrder = (order) => {
-
-        if (!order || !order.orderId) {
-
-            console.error("Invalid saved order:", order);
-
+        if (!order?.orderId) {
             setError(
-                "Your order response is missing its order ID. Please contact support before placing another order."
+                "Your order response is missing its order ID. Please contact support."
             );
-
             return false;
         }
 
@@ -584,9 +922,7 @@ function Checkout() {
     // =============================================
 
     const handleRazorpayPayment = async () => {
-
         try {
-
             if (!RAZORPAY_KEY_ID) {
                 throw new Error(
                     "Razorpay Key ID is missing. Check your React .env file."
@@ -596,13 +932,8 @@ function Checkout() {
             const loaded = await loadRazorpayScript();
 
             if (!loaded) {
-                throw new Error(
-                    "Unable to load Razorpay. Please try again."
-                );
+                throw new Error("Unable to load Razorpay.");
             }
-
-            // CREATE PAYMENT ORDER
-            // This endpoint must match your backend route.
 
             const createResponse = await fetch(
                 `${API_URL}/payments/create-order`,
@@ -619,7 +950,7 @@ function Checkout() {
                 }
             );
 
-            const createData = await createResponse.json();
+            const createData = await readJsonResponse(createResponse);
 
             if (!createResponse.ok || !createData.success) {
                 throw new Error(
@@ -633,8 +964,6 @@ function Checkout() {
                     "Razorpay order ID was not returned by the backend."
                 );
             }
-
-            // RAZORPAY OPTIONS
 
             const options = {
                 key: RAZORPAY_KEY_ID,
@@ -661,15 +990,11 @@ function Checkout() {
                     color: "#ea5b18"
                 },
 
-                // PAYMENT SUCCESS HANDLER
-
-                handler: async function (paymentResponse) {
-
+                handler: async (paymentResponse) => {
                     setLoading(true);
                     setError("");
 
                     try {
-
                         const verifyResponse = await fetch(
                             `${API_URL}/payments/verify`,
                             {
@@ -693,7 +1018,8 @@ function Checkout() {
                             }
                         );
 
-                        const verifyData = await verifyResponse.json();
+                        const verifyData =
+                            await readJsonResponse(verifyResponse);
 
                         if (!verifyResponse.ok || !verifyData.success) {
                             throw new Error(
@@ -721,23 +1047,14 @@ function Checkout() {
                             paymentResponse.razorpay_signature
                         );
 
-                        console.log(
-                            "Razorpay order saved:",
-                            savedOrder
-                        );
-
                         confirmOrder(savedOrder);
 
                     } catch (err) {
-
-                        console.error(
-                            "Razorpay payment/order error:",
-                            err
-                        );
+                        console.error("Payment/order error:", err);
 
                         setError(
                             err.message ||
-                            "Payment was completed, but order confirmation failed. Please contact support with your Razorpay Payment ID: " +
+                            "Payment was completed, but order confirmation failed. Payment ID: " +
                             paymentResponse.razorpay_payment_id
                         );
 
@@ -746,10 +1063,8 @@ function Checkout() {
                     }
                 },
 
-                // CUSTOMER CLOSES RAZORPAY
-
                 modal: {
-                    ondismiss: function () {
+                    ondismiss: () => {
                         setLoading(false);
 
                         setError(
@@ -761,28 +1076,22 @@ function Checkout() {
 
             const razorpay = new window.Razorpay(options);
 
-            razorpay.on(
-                "payment.failed",
-                function (response) {
+            razorpay.on("payment.failed", (response) => {
+                setLoading(false);
 
-                    setLoading(false);
-
-                    setError(
-                        response.error?.description ||
-                        "Payment failed. Please try again."
-                    );
-                }
-            );
+                setError(
+                    response.error?.description ||
+                    "Payment failed. Please try again."
+                );
+            });
 
             razorpay.open();
 
         } catch (err) {
-
             console.error("Razorpay error:", err);
 
             setError(
-                err.message ||
-                "Unable to start Razorpay payment."
+                err.message || "Unable to start Razorpay payment."
             );
 
             setLoading(false);
@@ -793,9 +1102,9 @@ function Checkout() {
     // PLACE ORDER
     // =============================================
 
-    const handlePlaceOrder = async (e) => {
+    const handlePlaceOrder = async (event) => {
+        event.preventDefault();
 
-        e.preventDefault();
         setError("");
 
         if (loading) return;
@@ -807,7 +1116,7 @@ function Checkout() {
 
         if (!customerId) {
             setError(
-                "Please log in to your customer account before placing an order."
+                "Please log in to your customer account before placing your order."
             );
             return;
         }
@@ -827,12 +1136,9 @@ function Checkout() {
             return;
         }
 
-        // CASH ON DELIVERY
-
         setLoading(true);
 
         try {
-
             const generatedOrderId =
                 "KON-ORD-" + Date.now();
 
@@ -840,17 +1146,13 @@ function Checkout() {
 
             const savedOrder = await saveOrderToMongo(order);
 
-            console.log("COD order saved:", savedOrder);
-
             confirmOrder(savedOrder);
 
         } catch (err) {
-
-            console.error("COD order save error:", err);
+            console.error("COD order error:", err);
 
             setError(
-                err.message ||
-                "Unable to place your order. Please try again."
+                err.message || "Unable to place your order."
             );
 
         } finally {
@@ -859,7 +1161,7 @@ function Checkout() {
     };
 
     // =============================================
-    // CLOSE THANK YOU POPUP
+    // CLOSE THANK YOU
     // =============================================
 
     const handleCloseThankYou = () => {
@@ -872,7 +1174,6 @@ function Checkout() {
     // =============================================
 
     if (!cart.length && !orderPlaced) {
-
         return (
             <>
                 <Navbar />
@@ -903,18 +1204,16 @@ function Checkout() {
     }
 
     // =============================================
-    // THANK YOU POPUP
+    // THANK YOU
     // =============================================
 
     if (orderPlaced && confirmedOrder) {
-
         return (
             <>
                 <Navbar />
 
                 <div className="thankyou-overlay">
                     <div className="thankyou-popup">
-
                         <button
                             type="button"
                             className="thankyou-close"
@@ -929,9 +1228,7 @@ function Checkout() {
 
                         <h1>Thank You!</h1>
 
-                        <h2>
-                            Thank You for Choosing KONFiZ ❤️
-                        </h2>
+                        <h2>Thank You for Choosing KONFiZ ❤️</h2>
 
                         <p>
                             Your order has been successfully confirmed.
@@ -959,11 +1256,10 @@ function Checkout() {
                         </div>
 
                         <p>
-                            Payment: {
-                                confirmedOrder.paymentMethod === "razorpay"
-                                    ? "Online Payment - Paid"
-                                    : "Cash on Delivery"
-                            }
+                            Payment:{" "}
+                            {confirmedOrder.paymentMethod === "razorpay"
+                                ? "Online Payment - Paid"
+                                : "Cash on Delivery"}
                         </p>
 
                         <button
@@ -977,7 +1273,6 @@ function Checkout() {
                         <p className="redirect-message">
                             Redirecting to products in 15 seconds...
                         </p>
-
                     </div>
                 </div>
             </>
@@ -993,7 +1288,6 @@ function Checkout() {
             <Navbar />
 
             <div className="checkout-page">
-
                 <div className="checkout-heading">
                     <span>KONFiZ ICE CREAM & HAPPINESS</span>
 
@@ -1006,16 +1300,14 @@ function Checkout() {
 
                 <div className="checkout-layout">
 
-                    {/* LEFT SIDE */}
+                    {/* DELIVERY AND PAYMENT */}
 
                     <div className="checkout-left">
-
                         <form onSubmit={handlePlaceOrder}>
 
                             {/* DELIVERY DETAILS */}
 
                             <section className="checkout-section">
-
                                 <h2>
                                     <span>01</span>
                                     Delivery Information
@@ -1024,6 +1316,12 @@ function Checkout() {
                                 <p className="section-description">
                                     Where should we deliver your happiness?
                                 </p>
+
+                                {profileLoading && (
+                                    <p>
+                                        Loading your saved delivery details...
+                                    </p>
+                                )}
 
                                 <div className="checkout-form-grid">
 
@@ -1065,9 +1363,9 @@ function Checkout() {
                                                 maxLength="10"
                                                 inputMode="numeric"
                                                 value={formData.mobile}
-                                                onChange={(e) => {
+                                                onChange={(event) => {
                                                     const value =
-                                                        e.target.value.replace(/\D/g, "");
+                                                        event.target.value.replace(/\D/g, "");
 
                                                     handleChange({
                                                         target: {
@@ -1091,9 +1389,9 @@ function Checkout() {
                                             maxLength="6"
                                             inputMode="numeric"
                                             value={formData.pincode}
-                                            onChange={(e) => {
+                                            onChange={(event) => {
                                                 const value =
-                                                    e.target.value.replace(/\D/g, "");
+                                                    event.target.value.replace(/\D/g, "");
 
                                                 handleChange({
                                                     target: {
@@ -1102,9 +1400,27 @@ function Checkout() {
                                                     }
                                                 });
                                             }}
-                                            placeholder="6-digit PIN code"
+                                            placeholder="Enter 6-digit PIN code"
                                             required
                                         />
+
+                                        {pincodeLoading && (
+                                            <small>
+                                                Checking your PIN code...
+                                            </small>
+                                        )}
+
+                                        {pincodeMessage && (
+                                            <small
+                                                className={
+                                                    pincodeVerified
+                                                        ? "pincode-success"
+                                                        : "pincode-error"
+                                                }
+                                            >
+                                                {pincodeMessage}
+                                            </small>
+                                        )}
                                     </div>
 
                                     <div className="checkout-field full-width">
@@ -1120,14 +1436,14 @@ function Checkout() {
                                     </div>
 
                                     <div className="checkout-field">
-                                        <label>City *</label>
+                                        <label>City / District *</label>
 
                                         <input
                                             type="text"
                                             name="city"
                                             value={formData.city}
-                                            onChange={handleChange}
-                                            placeholder="Enter city"
+                                            placeholder="Automatically filled from PIN code"
+                                            readOnly
                                             required
                                         />
                                     </div>
@@ -1139,19 +1455,33 @@ function Checkout() {
                                             type="text"
                                             name="state"
                                             value={formData.state}
-                                            onChange={handleChange}
-                                            placeholder="Enter state"
+                                            placeholder="Automatically filled from PIN code"
+                                            readOnly
                                             required
                                         />
                                     </div>
-
                                 </div>
 
-                                {/* OTP VERIFICATION */}
+                                {/* GST INFORMATION */}
+
+                                {pincodeVerified && (
+                                    <div className="checkout-gst-info">
+                                        <strong>GST Calculation:</strong>
+
+                                        <p>
+                                            {taxType === "intra"
+                                                ? `Delivery within ${SUPPLIER_STATE}: CGST + SGST`
+                                                : `Delivery outside ${SUPPLIER_STATE}: IGST`}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* OTP */}
 
                                 <div className="otp-verification-section">
-
-                                    <h3>📱 Verify Your Mobile Number</h3>
+                                    <h3>
+                                        📱 Verify Your Mobile Number
+                                    </h3>
 
                                     {!otpSent && !otpVerified && (
                                         <button
@@ -1165,7 +1495,6 @@ function Checkout() {
 
                                     {otpSent && !otpVerified && (
                                         <div className="otp-input-area">
-
                                             <p>
                                                 Enter the 6-digit OTP for
                                                 +91 {formData.mobile}
@@ -1176,16 +1505,15 @@ function Checkout() {
                                                 maxLength="6"
                                                 inputMode="numeric"
                                                 value={otp}
-                                                onChange={(e) => {
+                                                onChange={(event) => {
                                                     setOtp(
-                                                        e.target.value.replace(/\D/g, "")
+                                                        event.target.value.replace(/\D/g, "")
                                                     );
                                                 }}
                                                 placeholder="Enter OTP"
                                             />
 
                                             <div className="otp-actions">
-
                                                 <button
                                                     type="button"
                                                     className="verify-otp-btn"
@@ -1201,17 +1529,18 @@ function Checkout() {
                                                 >
                                                     Resend OTP
                                                 </button>
-
                                             </div>
                                         </div>
                                     )}
 
                                     {otpMessage && (
-                                        <p className={
-                                            otpVerified
-                                                ? "otp-message otp-message-success"
-                                                : "otp-message"
-                                        }>
+                                        <p
+                                            className={
+                                                otpVerified
+                                                    ? "otp-message otp-message-success"
+                                                    : "otp-message"
+                                            }
+                                        >
                                             {otpMessage}
                                         </p>
                                     )}
@@ -1221,15 +1550,12 @@ function Checkout() {
                                             ✓ Mobile Number Verified Successfully
                                         </div>
                                     )}
-
                                 </div>
-
                             </section>
 
                             {/* PAYMENT METHOD */}
 
                             <section className="checkout-section">
-
                                 <h2>
                                     <span>02</span>
                                     Payment Method
@@ -1241,19 +1567,20 @@ function Checkout() {
 
                                 <div className="payment-options">
 
-                                    <label className={
-                                        paymentMethod === "cod"
-                                            ? "payment-option active"
-                                            : "payment-option"
-                                    }>
-
+                                    <label
+                                        className={
+                                            paymentMethod === "cod"
+                                                ? "payment-option active"
+                                                : "payment-option"
+                                        }
+                                    >
                                         <input
                                             type="radio"
                                             name="payment"
                                             value="cod"
                                             checked={paymentMethod === "cod"}
-                                            onChange={(e) => {
-                                                setPaymentMethod(e.target.value);
+                                            onChange={(event) => {
+                                                setPaymentMethod(event.target.value);
                                             }}
                                         />
 
@@ -1265,22 +1592,22 @@ function Checkout() {
                                                 Pay when your order arrives
                                             </small>
                                         </span>
-
                                     </label>
 
-                                    <label className={
-                                        paymentMethod === "razorpay"
-                                            ? "payment-option active"
-                                            : "payment-option"
-                                    }>
-
+                                    <label
+                                        className={
+                                            paymentMethod === "razorpay"
+                                                ? "payment-option active"
+                                                : "payment-option"
+                                        }
+                                    >
                                         <input
                                             type="radio"
                                             name="payment"
                                             value="razorpay"
                                             checked={paymentMethod === "razorpay"}
-                                            onChange={(e) => {
-                                                setPaymentMethod(e.target.value);
+                                            onChange={(event) => {
+                                                setPaymentMethod(event.target.value);
                                             }}
                                         />
 
@@ -1295,9 +1622,7 @@ function Checkout() {
                                                 UPI, Google Pay, PhonePe, Cards and Net Banking
                                             </small>
                                         </span>
-
                                     </label>
-
                                 </div>
 
                                 {paymentMethod === "razorpay" && (
@@ -1313,10 +1638,9 @@ function Checkout() {
                                         </p>
                                     </div>
                                 )}
-
                             </section>
 
-                            {/* ERROR MESSAGE */}
+                            {/* ERROR */}
 
                             {error && (
                                 <div className="checkout-error">
@@ -1324,92 +1648,113 @@ function Checkout() {
                                 </div>
                             )}
 
-                            {/* PLACE ORDER BUTTON */}
+                            {/* PLACE ORDER */}
 
                             <button
                                 type="submit"
-                                disabled={!otpVerified || loading}
+                                disabled={
+                                    loading ||
+                                    !otpVerified ||
+                                    pincodeLoading ||
+                                    !pincodeVerified
+                                }
                                 className="checkout-primary-btn place-order-btn"
                             >
                                 {loading
                                     ? "Processing..."
-                                    : paymentMethod === "razorpay"
-                                        ? `Pay ${formatPrice(total)}`
-                                        : otpVerified
-                                            ? `Confirm Order • ${formatPrice(total)}`
-                                            : "Verify Mobile Number First"
-                                }
+                                    : !pincodeVerified
+                                        ? "Verify PIN Code First"
+                                        : !otpVerified
+                                            ? "Verify Mobile Number First"
+                                            : paymentMethod === "razorpay"
+                                                ? `Pay ${formatPrice(total)}`
+                                                : `Confirm Order • ${formatPrice(total)}`}
                             </button>
+
                             <p className="checkout-secure-text">
                                 Secure checkout with KONFiZ
                             </p>
                         </form>
                     </div>
 
-                    {/* RIGHT SIDE: ORDER SUMMARY */}
+                    {/* ORDER SUMMARY */}
 
                     <aside className="checkout-right">
-
                         <div className="order-summary-card">
                             <h2>Your Order</h2>
+
                             <p className="checkout-item-count">
                                 {totalItems} items in your cart
                             </p>
+
                             <div className="checkout-products">
+                                {cart.map((item, index) => {
+                                    const itemBasicAmount =
+                                        getItemBasicAmount(item);
 
-                                {cart.map((item, index) => (
-                                    <div
-                                        className="checkout-product"
-                                        key={
-                                            item.id ||
-                                            item.productId ||
-                                            index
-                                        }
-                                    >
+                                    const itemGST = getItemGST(item);
 
-                                        {getItemImage(item) ? (
-                                            <img
-                                                src={getItemImage(item)}
-                                                alt={getItemName(item)}
-                                            />
-                                        ) : (
-                                            <div className="checkout-no-image">
-                                                🍨
-                                            </div>
-                                        )}
+                                    const extras =
+                                        item.addOns || item.addons || [];
 
-                                        <div className="checkout-product-info">
+                                    return (
+                                        <div
+                                            className="checkout-product"
+                                            key={
+                                                item.cartItemId ||
+                                                item.id ||
+                                                item.productId ||
+                                                index
+                                            }
+                                        >
+                                            {getItemImage(item) ? (
+                                                <img
+                                                    src={getItemImage(item)}
+                                                    alt={getItemName(item)}
+                                                />
+                                            ) : (
+                                                <div className="checkout-no-image">
+                                                    🍨
+                                                </div>
+                                            )}
 
-                                            <strong>
-                                                {getItemName(item)}
-                                            </strong>
-                                            <small>
-                                                {getItemSize(item)} × {getQuantity(item)}
-                                            </small>
+                                            <div className="checkout-product-info">
+                                                <strong>
+                                                    {getItemName(item)}
+                                                </strong>
 
-                                            {item.addOns?.length > 0 && (
                                                 <small>
-                                                    Extras: {
-                                                        item.addOns
+                                                    {getItemSize(item)} × {getQuantity(item)}
+                                                </small>
+
+                                                <small>
+                                                    GST: {getGSTRate(item)}%
+                                                </small>
+
+                                                <small>
+                                                    GST Amount: {formatPrice(itemGST)}
+                                                </small>
+
+                                                {extras.length > 0 && (
+                                                    <small>
+                                                        Extras:{" "}
+                                                        {extras
                                                             .map((extra) =>
                                                                 typeof extra === "string"
                                                                     ? extra
                                                                     : extra.name
                                                             )
-                                                            .join(", ")
-                                                    }
-                                                </small>
-                                            )}
+                                                            .join(", ")}
+                                                    </small>
+                                                )}
+                                            </div>
 
+                                            <strong>
+                                                {formatPrice(itemBasicAmount)}
+                                            </strong>
                                         </div>
-                                        <strong>
-                                            {formatPrice(
-                                                getPrice(item) * getQuantity(item)
-                                            )}
-                                        </strong>
-                                    </div>
-                                ))}
-
+                                    );
+                                })}
                             </div>
 
                             {/* PRICE BREAKDOWN */}
@@ -1430,6 +1775,7 @@ function Checkout() {
                                         <span>CGST</span>
                                         <strong>{formatPrice(cgstAmount)}</strong>
                                     </div>
+
                                     <div className="checkout-price-row">
                                         <span>SGST</span>
                                         <strong>{formatPrice(sgstAmount)}</strong>
@@ -1439,19 +1785,37 @@ function Checkout() {
 
                             <div className="checkout-price-row">
                                 <span>Delivery Charges</span>
-                                <strong className="free-delivery">FREE</strong>
+
+                                {isFreeDelivery ? (
+                                    <strong className="free-delivery">
+                                        FREE
+                                    </strong>
+                                ) : (
+                                    <strong>
+                                        {formatPrice(deliveryCharge)}
+                                    </strong>
+                                )}
                             </div>
+
+                            <div className="checkout-delivery-message">
+                                {isFreeDelivery
+                                    ? "🎉 Congratulations! You got FREE delivery."
+                                    : `Add ${formatPrice(499 - subtotal)} more to get FREE delivery!`}
+                            </div>
+
                             <div className="checkout-total-row">
                                 <span>Grand Total</span>
                                 <strong>{formatPrice(total)}</strong>
                             </div>
+
                             <div className="checkout-happiness">
-                               Made with love, served with happiness!
+                                Made with love, served with happiness!
                             </div>
                         </div>
                     </aside>
                 </div>
             </div>
+
             <Footer />
         </>
     );

@@ -17,6 +17,13 @@ const productSchema = new mongoose.Schema(
             trim: true,
             uppercase: true
         },
+        gstRate: {
+            type: Number,
+            required: true,
+            default: 18,
+            min: 0,
+            max: 100
+        },
 
         // Category information
         category: {

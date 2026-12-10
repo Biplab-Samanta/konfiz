@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from "react";
+
 import {
     Package,
     ShoppingBag,
@@ -10,7 +11,8 @@ import {
     ChevronUp,
     MapPin,
     Truck,
-    ImageOff
+    ImageOff,
+    Eye
 } from "lucide-react";
 
 import "../../../style/customer/customer-order.css";
@@ -32,9 +34,8 @@ const Orders = () => {
             setError("");
 
             const baseURL = API_URL.replace(/\/+$/, "");
-            const ordersURL = `${baseURL.replace(/\/api$/, "")}/api/orders/my-orders`;
-
-            console.log("Fetching customer orders:", ordersURL);
+            const ordersURL =
+                `${baseURL.replace(/\/api$/, "")}/api/orders/my-orders`;
 
             const response = await fetch(ordersURL, {
                 method: "GET",
@@ -42,7 +43,6 @@ const Orders = () => {
                 cache: "no-store",
                 headers: {
                     Accept: "application/json",
-                    "Content-Type": "application/json",
                     "Cache-Control": "no-cache"
                 }
             });
@@ -53,15 +53,9 @@ const Orders = () => {
 
             try {
                 data = JSON.parse(responseText);
-            } catch (parseError) {
-                console.error("Orders API returned non-JSON response:", {
-                    url: response.url,
-                    status: response.status,
-                    response: responseText.slice(0, 500)
-                });
-
+            } catch {
                 throw new Error(
-                    `Invalid server response. HTTP ${response.status}. The orders API returned HTML instead of JSON.`
+                    `Invalid server response. HTTP ${response.status}.`
                 );
             }
 
@@ -107,20 +101,18 @@ const Orders = () => {
 
     const getOrderItems = (order) => (
         Array.isArray(order.items) ? order.items :
-        Array.isArray(order.orderItems) ? order.orderItems :
-        Array.isArray(order.products) ? order.products :
-        []
+            Array.isArray(order.orderItems) ? order.orderItems :
+                Array.isArray(order.products) ? order.products :
+                    []
     );
 
-    const getTotal = (order) => (
-        Number(
-            order.pricing?.grandTotal ??
-            order.grandTotal ??
-            order.totalAmount ??
-            order.total ??
-            order.amount ??
-            0
-        )
+    const getTotal = (order) => Number(
+        order.pricing?.grandTotal ??
+        order.grandTotal ??
+        order.totalAmount ??
+        order.total ??
+        order.amount ??
+        0
     );
 
     const getOrderDate = (order) => {
@@ -175,15 +167,14 @@ const Orders = () => {
     const getProductImage = (item) => {
         const image =
             item?.image ||
-            item?.img ||
+            item?.productId?.image ||
+            item?.productId?.images?.[0] ||
             item?.imageUrl ||
             item?.productImage ||
             item?.thumbnail ||
-            item?.product?.image ||
-            item?.product?.img ||
-            item?.product?.imageUrl ||
-            item?.product?.thumbnail ||
+            item?.img ||
             item?.images?.[0] ||
+            item?.product?.image ||
             item?.product?.images?.[0] ||
             "";
 
@@ -192,17 +183,11 @@ const Orders = () => {
         }
 
         if (image && typeof image === "object") {
-            return (
-                image.url ||
-                image.secure_url ||
-                image.src ||
-                ""
-            );
+            return image.url || image.secure_url || image.src || "";
         }
 
         return "";
     };
-
     const getProductQuantity = (item) => (
         Number(item.quantity || item.qty || 1)
     );
@@ -242,11 +227,13 @@ const Orders = () => {
     const getAddOns = (item) => {
         if (!Array.isArray(item.addOns)) return [];
 
-        return item.addOns.map((addon) => (
-            typeof addon === "string"
-                ? addon
-                : addon.name || addon.title || ""
-        )).filter(Boolean);
+        return item.addOns
+            .map((addon) => (
+                typeof addon === "string"
+                    ? addon
+                    : addon.name || addon.title || ""
+            ))
+            .filter(Boolean);
     };
 
     // =====================================
@@ -287,16 +274,16 @@ const Orders = () => {
     };
 
     // =====================================
-    // PRICE FORMAT
+    // FORMATTING
     // =====================================
 
-    const formatPrice = (amount) => {
-        return Number(amount || 0).toLocaleString("en-IN", {
+    const formatPrice = (amount) => (
+        Number(amount || 0).toLocaleString("en-IN", {
             style: "currency",
             currency: "INR",
             maximumFractionDigits: 2
-        });
-    };
+        })
+    );
 
     const normalizeStatus = (status) => (
         String(status || "pending")
@@ -305,7 +292,7 @@ const Orders = () => {
     );
 
     // =====================================
-    // COUNTS
+    // ORDER COUNTS
     // =====================================
 
     const totalOrders = orders.length;
@@ -325,11 +312,11 @@ const Orders = () => {
     ).length;
 
     // =====================================
-    // TOGGLE DETAILS
+    // EXPAND ORDER DETAILS
     // =====================================
 
     const toggleOrder = (orderId) => {
-        setExpandedOrder(current =>
+        setExpandedOrder((current) =>
             current === orderId ? null : orderId
         );
     };
@@ -341,7 +328,7 @@ const Orders = () => {
     if (loading) {
         return (
             <div className="customer-orders-loading">
-                <div className="orders-loader"></div>
+                <div className="orders-loader" />
                 <p>Loading your orders...</p>
             </div>
         );
@@ -384,10 +371,7 @@ const Orders = () => {
                 <div className="orders-error">
                     <p>{error}</p>
 
-                    <button
-                        type="button"
-                        onClick={fetchOrders}
-                    >
+                    <button type="button" onClick={fetchOrders}>
                         Try Again
                     </button>
                 </div>
@@ -447,7 +431,7 @@ const Orders = () => {
                 </div>
             )}
 
-            {/* ORDER LIST */}
+            {/* WOOCOMMERCE STYLE ORDER TABLE */}
             {orders.length > 0 && (
                 <div className="orders-list">
 
@@ -456,376 +440,425 @@ const Orders = () => {
                         <span>{totalOrders} Orders</span>
                     </div>
 
-                    {orders.map((order, index) => {
-                        const orderId = getOrderId(order);
-                        const items = getOrderItems(order);
-                        const status = getStatus(order);
-                        const paymentStatus = getPaymentStatus(order);
-                        const paymentMethod = getPaymentMethod(order);
-                        const isExpanded = expandedOrder === orderId;
+                    <div className="orders-table-wrapper">
+                        <table className="customer-orders-table">
 
-                        return (
-                            <div
-                                className="customer-order-card"
-                                key={order._id || order.id || index}
-                            >
+                            <thead>
+                                <tr>
+                                    <th>Order</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Products</th>
+                                    <th>Payment</th>
+                                    <th>Total</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
 
-                                {/* ORDER HEADER */}
-                                <div className="customer-order-top">
-                                    <div className="customer-order-info">
-                                        <span>ORDER ID</span>
+                            <tbody>
+                                {orders.map((order, index) => {
+                                    const orderId = getOrderId(order);
+                                    const items = getOrderItems(order);
+                                    const status = getStatus(order);
+                                    const paymentStatus = getPaymentStatus(order);
+                                    const paymentMethod = getPaymentMethod(order);
+                                    const isExpanded = expandedOrder === orderId;
 
-                                        <strong>
-                                            #{orderId}
-                                        </strong>
+                                    return (
+                                        <React.Fragment key={order._id || order.id || index}>
 
-                                        <small>
-                                            <CalendarDays size={14} />
-                                            {getOrderDate(order)}
-                                        </small>
-                                    </div>
+                                            {/* ORDER ROW */}
+                                            <tr className="customer-orders-row">
 
-                                    <span
-                                        className={`order-status-badge ${normalizeStatus(status)}`}
-                                    >
-                                        {status}
-                                    </span>
-                                </div>
+                                                <td className="orders-number-cell">
+                                                    <strong>
+                                                        #{orderId}
+                                                    </strong>
+                                                </td>
 
-                                {/* PRODUCT ITEMS */}
-                                <div className="customer-order-items">
-                                    {items.length > 0 ? (
-                                        items.map((item, itemIndex) => {
-                                            const image = getProductImage(item);
-                                            const addons = getAddOns(item);
-
-                                            return (
-                                                <div
-                                                    className="customer-order-item"
-                                                    key={item._id || itemIndex}
-                                                >
-
-                                                    {/* PRODUCT IMAGE */}
-                                                    <div className="customer-order-item-image">
-                                                        {image ? (
-                                                            <img
-                                                                src={image}
-                                                                alt={getProductName(item)}
-                                                                loading="lazy"
-                                                                onError={(e) => {
-                                                                    e.currentTarget.style.display = "none";
-
-                                                                    if (e.currentTarget.nextSibling) {
-                                                                        e.currentTarget.nextSibling.style.display = "flex";
-                                                                    }
-                                                                }}
-                                                            />
-                                                        ) : null}
-
-                                                        <div
-                                                            className="customer-order-image-fallback"
-                                                            style={{
-                                                                display: image ? "none" : "flex"
-                                                            }}
-                                                        >
-                                                            <ImageOff size={25} />
-                                                        </div>
+                                                <td>
+                                                    <div className="orders-date-cell">
+                                                        <CalendarDays size={15} />
+                                                        {getOrderDate(order)}
                                                     </div>
+                                                </td>
 
-                                                    {/* PRODUCT INFORMATION */}
-                                                    <div className="customer-order-item-info">
-                                                        <h4>
-                                                            {getProductName(item)}
-                                                        </h4>
+                                                <td>
+                                                    <span
+                                                        className={`order-status-badge ${normalizeStatus(status)}`}
+                                                    >
+                                                        {status}
+                                                    </span>
+                                                </td>
 
-                                                        {getProductSize(item) && (
-                                                            <span>
-                                                                Size: {getProductSize(item)}
-                                                            </span>
-                                                        )}
+                                                {/* PRODUCT IMAGES AND NAMES */}
+                                                <td className="orders-products-cell">
+                                                    {items.length > 0 ? (
+                                                        <div className="orders-product-list">
 
-                                                        {getProductSKU(item) && (
-                                                            <span>
-                                                                SKU: {getProductSKU(item)}
-                                                            </span>
-                                                        )}
+                                                            {items.slice(0, 3).map((item, itemIndex) => {
+                                                                const image = getProductImage(item);
 
-                                                        {addons.length > 0 && (
-                                                            <span>
-                                                                Add-ons: {addons.join(", ")}
-                                                            </span>
-                                                        )}
+                                                                return (
+                                                                    <div
+                                                                        className="orders-product-preview"
+                                                                        key={item._id || itemIndex}
+                                                                    >
+                                                                        <div className="orders-product-thumbnail">
+                                                                            {image ? (
+                                                                                <img
+                                                                                    src={image}
+                                                                                    alt={getProductName(item)}
+                                                                                    loading="lazy"
+                                                                                    onError={(e) => {
+                                                                                        e.currentTarget.style.display = "none";
+                                                                                        const fallback = e.currentTarget.nextElementSibling;
+                                                                                        if (fallback) fallback.style.display = "flex";
+                                                                                    }}
+                                                                                />
+                                                                            ) : null}
 
-                                                        <span>
-                                                            Qty: {getProductQuantity(item)}
+                                                                            <div
+                                                                                className="orders-product-image-fallback"
+                                                                                style={{
+                                                                                    display: image ? "none" : "flex"
+                                                                                }}
+                                                                            >
+                                                                                <ImageOff size={17} />
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div className="orders-product-preview-info">
+                                                                            <strong>
+                                                                                {getProductName(item)}
+                                                                            </strong>
+
+                                                                            <span>
+                                                                                Qty: {getProductQuantity(item)}
+                                                                                {getProductSize(item)
+                                                                                    ? ` · ${getProductSize(item)}`
+                                                                                    : ""}
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
+
+                                                            {items.length > 3 && (
+                                                                <span className="orders-more-products">
+                                                                    +{items.length - 3} more
+                                                                </span>
+                                                            )}
+
+                                                        </div>
+                                                    ) : (
+                                                        <span className="orders-muted">
+                                                            No product details
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* PAYMENT */}
+                                                <td>
+                                                    <div className="orders-payment-cell">
+                                                        <span>{paymentMethod}</span>
+
+                                                        <span
+                                                            className={`payment-status-badge ${normalizeStatus(paymentStatus)}`}
+                                                        >
+                                                            {paymentStatus}
                                                         </span>
                                                     </div>
+                                                </td>
 
-                                                    {/* PRODUCT PRICE */}
-                                                    <div className="customer-order-item-price">
-                                                        <strong>
-                                                            {formatPrice(getProductPrice(item))}
-                                                        </strong>
-
-                                                        <small>
-                                                            {formatPrice(getUnitPrice(item))} / item
-                                                        </small>
-                                                    </div>
-
-                                                </div>
-                                            );
-                                        })
-                                    ) : (
-                                        <p>No product details available.</p>
-                                    )}
-                                </div>
-
-                                {/* ORDER FOOTER */}
-                                <div className="customer-order-footer">
-                                    <div className="customer-order-payment">
-                                        <div>
-                                            <CreditCard size={16} />
-                                            <span>{paymentMethod}</span>
-                                        </div>
-
-                                        <span
-                                            className={`payment-status-badge ${normalizeStatus(paymentStatus)}`}
-                                        >
-                                            {paymentStatus}
-                                        </span>
-                                    </div>
-
-                                    <div className="customer-order-amount">
-                                        <span>ORDER TOTAL</span>
-
-                                        <strong>
-                                            {formatPrice(getTotal(order))}
-                                        </strong>
-                                    </div>
-                                </div>
-
-                                {/* VIEW DETAILS */}
-                                <button
-                                    type="button"
-                                    className="order-details-toggle"
-                                    onClick={() => toggleOrder(orderId)}
-                                >
-                                    {isExpanded
-                                        ? "Hide Order Details"
-                                        : "View Order Details"
-                                    }
-
-                                    {isExpanded
-                                        ? <ChevronUp size={18} />
-                                        : <ChevronDown size={18} />
-                                    }
-                                </button>
-
-                                {/* EXPANDED DETAILS */}
-                                {isExpanded && (
-                                    <div className="customer-order-details">
-
-                                        <h4>Order Summary</h4>
-
-                                        {/* PRODUCT TABLE */}
-                                        <div className="order-table-wrapper">
-                                            <table className="customer-order-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>Product</th>
-                                                        <th>Qty</th>
-                                                        <th>Unit Price</th>
-                                                        <th>GST</th>
-                                                        <th>Amount</th>
-                                                    </tr>
-                                                </thead>
-
-                                                <tbody>
-                                                    {items.map((item, itemIndex) => {
-                                                        const quantity = getProductQuantity(item);
-                                                        const unitPrice = getUnitPrice(item);
-
-                                                        const basicAmount = Number(
-                                                            item.basicAmount ??
-                                                            unitPrice * quantity
-                                                        );
-
-                                                        const taxAmount = Number(item.taxAmount || 0);
-
-                                                        return (
-                                                            <tr key={item._id || itemIndex}>
-                                                                <td>
-                                                                    <strong>
-                                                                        {getProductName(item)}
-                                                                    </strong>
-                                                                </td>
-
-                                                                <td>{quantity}</td>
-
-                                                                <td>
-                                                                    {formatPrice(unitPrice)}
-                                                                </td>
-
-                                                                <td>
-                                                                    {Number(item.gstRate || 0)}%
-
-                                                                    <small className="order-product-meta">
-                                                                        {formatPrice(taxAmount)}
-                                                                    </small>
-                                                                </td>
-
-                                                                <td>
-                                                                    <strong>
-                                                                        {formatPrice(
-                                                                            item.total ??
-                                                                            basicAmount + taxAmount
-                                                                        )}
-                                                                    </strong>
-                                                                </td>
-                                                            </tr>
-                                                        );
-                                                    })}
-                                                </tbody>
-                                            </table>
-                                        </div>
-
-                                        {/* BILLING */}
-                                        <div className="order-billing-summary">
-                                            <div>
-                                                <span>Basic Amount</span>
-                                                <strong>
-                                                    {formatPrice(
-                                                        order.basicAmount ??
-                                                        order.subtotal ??
-                                                        0
-                                                    )}
-                                                </strong>
-                                            </div>
-
-                                            <div>
-                                                <span>Product Tax</span>
-                                                <strong>
-                                                    {formatPrice(order.productTax || 0)}
-                                                </strong>
-                                            </div>
-
-                                            <div>
-                                                <span>Shipping</span>
-                                                <strong>
-                                                    {formatPrice(order.shippingPrice || 0)}
-                                                </strong>
-                                            </div>
-
-                                            {Number(order.shippingTax) > 0 && (
-                                                <div>
-                                                    <span>Shipping Tax</span>
+                                                {/* TOTAL */}
+                                                <td className="orders-total-cell">
                                                     <strong>
-                                                        {formatPrice(order.shippingTax)}
+                                                        {formatPrice(getTotal(order))}
                                                     </strong>
-                                                </div>
-                                            )}
-
-                                            {Number(order.discount) > 0 && (
-                                                <div>
                                                     <span>
-                                                        Discount
-                                                        {order.couponCode
-                                                            ? ` (${order.couponCode})`
-                                                            : ""
-                                                        }
+                                                        {items.length} item(s)
                                                     </span>
+                                                </td>
 
-                                                    <strong>
-                                                        -{formatPrice(order.discount)}
-                                                    </strong>
-                                                </div>
+                                                {/* ACTION */}
+                                                <td>
+                                                    <button
+                                                        type="button"
+                                                        className="orders-view-btn"
+                                                        onClick={() => toggleOrder(orderId)}
+                                                    >
+                                                        <Eye size={15} />
+
+                                                        {isExpanded ? "Hide" : "View"}
+
+                                                        {isExpanded
+                                                            ? <ChevronUp size={15} />
+                                                            : <ChevronDown size={15} />
+                                                        }
+                                                    </button>
+                                                </td>
+
+                                            </tr>
+
+                                            {/* EXPANDED ORDER DETAILS */}
+                                            {isExpanded && (
+                                                <tr className="orders-expanded-row">
+                                                    <td colSpan="7">
+
+                                                        <div className="customer-order-details">
+
+                                                            <h4>Order Details</h4>
+
+                                                            {/* PRODUCT DETAILS TABLE */}
+                                                            <div className="order-table-wrapper">
+                                                                <table className="customer-order-detail-table">
+
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>Product</th>
+                                                                            <th>SKU</th>
+                                                                            <th>Quantity</th>
+                                                                            <th>Unit Price</th>
+                                                                            <th>GST</th>
+                                                                            <th>Amount</th>
+                                                                        </tr>
+                                                                    </thead>
+
+                                                                    <tbody>
+                                                                        {items.map((item, itemIndex) => {
+                                                                            const quantity = getProductQuantity(item);
+                                                                            const unitPrice = getUnitPrice(item);
+
+                                                                            const basicAmount = Number(
+                                                                                item.basicAmount ??
+                                                                                unitPrice * quantity
+                                                                            );
+
+                                                                            const taxAmount = Number(item.taxAmount || 0);
+
+                                                                            return (
+                                                                                <tr key={item._id || itemIndex}>
+
+                                                                                    <td>
+                                                                                        <div className="order-detail-product">
+                                                                                            <div className="order-detail-product-image">
+                                                                                                {getProductImage(item) ? (
+                                                                                                    <img
+                                                                                                        src={getProductImage(item)}
+                                                                                                        alt={getProductName(item)}
+                                                                                                    />
+                                                                                                ) : (
+                                                                                                    <ImageOff size={18} />
+                                                                                                )}
+                                                                                            </div>
+
+                                                                                            <div>
+                                                                                                <strong>
+                                                                                                    {getProductName(item)}
+                                                                                                </strong>
+
+                                                                                                {getProductSize(item) && (
+                                                                                                    <small>
+                                                                                                        {getProductSize(item)}
+                                                                                                    </small>
+                                                                                                )}
+
+                                                                                                {getAddOns(item).length > 0 && (
+                                                                                                    <small>
+                                                                                                        Add-ons: {getAddOns(item).join(", ")}
+                                                                                                    </small>
+                                                                                                )}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        {getProductSKU(item) || "-"}
+                                                                                    </td>
+
+                                                                                    <td>{quantity}</td>
+
+                                                                                    <td>
+                                                                                        {formatPrice(unitPrice)}
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        {Number(item.gstRate || 0)}%
+                                                                                        <small className="order-product-meta">
+                                                                                            {formatPrice(taxAmount)}
+                                                                                        </small>
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        <strong>
+                                                                                            {formatPrice(
+                                                                                                item.total ??
+                                                                                                item.totalPrice ??
+                                                                                                basicAmount + taxAmount
+                                                                                            )}
+                                                                                        </strong>
+                                                                                    </td>
+
+                                                                                </tr>
+                                                                            );
+                                                                        })}
+                                                                    </tbody>
+
+                                                                </table>
+                                                            </div>
+
+                                                            {/* BILLING SUMMARY */}
+                                                            <div className="order-details-bottom">
+
+                                                                <div className="order-extra-details">
+
+                                                                    <div className="order-customer-details">
+                                                                        <h4>Customer Details</h4>
+
+                                                                        <p>
+                                                                            <strong>Name:</strong>{" "}
+                                                                            {order.customerName || "-"}
+                                                                        </p>
+
+                                                                        <p>
+                                                                            <strong>Mobile:</strong>{" "}
+                                                                            {order.phoneNumber || "-"}
+                                                                        </p>
+
+                                                                        <p>
+                                                                            <strong>Email:</strong>{" "}
+                                                                            {order.email || "-"}
+                                                                        </p>
+
+                                                                        {order.customerGSTIN && (
+                                                                            <p>
+                                                                                <strong>GSTIN:</strong>{" "}
+                                                                                {order.customerGSTIN}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+
+                                                                    <div className="order-delivery-address">
+                                                                        <h4>
+                                                                            <MapPin size={17} />
+                                                                            Delivery Address
+                                                                        </h4>
+
+                                                                        <p>
+                                                                            {getAddress(order) || "Address not available"}
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <div className="order-payment-details">
+                                                                        <h4>
+                                                                            <CreditCard size={17} />
+                                                                            Payment Information
+                                                                        </h4>
+
+                                                                        <p>
+                                                                            <strong>Method:</strong>{" "}
+                                                                            {paymentMethod}
+                                                                        </p>
+
+                                                                        <p>
+                                                                            <strong>Status:</strong>{" "}
+                                                                            {paymentStatus}
+                                                                        </p>
+
+                                                                        {order.razorpayPaymentId && (
+                                                                            <p>
+                                                                                <strong>Payment ID:</strong>{" "}
+                                                                                {order.razorpayPaymentId}
+                                                                            </p>
+                                                                        )}
+
+                                                                        {order.invoiceNumber && (
+                                                                            <p>
+                                                                                <strong>Invoice:</strong>{" "}
+                                                                                {order.invoiceNumber}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+
+                                                                </div>
+
+                                                                {/* ORDER BILLING */}
+                                                                <div className="order-billing-summary">
+
+                                                                    <div>
+                                                                        <span>Basic Amount</span>
+                                                                        <strong>
+                                                                            {formatPrice(
+                                                                                order.basicAmount ??
+                                                                                order.subtotal ??
+                                                                                0
+                                                                            )}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Product Tax</span>
+                                                                        <strong>
+                                                                            {formatPrice(order.productTax || 0)}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <span>Shipping</span>
+                                                                        <strong>
+                                                                            {formatPrice(order.shippingPrice || 0)}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                    {Number(order.shippingTax) > 0 && (
+                                                                        <div>
+                                                                            <span>Shipping Tax</span>
+                                                                            <strong>
+                                                                                {formatPrice(order.shippingTax)}
+                                                                            </strong>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {Number(order.discount) > 0 && (
+                                                                        <div>
+                                                                            <span>
+                                                                                Discount
+                                                                                {order.couponCode
+                                                                                    ? ` (${order.couponCode})`
+                                                                                    : ""}
+                                                                            </span>
+
+                                                                            <strong>
+                                                                                -{formatPrice(order.discount)}
+                                                                            </strong>
+                                                                        </div>
+                                                                    )}
+
+                                                                    <div className="order-detail-total">
+                                                                        <span>Grand Total</span>
+                                                                        <strong>
+                                                                            {formatPrice(getTotal(order))}
+                                                                        </strong>
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </td>
+                                                </tr>
                                             )}
 
-                                            <div className="order-detail-total">
-                                                <span>Grand Total</span>
-                                                <strong>
-                                                    {formatPrice(getTotal(order))}
-                                                </strong>
-                                            </div>
-                                        </div>
+                                        </React.Fragment>
+                                    );
+                                })}
+                            </tbody>
 
-                                        {/* CUSTOMER DETAILS */}
-                                        <div className="order-customer-details">
-                                            <h4>Customer Details</h4>
-
-                                            <p>
-                                                <strong>Name:</strong>{" "}
-                                                {order.customerName || "-"}
-                                            </p>
-
-                                            <p>
-                                                <strong>Mobile:</strong>{" "}
-                                                {order.phoneNumber || "-"}
-                                            </p>
-
-                                            <p>
-                                                <strong>Email:</strong>{" "}
-                                                {order.email || "-"}
-                                            </p>
-
-                                            {order.customerGSTIN && (
-                                                <p>
-                                                    <strong>GSTIN:</strong>{" "}
-                                                    {order.customerGSTIN}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        {/* DELIVERY ADDRESS */}
-                                        <div className="order-delivery-address">
-                                            <h4>
-                                                <MapPin size={17} />
-                                                Delivery Address
-                                            </h4>
-
-                                            <p>
-                                                {getAddress(order) || "Address not available"}
-                                            </p>
-                                        </div>
-
-                                        {/* PAYMENT INFORMATION */}
-                                        <div className="order-payment-details">
-                                            <h4>
-                                                <CreditCard size={17} />
-                                                Payment Information
-                                            </h4>
-
-                                            <p>
-                                                <strong>Method:</strong>{" "}
-                                                {paymentMethod}
-                                            </p>
-
-                                            <p>
-                                                <strong>Payment Status:</strong>{" "}
-                                                {paymentStatus}
-                                            </p>
-
-                                            {order.razorpayPaymentId && (
-                                                <p>
-                                                    <strong>Payment ID:</strong>{" "}
-                                                    {order.razorpayPaymentId}
-                                                </p>
-                                            )}
-
-                                            {order.invoiceNumber && (
-                                                <p>
-                                                    <strong>Invoice:</strong>{" "}
-                                                    {order.invoiceNumber}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                    </div>
-                                )}
-
-                            </div>
-                        );
-                    })}
+                        </table>
+                    </div>
 
                 </div>
             )}

@@ -39,6 +39,7 @@ const escapeRegex = (value) => {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
+
 const normalizeItems = (items) => {
     if (!Array.isArray(items) || items.length === 0) {
         throw new Error("At least one order item is required.");
@@ -71,6 +72,26 @@ const normalizeItems = (items) => {
             item.name ||
             "Product";
 
+        let image =
+            item.image ||
+            item.imageUrl ||
+            item.productImage ||
+            item.thumbnail ||
+            item.img ||
+            item.images?.[0] ||
+            item.product?.image ||
+            item.product?.imageUrl ||
+            item.product?.images?.[0] ||
+            "";
+
+        if (image && typeof image === "object") {
+            image =
+                image.url ||
+                image.secure_url ||
+                image.src ||
+                "";
+        }
+
         if (
             quantity < 1 ||
             unitPrice < 0 ||
@@ -86,6 +107,8 @@ const normalizeItems = (items) => {
                     ? item.productId
                     : undefined,
 
+            image: typeof image === "string" ? image : "",
+
             itemName,
             sku: item.sku || "",
             quantity,
@@ -97,6 +120,7 @@ const normalizeItems = (items) => {
         };
     });
 };
+
 
 // =============================================
 // GET ALL ORDERS - ADMIN ONLY
@@ -178,6 +202,7 @@ router.get("/", protect, adminOnly, async (req, res) => {
 // GET /api/orders/my-orders
 // =============================================
 
+
 router.get("/my-orders", protect, async (req, res) => {
     try {
         if (
@@ -193,6 +218,7 @@ router.get("/my-orders", protect, async (req, res) => {
         const orders = await Order.find({
             customerId: req.user._id
         })
+            .populate("items.productId", "name image images")
             .sort({ orderDate: -1 })
             .lean();
 
@@ -211,6 +237,7 @@ router.get("/my-orders", protect, async (req, res) => {
         });
     }
 });
+
 
 // =============================================
 // CREATE ORDER

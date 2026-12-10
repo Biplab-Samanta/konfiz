@@ -708,19 +708,16 @@ img {
 
 .popular-products .product-image {
     position: relative;
-
-    height: 230px;
+    height: 380px;
     overflow: hidden;
-
     background: #f5eee8;
 }
 
 .popular-products .product-image img {
     width: 100%;
     height: 100%;
-
     object-fit: cover;
-
+    object-position: top;
     transition: transform .4s ease;
 }
 

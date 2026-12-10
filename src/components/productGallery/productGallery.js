@@ -2,9 +2,7 @@
 import React from "react";
 import "./ProductGallery.css";
 
-// =====================================
 // AUTOMATICALLY LOAD GALLERY IMAGES
-// =====================================
 
 const galleryContext = require.context(
     "../../images/gallery",
@@ -18,14 +16,12 @@ const galleryImages = galleryContext.keys().map((path, index) => ({
     name: path.split("/").pop().replace(/\.[^/.]+$/, "")
 }));
 
-// =====================================
 // IMAGE GALLERY COMPONENT
-// =====================================
 
 const ImageGallery = ({
     heading = "Happiness Comes in All Shapes",
     subheading = "A little glimpse of the happiness we create.",
-    limit = 9   
+    limit = 8   
 }) => {
 
     // Display limited images
@@ -37,13 +33,10 @@ const ImageGallery = ({
             {/* SECTION HEADING */}
 
             <div className="image-gallery-heading">
-
                 <span className="gallery-subtitle">
                     EXPLORE OUR WORLD
                 </span>
-
                 <h2>{heading}</h2>
-
                 <p>{subheading}</p>
 
             </div>
@@ -51,20 +44,16 @@ const ImageGallery = ({
             {/* IMAGE GALLERY */}
 
             <div className="image-gallery-grid">
-
                 {visibleImages.map((item) => (
-
                     <div
                         className="gallery-image-card"
                         key={item.id}
                     >
-
                         <img
                             src={item.image}
                             alt={item.name}
                             loading="lazy"
                         />
-
                     </div>
 
                 ))}

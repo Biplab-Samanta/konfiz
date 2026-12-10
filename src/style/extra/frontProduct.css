@@ -1,0 +1,244 @@
+/*   BANNER */
+
+.fp-banner {
+    width: 100%;
+    min-height: 260px;
+    padding: 55px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(120deg, #fff0e9, #ffe1ed, #eee4ff);
+}
+
+.fp-banner-content {
+    max-width: 750px;
+}
+
+.fp-banner-content span {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #e84e83;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.fp-banner-content h1 {
+    margin: 0 0 12px;
+    color: #29213c;
+    font-size: clamp(28px, 4vw, 43px);
+    font-weight: 800;
+}
+
+.fp-banner-content p {
+    margin: 0;
+    color: #666;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+    .fp-banner {
+        min-height: 210px;
+        padding: 40px 18px;
+    }
+
+    .fp-banner-content p {
+        font-size: 13px;
+    }
+}
+
+/* search  */
+.fp-search {
+    width: 100%;
+    padding: 30px 20px 15px;
+    display: flex;
+    justify-content: center;
+}
+
+.fp-search-box {
+    width: 100%;
+    max-width: 550px;
+    min-height: 48px;
+    padding: 0 15px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 30px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.fp-search-box svg {
+    flex-shrink: 0;
+    color: #e65386;
+}
+
+.fp-search-box input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #333;
+    font-size: 14px;
+}
+
+.fp-search-box input::placeholder {
+    color: #999;
+}
+
+.fp-search-box button {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 20px;
+    background: #fff0f5;
+    color: #e65386;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+    .fp-search {
+        padding: 22px 15px 10px;
+    }
+
+    .fp-search-box {
+        min-height: 44px;
+    }
+}
+
+/* products */
+.fp-products-heading span {
+    background: #b2eedd;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #0b8f6b;
+    border-radius: 30px;
+}
+section.fp-products {
+    max-width: 1320px;
+    margin: 50px auto;
+}
+
+.fp-products-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 25px 10px;
+}
+
+.fp-product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.fp-product-image {
+    height: 380px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.fp-product-image img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position:top center;
+}
+
+/*-------------  TOP-RIGHT CIRCULAR OVERLAY ---------------------*/
+.fp-product-card {
+    position: relative;
+    overflow: hidden;
+}
+
+/* CIRCULAR OVERLAY */
+
+.fp-product-details {
+    position: absolute;
+    z-index: 5;
+    bottom: -12%;
+    left: -15%;
+    width: 75%;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    padding: 10% 10% 10% 20%;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #ffc0cb, #ffcdd5, #fff2f5);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0);
+    transform-origin: bottom left;
+    transition:
+        transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 0.3s ease,
+        visibility 0.3s ease;
+}
+
+/* APPEAR ON HOVER */
+.fp-product-card:hover .fp-product-details {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+}
+
+/* PRODUCT NAME */
+.fp-product-details h3 {
+    margin: 0;
+    color: #181818;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* PRODUCT PRICE */
+.fp-product-details p {
+    margin: 0;
+    padding: 6px 14px;
+    color: #5c192c;
+    background: #fff;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 800;
+}
+.fp-product-price {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.fp-offer-price {
+    font-size: 19px;
+    font-weight: 700;
+    color: #e65b35;
+}
+
+.fp-original-price {
+    font-size: 14px;
+    color: #999;
+    text-decoration: line-through;
+}
+
+.fp-discount {
+    font-size: 11px;
+    font-weight: 700;
+    color: #23864b;
+    background: #e8f6ed;
+    padding: 4px 7px;
+    border-radius: 4px;
+}

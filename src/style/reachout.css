@@ -1,48 +1,48 @@
 
 /* =========================================
-   REACH OUT SECTION
+   KONFiZ - REACH OUT CONTACT STRIP
 ========================================= */
 
 .reachout-section {
     width: 100%;
-    padding: 90px 20px;
-    background: #fff9f5;
+    padding: 30px 20px;
+    background: #fff3ec;
     box-sizing: border-box;
 }
 
-.reachout-container {
+.reachout-strip {
+    width: 100%;
     max-width: 1250px;
-    margin: auto;
-    display: flex;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 65px;
+    gap: 35px;
 }
 
 /* =========================================
-   LEFT INFORMATION SECTION
+   LEFT CONTENT
 ========================================= */
 
 .reachout-info {
-    flex: 0 0 42%;
-    max-width: 480px;
+    text-align: left;
 }
 
 .reachout-eyebrow {
     display: inline-block;
     color: #e87539;
-    font-size: 13px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 2.5px;
-    margin-bottom: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
 }
 
 .reachout-info h2 {
-    font-size: clamp(32px, 4vw, 48px);
+    font-size: 27px;
     line-height: 1.2;
     font-weight: 800;
     color: #29201c;
-    margin: 0 0 22px;
+    margin: 0 0 12px;
 }
 
 .reachout-info h2 span {
@@ -51,149 +51,84 @@
 }
 
 .reachout-description {
+    max-width: 260px;
     color: #77706c;
-    font-size: 15px;
-    line-height: 1.9;
-    margin-bottom: 28px;
-}
-
-.reachout-info-divider {
-    width: 65px;
-    height: 3px;
-    background: #e87539;
-    margin: 30px 0;
-    border-radius: 10px;
-}
-
-/* Highlights */
-
-.reachout-highlights {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-
-.reachout-highlight {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.reachout-icon {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 14px;
-    background: #ffeadf;
-    color: #e87539;
-    font-size: 23px;
-}
-
-.reachout-highlight h4 {
-    font-size: 15px;
-    color: #29201c;
-    margin: 0 0 5px;
-}
-
-.reachout-highlight p {
-    font-size: 13px;
-    color: #88817c;
+    font-size: 12px;
+    line-height: 1.7;
     margin: 0;
-    line-height: 1.6;
-}
-
-.reachout-bottom-note {
-    margin-top: 35px;
-    color: #76645b;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.reachout-bottom-note span {
-    color: #e87539;
-    margin-right: 7px;
 }
 
 /* =========================================
-   RIGHT FORM SECTION
+   FORM WRAPPER
 ========================================= */
 
 .reachout-form-wrapper {
-    flex: 1;
+    width: 100%;
     min-width: 0;
+    padding: 20px;
     background: #ffffff;
-    padding: 38px;
-    border-radius: 20px;
-    box-shadow: 0 12px 45px rgba(76, 48, 30, 0.07);
     border: 1px solid #f4e9e2;
+    border-radius: 12px;
+    box-shadow: 0 5px 22px rgba(76, 48, 30, 0.05);
+    box-sizing: border-box;
 }
 
-.reachout-form-heading {
-    margin-bottom: 28px;
+.reachout-form {
+    width: 100%;
 }
 
-.reachout-form-heading h3 {
-    font-size: 25px;
-    color: #29201c;
-    margin: 0 0 9px;
-}
-
-.reachout-form-heading p {
-    font-size: 14px;
-    color: #88817c;
-    margin: 0;
-    line-height: 1.6;
-}
-
-/* Form Grid */
+/* =========================================
+   FORM GRID
+========================================= */
 
 .reachout-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
 }
 
 .reachout-field {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 20px;
+    width: 100%;
     min-width: 0;
 }
 
-.reachout-field label {
-    font-size: 13px;
-    font-weight: 650;
-    color: #403631;
-    margin-bottom: 9px;
-}
+/* =========================================
+   INPUTS
+========================================= */
 
 .reachout-field input,
 .reachout-field select,
 .reachout-field textarea {
+    display: block;
     width: 100%;
-    padding: 14px 15px;
+    height: 38px;
+    min-width: 0;
+    padding: 8px 11px;
     border: 1px solid #eadfd8;
-    border-radius: 9px;
+    border-radius: 6px;
     background: #fffdfb;
     color: #332b26;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 11px;
     outline: none;
     box-sizing: border-box;
-    transition: 0.25s ease;
+    transition: all 0.25s ease;
 }
 
-.reachout-field input,
+.reachout-field input::placeholder,
+.reachout-field textarea::placeholder {
+    color: #aaa09a;
+}
+
 .reachout-field select {
-    min-height: 49px;
+    cursor: pointer;
 }
 
 .reachout-field textarea {
+    height: 38px;
+    min-height: 38px;
+    max-height: 100px;
     resize: vertical;
-    min-height: 130px;
 }
 
 .reachout-field input:focus,
@@ -201,21 +136,59 @@
 .reachout-field textarea:focus {
     border-color: #e87539;
     background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(232, 117, 57, 0.10);
+    box-shadow: 0 0 0 3px rgba(232, 117, 57, 0.09);
 }
 
-.reachout-field input::placeholder,
-.reachout-field textarea::placeholder {
-    color: #b0a6a0;
+/* =========================================
+   MESSAGE FIELD
+========================================= */
+
+.reachout-message-field {
+    grid-column: 1 / -1;
 }
 
-/* Status */
+/* =========================================
+   SUBMIT BUTTON
+========================================= */
+
+.reachout-submit {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    background: #e87539;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.reachout-submit:hover {
+    background: #cc5e27;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(232, 117, 57, 0.18);
+}
+
+.reachout-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =========================================
+   STATUS MESSAGE
+========================================= */
 
 .reachout-status {
-    padding: 13px 15px;
-    border-radius: 8px;
-    font-size: 13px;
-    margin-bottom: 18px;
+    padding: 9px 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: center;
 }
 
 .reachout-status.success {
@@ -233,93 +206,99 @@
     color: #245b9c;
 }
 
-/* Submit Button */
-
-.reachout-submit {
-    width: 100%;
-    padding: 16px 20px;
-    background: #e87539;
-    color: #ffffff;
-    border: none;
-    border-radius: 9px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.reachout-submit:hover {
-    background: #cc5e27;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(232, 117, 57, 0.2);
-}
-
-.reachout-submit:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-}
-
 /* =========================================
-   RESPONSIVE DESIGN
+   TABLET RESPONSIVE
 ========================================= */
 
 @media (max-width: 900px) {
-    .reachout-container {
-        gap: 35px;
-    }
-
-    .reachout-info {
-        flex-basis: 38%;
-    }
-
-    .reachout-form-wrapper {
-        padding: 28px;
-    }
-}
-
-@media (max-width: 700px) {
-    .reachout-section {
-        padding: 60px 16px;
-    }
-
-    .reachout-container {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 35px;
-    }
-
-    .reachout-info {
-        max-width: 100%;
-        width: 100%;
+    .reachout-strip {
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 20px;
     }
 
     .reachout-info h2 {
-        font-size: 34px;
+        font-size: 23px;
     }
 
     .reachout-form-wrapper {
-        width: 100%;
-        padding: 24px 18px;
-        box-sizing: border-box;
+        padding: 15px;
+    }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+    .reachout-section {
+        padding: 28px 14px;
+    }
+
+    .reachout-strip {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .reachout-info {
+        text-align: center;
+    }
+
+    .reachout-info h2 {
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+
+    .reachout-info h2 span {
+        display: inline;
+    }
+
+    .reachout-description {
+        max-width: 350px;
+        margin: 0 auto;
+        font-size: 12px;
+    }
+
+    .reachout-form-wrapper {
+        padding: 15px;
     }
 
     .reachout-grid {
         grid-template-columns: 1fr;
-        gap: 0;
+        gap: 9px;
     }
 
-    .reachout-form-heading h3 {
-        font-size: 22px;
+    .reachout-message-field {
+        grid-column: auto;
+    }
+
+    .reachout-field input,
+    .reachout-field select {
+        height: 42px;
+    }
+
+    .reachout-field textarea {
+        min-height: 65px;
+    }
+
+    .reachout-submit {
+        height: 42px;
     }
 }
 
-@media (max-width: 400px) {
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+    .reachout-section {
+        padding: 22px 10px;
+    }
+
     .reachout-info h2 {
-        font-size: 29px;
+        font-size: 21px;
     }
 
     .reachout-form-wrapper {
-        padding: 20px 14px;
+        padding: 12px;
     }
 }

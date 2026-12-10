@@ -5,7 +5,6 @@ import { useCart } from "../context/cartcontext";
 import DynamicIcon from "./dynamicIcon";
 
 function CartContent({ onClose, drawer = false }) {
-
     const navigate = useNavigate();
 
     const {
@@ -16,12 +15,8 @@ function CartContent({ onClose, drawer = false }) {
         clearCart,
         totalQuantity,
         subTotal,
-        cgst,
-        sgst,
-        igst,
-        grandTotal,
-        taxType,
-        setTaxType
+        totalTax,
+        grandTotal
     } = useCart();
 
     const formatPrice = (price) =>
@@ -33,13 +28,14 @@ function CartContent({ onClose, drawer = false }) {
     };
 
     return (
-
         <div className={`cart-container ${drawer ? "drawer-cart-container" : ""}`}>
 
+            {/* CART HEADING */}
             <div className="cart-heading">
-
                 <div>
-                    <h2>{drawer ? "Your Shopping Cart" : "My Shopping Cart"}</h2>
+                    <h2>
+                        {drawer ? "Your Shopping Cart" : "My Shopping Cart"}
+                    </h2>
 
                     <p>{totalQuantity} item(s) in your cart</p>
                 </div>
@@ -52,11 +48,10 @@ function CartContent({ onClose, drawer = false }) {
                         Clear Cart
                     </button>
                 )}
-
             </div>
 
+            {/* EMPTY CART */}
             {cart.length === 0 ? (
-
                 <div className="empty-cart">
 
                     <div className="empty-cart-icon">
@@ -78,28 +73,31 @@ function CartContent({ onClose, drawer = false }) {
                     </button>
 
                 </div>
-
             ) : (
 
                 <div className="cart-layout">
 
                     {/* CART PRODUCTS */}
-
                     <div className="cart-items">
 
                         {cart.map((item) => {
 
-                            const itemSubtotal =
-                                Number(item.price || 0) *
-                                Number(item.quantity || 0);
+                            const quantity = Number(item.quantity || 0);
+                            const price = Number(item.price || 0);
+                            const gstRate = Number(item.gstRate || 0);
+
+                            const itemSubtotal = price * quantity;
+
+                            const itemGST =
+                                (itemSubtotal * gstRate) / 100;
 
                             return (
-
                                 <div
                                     className="cart-item"
                                     key={item.cartItemId || item.id}
                                 >
 
+                                    {/* PRODUCT IMAGE */}
                                     <div className="cart-image">
 
                                         {item.image ? (
@@ -113,12 +111,13 @@ function CartContent({ onClose, drawer = false }) {
 
                                     </div>
 
+                                    {/* PRODUCT DETAILS */}
                                     <div className="cart-details">
 
                                         <h3>{item.name}</h3>
 
                                         <p className="cart-price">
-                                            ₹{formatPrice(item.price)}
+                                            ₹{formatPrice(price)}
                                         </p>
 
                                         {item.weight !== null &&
@@ -128,11 +127,17 @@ function CartContent({ onClose, drawer = false }) {
                                                 </p>
                                             )}
 
-                                        {item.addons?.length > 0 && (
+                                        <p className="cart-meta">
+                                            GST Rate: {gstRate}%
+                                        </p>
 
+                                        {/* ADD-ONS */}
+                                        {item.addons?.length > 0 && (
                                             <div className="cart-addons">
 
-                                                <strong>Selected Add-ons:</strong>
+                                                <strong>
+                                                    Selected Add-ons:
+                                                </strong>
 
                                                 {item.addons.map((addon, index) => (
                                                     <span key={addon.id || index}>
@@ -142,9 +147,9 @@ function CartContent({ onClose, drawer = false }) {
                                                 ))}
 
                                             </div>
-
                                         )}
 
+                                        {/* QUANTITY */}
                                         <div className="quantity-controls">
 
                                             <button
@@ -157,7 +162,7 @@ function CartContent({ onClose, drawer = false }) {
                                                 −
                                             </button>
 
-                                            <span>{item.quantity}</span>
+                                            <span>{quantity}</span>
 
                                             <button
                                                 type="button"
@@ -171,12 +176,21 @@ function CartContent({ onClose, drawer = false }) {
 
                                         </div>
 
+                                        {/* ITEM TOTAL */}
                                         <p className="item-subtotal">
-                                            Item Total: ₹{formatPrice(itemSubtotal)}
+                                            Item Total: ₹
+                                            {formatPrice(itemSubtotal)}
+                                        </p>
+
+                                        {/* PRODUCT GST */}
+                                        <p className="item-subtotal">
+                                            GST ({gstRate}%): ₹
+                                            {formatPrice(itemGST)}
                                         </p>
 
                                     </div>
 
+                                    {/* REMOVE PRODUCT */}
                                     <button
                                         type="button"
                                         className="remove-btn"
@@ -186,11 +200,10 @@ function CartContent({ onClose, drawer = false }) {
                                     </button>
 
                                 </div>
-
                             );
-
                         })}
 
+                        {/* CONTINUE SHOPPING */}
                         <button
                             className="continue-shopping-btn"
                             onClick={() => goTo("/products")}
@@ -201,7 +214,6 @@ function CartContent({ onClose, drawer = false }) {
                     </div>
 
                     {/* ORDER SUMMARY */}
-
                     <div className="cart-page cart-summary">
 
                         <h3>Order Summary</h3>
@@ -213,51 +225,26 @@ function CartContent({ onClose, drawer = false }) {
 
                         <div className="summary-row">
                             <span>Subtotal</span>
-                            <strong>₹{formatPrice(subTotal)}</strong>
+                            <strong>
+                                ₹{formatPrice(subTotal)}
+                            </strong>
                         </div>
 
-                        <div className="gst-selector">
-
-                            <label>GST Type</label>
-
-                            <select
-                                value={taxType}
-                                onChange={(e) => setTaxType(e.target.value)}
-                            >
-                                <option value="intra">CGST + SGST</option>
-                                <option value="inter">IGST</option>
-                            </select>
-
+                        <div className="summary-row">
+                            <span>Total GST</span>
+                            <strong>
+                                ₹{formatPrice(totalTax)}
+                            </strong>
                         </div>
-
-                        {taxType === "intra" ? (
-
-                            <>
-                                <div className="summary-row">
-                                    <span>CGST</span>
-                                    <strong>₹{formatPrice(cgst)}</strong>
-                                </div>
-
-                                <div className="summary-row">
-                                    <span>SGST</span>
-                                    <strong>₹{formatPrice(sgst)}</strong>
-                                </div>
-                            </>
-
-                        ) : (
-
-                            <div className="summary-row">
-                                <span>IGST</span>
-                                <strong>₹{formatPrice(igst)}</strong>
-                            </div>
-
-                        )}
 
                         <div className="summary-total">
                             <span>Grand Total</span>
-                            <strong>₹{formatPrice(grandTotal)}</strong>
+                            <strong>
+                                ₹{formatPrice(grandTotal)}
+                            </strong>
                         </div>
 
+                        {/* CHECKOUT */}
                         <button
                             className="checkout-btn"
                             onClick={() => goTo("/checkout")}
@@ -266,17 +253,16 @@ function CartContent({ onClose, drawer = false }) {
                         </button>
 
                         <p className="cart-note">
-                            Your selected sizes and add-ons are saved in your cart.
+                            GST is calculated according to the GST rate
+                            saved for each product.
                         </p>
 
                     </div>
 
                 </div>
-
             )}
 
         </div>
-
     );
 }
 

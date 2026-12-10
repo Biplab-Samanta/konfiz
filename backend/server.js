@@ -12,10 +12,13 @@ const blogApi = require("./blog-api");
 const authApi = require("./routes/auth");
 const couponRoutes = require("./routes/coupon");
 const orderRoutes = require("./routes/order");
+const franchiseRoutes = require("./routes/franchise");
 
 const app = express();
 
-// CORS CONFIGURATION ---
+// =============================================
+// CORS CONFIGURATION
+// =============================================
 
 const allowedOrigins = [
     "http://localhost:3000",
@@ -28,14 +31,19 @@ app.use(cors({
         if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
+
         return callback(new Error("Not allowed by CORS"));
     },
     credentials: true
 }));
 
+// =============================================
 // MIDDLEWARE
+// =============================================
 
-app.use(express.json({ limit: "30mb" }));
+app.use(express.json({
+    limit: "30mb"
+}));
 
 app.use(express.urlencoded({
     extended: true,
@@ -44,7 +52,9 @@ app.use(express.urlencoded({
 
 app.use(cookieParser());
 
+// =============================================
 // HEALTH CHECK
+// =============================================
 
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -60,29 +70,68 @@ app.get("/health", (req, res) => {
     });
 });
 
+// =============================================
 // API ROUTES
+// =============================================
 
 app.use("/api", api);
+
 app.use("/api/blogs", blogApi);
+
 app.use("/api/auth", authApi);
+
 app.use("/api/coupons", couponRoutes);
+
 app.use("/api/orders", orderRoutes);
 
+// FRANCHISE API
+app.use("/api/franchise", franchiseRoutes);
+
+// =============================================
+// GLOBAL ERROR HANDLER
+// =============================================
+
+app.use((err, req, res, next) => {
+    console.error("KONFiZ API Error:", err);
+
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    res.status(err.status || 500).json({
+        success: false,
+        message: err.message || "Internal server error"
+    });
+});
+
+// =============================================
 // SERVER START
+// =============================================
+
 const PORT = process.env.PORT || 3000;
 
-// Start server immediately
 const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`KONFiZ Server running on port ${PORT}`);
+    console.log("------------------------------------");
+    console.log("KONFiZ Server Started");
+    console.log("------------------------------------");
+
+    console.log(`Server running on port: ${PORT}`);
+
     console.log("Health API: /health");
     console.log("Product API: /api");
     console.log("Blog API: /api/blogs");
     console.log("Auth API: /api/auth");
     console.log("Coupon API: /api/coupons");
     console.log("Order API: /api/orders");
+    console.log("Franchise API: /api/franchise");
+
+    console.log("------------------------------------");
 });
 
-// Connect MongoDB after server starts
+// =============================================
+// MONGODB CONNECTION
+// =============================================
+
 connectDB()
     .then(() => {
         console.log("MongoDB connected successfully");
@@ -91,10 +140,22 @@ connectDB()
         console.error("MongoDB connection failed:", error);
     });
 
-// Graceful shutdown
+// =============================================
+// GRACEFUL SHUTDOWN
+// =============================================
+
 process.on("SIGTERM", () => {
     server.close(() => {
         console.log("KONFiZ server closed");
         process.exit(0);
     });
 });
+
+process.on("SIGINT", () => {
+    server.close(() => {
+        console.log("KONFiZ server stopped");
+        process.exit(0);
+    });
+});
+
+module.exports = app;

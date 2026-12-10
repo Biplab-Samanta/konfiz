@@ -10,6 +10,7 @@ import Blog from "./blog";
 import ReachOut from "./reachout.js";
 import Coupon from "./cupon-code.js";
 import imageSchema from "../../data/imageschema.js";
+import Franchiseapplication from "../admin/franchise.js";
 
 // =====================================
 // STORAGE HELPERS
@@ -74,6 +75,7 @@ function Dashboard({ onLogout }) {
         { name: "Customers", icon: "♙" },
         { name: "Enquiries", icon: "♙" },
         { name: "Coupon", icon: "♙" },
+        { name: "Franchise", icon: "🏪" },
         { name: "Settings", icon: "⚙" }
     ];
 
@@ -468,10 +470,7 @@ function Dashboard({ onLogout }) {
                         onChange={e => setNewCategory(e.target.value)}
                         placeholder="Enter category name"
                     />
-
-                    <button type="button" onClick={addCategory}>
-                        + Add Category
-                    </button>
+                    <button type="button" onClick={addCategory}>  + Add Category </button>
                 </div>
             </div>
 
@@ -2466,6 +2465,9 @@ function Dashboard({ onLogout }) {
             case "Coupon":
                 return <Coupon />;
 
+            case "Franchise":
+                return <Franchiseapplication />;
+
             case "Settings":
                 return renderSettings();
 
@@ -2571,17 +2573,9 @@ function Dashboard({ onLogout }) {
                         <div className="edit-modal-header">
                             <div>
                                 <h2>Edit Product</h2>
-                                <p>
-                                    Update your KONFiZ product information.
-                                </p>
+                                <p>Update your KONFiZ product information.</p>
                             </div>
-
-                            <button
-                                type="button"
-                                onClick={closeEditModal}
-                            >
-                                ✕
-                            </button>
+                            <button type="button" onClick={closeEditModal}>  ✕  </button>
                         </div>
 
                         <form onSubmit={saveEditedProduct}>
@@ -2646,8 +2640,7 @@ function Dashboard({ onLogout }) {
                                                     return (
                                                         <label
                                                             key={id}
-                                                            className="subcategory-checkbox-item"
-                                                        >
+                                                            className="subcategory-checkbox-item" >
                                                             <input
                                                                 type="checkbox"
                                                                 checked={(
@@ -2659,9 +2652,7 @@ function Dashboard({ onLogout }) {
                                                                 }
                                                                 onChange={() =>
                                                                     handleEditSubcategoryToggle(id)
-                                                                }
-                                                            />
-
+                                                                } />
                                                             <span>
                                                                 {getSubName(subcategory)}
                                                             </span>

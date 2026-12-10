@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import "../style/hero.css";
 import imageSchema from "../data/imageschema";
 
@@ -158,6 +159,9 @@ function HeroSlider() {
                             {slide.button}
                             <span>↗</span>
                         </button>
+                          <Link to="/franchise" className="primary-btn">
+                            Become a Franchise Partner →
+                        </Link>
                     </div>
 
                     {/* Right side message */}

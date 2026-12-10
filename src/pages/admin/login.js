@@ -105,6 +105,7 @@ function Login() {
     // CUSTOMER / ADMIN LOGIN
     // =========================================
 
+
     const handleLogin = async (e) => {
         e.preventDefault();
         resetMessages();
@@ -130,23 +131,18 @@ function Login() {
         try {
             setLoading(true);
 
-            // Backend verifies admin/customer credentials.
+            // Send selected role to backend
             const response = await login({
                 identifier: identifier.trim(),
-                password: password
+                password,
+                role: activeTab
             });
 
-            let authenticatedUser =
-                response?.user || response;
+            let authenticatedUser = response?.user || response;
 
-            // If login does not return the user, check the session.
-            if (
-                !authenticatedUser ||
-                !authenticatedUser.role
-            ) {
+            if (!authenticatedUser?.role) {
                 const session = await checkAuth();
-                authenticatedUser =
-                    session?.user || session;
+                authenticatedUser = session?.user || session;
             }
 
             if (!authenticatedUser?.role) {
@@ -165,10 +161,7 @@ function Login() {
                 );
             }
 
-            if (
-                activeTab === "customer" &&
-                actualRole !== "customer"
-            ) {
+            if (activeTab === "customer" && actualRole !== "customer") {
                 throw new Error(
                     "Please use the correct login type for this account."
                 );
@@ -185,135 +178,136 @@ function Login() {
         }
     };
 
+
     // =========================================
     // CUSTOMER REGISTRATION
     // =========================================
 
-   
-const handleRegister = async (e) => {
-    e.preventDefault();
-    resetMessages();
 
-    const {
-        name,
-        mobile,
-        email,
-        password,
-        confirmPassword
-    } = registerData;
+    const handleRegister = async (e) => {
+        e.preventDefault();
+        resetMessages();
 
-    // Validation
-    if (
-        !name.trim() ||
-        !mobile.trim() ||
-        !email.trim() ||
-        !password ||
-        !confirmPassword
-    ) {
-        setError("Please fill in all registration fields.");
-        return;
-    }
+        const {
+            name,
+            mobile,
+            email,
+            password,
+            confirmPassword
+        } = registerData;
 
-    if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
-        setError("Enter a valid 10-digit mobile number.");
-        return;
-    }
+        // Validation
+        if (
+            !name.trim() ||
+            !mobile.trim() ||
+            !email.trim() ||
+            !password ||
+            !confirmPassword
+        ) {
+            setError("Please fill in all registration fields.");
+            return;
+        }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        setError("Enter a valid email address.");
-        return;
-    }
+        if (!/^[6-9]\d{9}$/.test(mobile.trim())) {
+            setError("Enter a valid 10-digit mobile number.");
+            return;
+        }
 
-    if (password.length < 8) {
-        setError("Password must contain at least 8 characters.");
-        return;
-    }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            setError("Enter a valid email address.");
+            return;
+        }
 
-    if (password !== confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-    }
+        if (password.length < 8) {
+            setError("Password must contain at least 8 characters.");
+            return;
+        }
 
-    try {
-        setLoading(true);
-
-        const registerURL = getAuthEndpoint("register");
-
-        console.log("KONFiZ Registration API:", registerURL);
-
-        const response = await fetch(registerURL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            credentials: "include",
-            body: JSON.stringify({
-                name: name.trim(),
-                mobile: mobile.trim(),
-                email: email.trim().toLowerCase(),
-                password
-            })
-        });
-
-        // Read response safely
-        const responseText = await response.text();
-
-        let data;
+        if (password !== confirmPassword) {
+            setError("Passwords do not match.");
+            return;
+        }
 
         try {
-            data = JSON.parse(responseText);
-        } catch (parseError) {
-            console.error("Registration API returned non-JSON:", {
-                url: response.url,
-                status: response.status,
-                response: responseText.substring(0, 500)
+            setLoading(true);
+
+            const registerURL = getAuthEndpoint("register");
+
+            console.log("KONFiZ Registration API:", registerURL);
+
+            const response = await fetch(registerURL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                credentials: "include",
+                body: JSON.stringify({
+                    name: name.trim(),
+                    mobile: mobile.trim(),
+                    email: email.trim().toLowerCase(),
+                    password
+                })
             });
 
-            throw new Error(
-                `Backend returned an invalid response (HTTP ${response.status}). Check your API URL and Hostinger backend routing.`
+            // Read response safely
+            const responseText = await response.text();
+
+            let data;
+
+            try {
+                data = JSON.parse(responseText);
+            } catch (parseError) {
+                console.error("Registration API returned non-JSON:", {
+                    url: response.url,
+                    status: response.status,
+                    response: responseText.substring(0, 500)
+                });
+
+                throw new Error(
+                    `Backend returned an invalid response (HTTP ${response.status}). Check your API URL and Hostinger backend routing.`
+                );
+            }
+
+            console.log("Registration response:", data);
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Customer registration failed."
+                );
+            }
+
+            // Registration successful
+            setMessage(
+                data.message ||
+                "Registration successful! Your account has been created."
             );
-        }
 
-        console.log("Registration response:", data);
+            setRegisterData({
+                name: "",
+                mobile: "",
+                email: "",
+                password: "",
+                confirmPassword: ""
+            });
 
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.message || "Customer registration failed."
+            setIsRegister(false);
+            setActiveTab("customer");
+
+            // Synchronize authentication session
+            await checkAuth();
+
+        } catch (err) {
+            console.error("KONFiZ Registration Error:", err);
+
+            setError(
+                err.message || "Unable to register. Please try again."
             );
+
+        } finally {
+            setLoading(false);
         }
-
-        // Registration successful
-        setMessage(
-            data.message ||
-            "Registration successful! Your account has been created."
-        );
-
-        setRegisterData({
-            name: "",
-            mobile: "",
-            email: "",
-            password: "",
-            confirmPassword: ""
-        });
-
-        setIsRegister(false);
-        setActiveTab("customer");
-
-        // Synchronize authentication session
-        await checkAuth();
-
-    } catch (err) {
-        console.error("KONFiZ Registration Error:", err);
-
-        setError(
-            err.message || "Unable to register. Please try again."
-        );
-
-    } finally {
-        setLoading(false);
-    }
-};
+    };
 
 
     // =========================================

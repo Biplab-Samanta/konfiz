@@ -24,8 +24,10 @@ const AUTH_API = `${API_URL}/auth`;
 
 const AuthContext = createContext(null);
 
-
+// =============================================
 // AUTH PROVIDER
+// =============================================
+
 export const AuthProvider = ({ children }) => {
 
     const [user, setUser] = useState(null);
@@ -40,10 +42,8 @@ export const AuthProvider = ({ children }) => {
 
         const responseText = await response.text();
 
-        let data;
-
         try {
-            data = JSON.parse(responseText);
+            return JSON.parse(responseText);
         } catch (error) {
 
             console.error("Invalid backend response:", {
@@ -56,12 +56,10 @@ export const AuthProvider = ({ children }) => {
                 `Backend returned an invalid response (HTTP ${response.status}).`
             );
         }
-
-        return data;
     };
 
-
     // UPDATE AUTH STATE
+
     const updateAuth = useCallback((userData) => {
 
         if (!userData) {
@@ -75,8 +73,8 @@ export const AuthProvider = ({ children }) => {
 
     }, []);
 
-
     // CHECK AUTHENTICATED SESSION
+
     const checkAuth = useCallback(async () => {
 
         try {
@@ -87,7 +85,7 @@ export const AuthProvider = ({ children }) => {
                     method: "GET",
                     credentials: "include",
                     headers: {
-                        "Accept": "application/json"
+                        Accept: "application/json"
                     }
                 }
             );
@@ -121,9 +119,13 @@ export const AuthProvider = ({ children }) => {
 
     }, [updateAuth]);
 
-
     // LOGIN
-    const login = async ({ identifier, password }) => {
+
+    const login = async ({
+        identifier,
+        password,
+        role = "customer"
+    }) => {
 
         try {
 
@@ -133,8 +135,20 @@ export const AuthProvider = ({ children }) => {
                 );
             }
 
+            // Normalize selected role
+            const selectedRole = String(role)
+                .trim()
+                .toLowerCase();
+
+            if (!["admin", "customer", "vendor"].includes(selectedRole)) {
+                throw new Error("Invalid login role.");
+            }
+
             const loginURL = `${AUTH_API}/login`;
+
             console.log("KONFiZ Login API:", loginURL);
+
+            console.log("KONFiZ Login Role:", selectedRole);
 
             const response = await fetch(
                 loginURL,
@@ -143,11 +157,12 @@ export const AuthProvider = ({ children }) => {
                     credentials: "include",
                     headers: {
                         "Content-Type": "application/json",
-                        "Accept": "application/json"
+                        Accept: "application/json"
                     },
                     body: JSON.stringify({
                         identifier: identifier.trim(),
-                        password
+                        password,
+                        role: selectedRole
                     })
                 }
             );
@@ -167,14 +182,22 @@ export const AuthProvider = ({ children }) => {
                 !data.success ||
                 !data.user
             ) {
-
                 throw new Error(
                     data.message ||
                     "Invalid login credentials."
                 );
             }
 
-            // Save authenticated user
+            // Verify returned role
+            if (
+                String(data.user.role || "").toLowerCase() !== selectedRole
+            ) {
+                throw new Error(
+                    "The account role does not match the selected login type."
+                );
+            }
+
+            // Update authenticated user
             updateAuth(data.user);
 
             // Verify backend cookie session
@@ -202,32 +225,26 @@ export const AuthProvider = ({ children }) => {
                 "KONFiZ Login Error:",
                 error
             );
-
             throw error;
         }
     };
 
-    // =========================================
     // LOGOUT
-    // =========================================
 
     const logout = async () => {
-
         try {
-
             const response = await fetch(
                 `${AUTH_API}/logout`,
                 {
                     method: "POST",
                     credentials: "include",
                     headers: {
-                        "Accept": "application/json"
+                        Accept: "application/json"
                     }
                 }
             );
 
             if (!response.ok) {
-
                 console.error(
                     "Backend logout failed:",
                     response.status
@@ -235,20 +252,19 @@ export const AuthProvider = ({ children }) => {
             }
 
         } catch (error) {
-
             console.error(
                 "KONFiZ Logout Error:",
                 error
             );
 
         } finally {
-
             updateAuth(null);
-
         }
     };
 
+    // =========================================
     // INITIAL AUTHENTICATION CHECK
+    // =========================================
 
     useEffect(() => {
 
@@ -257,11 +273,8 @@ export const AuthProvider = ({ children }) => {
         const initializeAuth = async () => {
 
             try {
-
                 await checkAuth();
-
             } finally {
-
                 if (mounted) {
                     setLoading(false);
                 }
@@ -276,13 +289,17 @@ export const AuthProvider = ({ children }) => {
 
     }, [checkAuth]);
 
+    // =========================================
     // ROLE CHECKS
+    // =========================================
 
     const role = String(
         user?.role || ""
     ).toLowerCase();
 
+    // =========================================
     // CONTEXT VALUES
+    // =========================================
 
     const contextValue = {
 
@@ -290,27 +307,22 @@ export const AuthProvider = ({ children }) => {
         setUser,
         isLoggedIn,
         loading,
+
         login,
         logout,
         checkAuth,
         updateAuth,
 
         isAdmin: role === "admin",
-
         isCustomer: role === "customer",
-
         isVendor: role === "vendor"
 
     };
 
     return (
-
         <AuthContext.Provider value={contextValue}>
-
             {children}
-
         </AuthContext.Provider>
-
     );
 };
 
@@ -323,15 +335,12 @@ export const useAuth = () => {
     const context = useContext(AuthContext);
 
     if (!context) {
-
         throw new Error(
             "useAuth must be used inside AuthProvider"
         );
-
     }
 
     return context;
-
 };
 
 export default AuthContext;

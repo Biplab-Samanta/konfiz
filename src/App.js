@@ -34,6 +34,9 @@ import Blog from "./pages/blog_list";
 import BlogDetails from "./pages/blog_details";
 import Contact from "./pages/contact-us";
 import TermsConditions from "./pages/termsCondition";
+import FrontProduct from "./pages/extra/front-product";
+import Faq from "./pages/faq.js";
+import Franchise from "./pages/franchise.js";
 
 // COMPONENT IMPORTS
 
@@ -204,6 +207,19 @@ function AppRoutes() {
                     path="/privacy-policy"
                     element={<PrivacyPolicy />}
                 />
+                {/* only advertisement */}
+                 <Route
+                    path="/our-products"
+                    element={<FrontProduct />}
+                />
+                <Route
+                    path="/franchise"
+                    element={<Franchise />}
+                />
+                <Route
+                    path="/faq"
+                    element={<Faq />}
+                />
 
                 {/* for guest customer purpose */}
                 <Route
@@ -289,19 +305,13 @@ function AppRoutes() {
 // GLOBAL LOADER
 
 function GlobalLoader() {
-
     const [loading, setLoading] = useState(true);
-
     useEffect(() => {
-
         const timer = setTimeout(() => {
             setLoading(false);
         }, 1800);
-
         return () => clearTimeout(timer);
-
     }, []);
-
     if (!loading) {
         return null;
     }
@@ -314,19 +324,12 @@ function GlobalLoader() {
 function App() {
 
     return (
-
         <AuthProvider>
-
             <BrowserRouter>
-
                 <GlobalLoader />
-
                 <AppRoutes />
-
             </BrowserRouter>
-
         </AuthProvider>
-
     );
 }
 

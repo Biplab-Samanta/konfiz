@@ -6,13 +6,15 @@ import Navbar from "../../components/navber";
 import CustomerSidebar from "./customer-components/CustomerSidebar";
 import Profile from "./customer-components/profile";
 import Orders from "./customer-components/customerOrder";
+import CustomerWishlist from "./customer-components/customerWishlist";
+
 
 import "../../style/customer/CustomerDashboard.css";
 
 const CustomerDashboard = () => {
     const { user, logout } = useAuth();
 
-    const [activeTab, setActiveTab] = useState("overview");
+    const [activeTab, setActiveTab] = useState("profile");
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const customerName =
@@ -25,7 +27,7 @@ const CustomerDashboard = () => {
         const response = await fetch(
             "   ",
             {
-                method: "PATCH",    
+                method: "PATCH",
                 headers: {
                     "Content-Type": "application/json"
                 },
@@ -67,30 +69,28 @@ const CustomerDashboard = () => {
                 {/* DASHBOARD MAIN AREA */}
                 <main className="customer-dashboard-main">
 
-                    {/* HEADER */}
-                    <header className="customer-dashboard-header">
-                       
-
+                    {/* HEADER
+                    <header className="customer-dashboard-header">                      
                         <div className="customer-dashboard-header-left">
-
-
-
                             <div>
                                 <h1>My Dashboard</h1>
                                 <p>Welcome back, {customerName}!</p>
                             </div>
-
                         </div>
-
                         <div className="customer-dashboard-header-right">
                             <span className="customer-dashboard-user-name">
                                 {customerName}
                             </span>
-
                             <div className="customer-dashboard-header-avatar">
                                 {customerName.charAt(0).toUpperCase()}
-                            </div>
-                             <button
+                            </div>                            
+                        </div>
+                    </header> */}
+
+                    {/* TAB CONTENT WILL BE ADDED HERE LATER */}
+                    <section className="customer-dashboard-content">
+
+                        <button
                             type="button"
                             className="customer-dashboard-menu-btn"
                             onClick={() => setSidebarOpen(true)}
@@ -98,14 +98,6 @@ const CustomerDashboard = () => {
                         > Menu
 
                         </button>
-                        </div>
-
-                    </header>
-
-                    {/* TAB CONTENT WILL BE ADDED HERE LATER */}
-                    <section className="customer-dashboard-content">
-
-
                         {/* profile tab content  */}
                         {activeTab === "profile" && (
                             <Profile
@@ -115,6 +107,7 @@ const CustomerDashboard = () => {
                         )}
 
                         {activeTab === "orders" && <Orders />}
+                        {activeTab === "wishlist" && <CustomerWishlist />}
 
 
                     </section>

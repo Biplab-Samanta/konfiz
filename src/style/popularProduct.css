@@ -1,0 +1,128 @@
+.popular-products-section {
+    padding: 55px 6%;
+    background: #fffaf5;
+}
+
+.popular-products-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.popular-products-heading span {
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.popular-products-heading h2 {
+    font-size: 32px;
+    margin: 10px 0;
+}
+
+.popular-products-heading p {
+    color: #777;
+}
+
+.popular-products-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.popular-product-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.popular-product-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.popular-product-image {
+    width: 100%;
+    height: 380px;
+    overflow: hidden;
+    background: #f5f1ed;
+}
+
+.popular-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+
+.popular-product-info {
+    padding: 18px;
+}
+
+.popular-product-info h3 {
+    font-size: 17px;
+    margin: 0 0 8px;
+}
+
+.popular-product-info p {
+    color: #777;
+    font-size: 13px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.popular-product-price {
+    display: block;
+    font-weight: 700;
+    margin: 12px 0;
+}
+
+.popular-product-link {
+    color: var(--primary-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.popular-view-all {
+    display: block;
+    width: fit-content;
+    margin: 35px auto 0;
+    padding: 12px 25px;
+    background: var(--primary-color);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 30px;
+}
+
+.popular-products-message {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+}
+
+@media (max-width: 900px) {
+    .popular-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .popular-products-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .popular-product-image {
+        height: 240px;
+    }
+
+    .popular-products-heading h2 {
+        font-size: 26px;
+    }
+}

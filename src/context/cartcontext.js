@@ -1,302 +1,503 @@
 
 import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState
 } from "react";
 
-const CartContext = createContext(null);
+import { API_URL } from "../config/api.js";
+
+const CartContext = createContext();
+
+export const useCart = () => useContext(CartContext);
+
+// =====================================
+// HELPERS
+// =====================================
+
+const getProductId = (product) => {
+    return String(
+        product?._id ||
+        product?.productId ||
+        product?.id ||
+        ""
+    ).trim();
+};
+
+const getGstRate = (product) => {
+    const value = product?.gstRate;
+
+    if (value === null || value === undefined || value === "") {
+        return 0;
+    }
+
+    const rate = Number(value);
+
+    return Number.isFinite(rate) && rate >= 0 ? rate : 0;
+};
+
+const getPrice = (item) => {
+    const price = Number(item?.price);
+    return Number.isFinite(price) && price >= 0 ? price : 0;
+};
+
+const getQuantity = (item) => {
+    const quantity = Number(item?.quantity);
+    return Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
+};
+
+const roundMoney = (amount) => {
+    return Math.round((amount + Number.EPSILON) * 100) / 100;
+};
+
+const getCartStorageKey = (customerId) => {
+    return customerId
+        ? `konfiz_cart_${customerId}`
+        : "konfiz_cart_guest";
+};
+
+// =====================================
+// PROVIDER
+// =====================================
 
 export const CartProvider = ({ children, customerId }) => {
+    const [cart, setCart] = useState([]);
+    const [products, setProducts] = useState([]);
+    const [productsLoaded, setProductsLoaded] = useState(false);
+    const [loadedKey, setLoadedKey] = useState("");
+    const [taxType, setTaxType] = useState("intra");
 
-  // Separate storage for each customer and guest
-  const cartKey = customerId
-    ? `konfiz_cart_${customerId}`
-    : "konfiz_cart_guest";
+    const cartKey = getCartStorageKey(customerId);
 
-  const [cart, setCart] = useState([]);
-  const [taxType, setTaxType] = useState("intra");
-  const [loadedKey, setLoadedKey] = useState(null);
+    // =====================================
+    // FETCH PRODUCTS FROM MONGODB
+    // =====================================
 
-  // =====================================
-  // LOAD CART
-  // =====================================
+    const fetchProducts = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_URL}/products`, {
+                method: "GET",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            });
 
-  useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem(cartKey);
-      const parsedCart = savedCart
-        ? JSON.parse(savedCart)
-        : [];
-
-      setCart(Array.isArray(parsedCart) ? parsedCart : []);
-    } catch (error) {
-      console.error("Cart loading error:", error);
-      setCart([]);
-    }
-
-    setLoadedKey(cartKey);
-
-  }, [cartKey]);
-
-  // =====================================
-  // SAVE CART
-  // =====================================
-
-  useEffect(() => {
-
-    // Never overwrite storage before loading
-    // the correct customer's cart.
-
-    if (loadedKey !== cartKey) return;
-
-    try {
-      localStorage.setItem(
-        cartKey,
-        JSON.stringify(cart)
-      );
-    } catch (error) {
-      console.error("Cart saving error:", error);
-    }
-
-  }, [cart, cartKey, loadedKey]);
-
-  // =====================================
-  // ADD PRODUCT
-  // =====================================
-
-  const addToCart = (product) => {
-
-    if (!product || !product.id) {
-      console.error("Invalid product added to cart");
-      return;
-    }
-
-    setCart((previousCart) => {
-
-      const existingItem = previousCart.find(
-        (item) => item.id === product.id
-      );
-
-      // Same product + same size + same addons
-      if (existingItem) {
-
-        return previousCart.map((item) =>
-          item.id === product.id
-            ? {
-                ...item,
-                quantity: Number(item.quantity || 0) + 1
-              }
-            : item
-        );
-      }
-
-      return [
-        ...previousCart,
-        {
-          ...product,
-          cartItemId: product.id,
-          quantity: 1
-        }
-      ];
-
-    });
-  };
-
-  // =====================================
-  // REMOVE PRODUCT
-  // =====================================
-
-  const removeFromCart = (id) => {
-
-    setCart((previousCart) =>
-      previousCart.filter(
-        (item) => item.id !== id
-      )
-    );
-
-  };
-
-  // =====================================
-  // UPDATE QUANTITY
-  // =====================================
-
-  const updateQuantity = (id, quantity) => {
-
-    const qty = Number(quantity);
-
-    if (!Number.isInteger(qty) || qty < 1) {
-      return;
-    }
-
-    setCart((previousCart) =>
-      previousCart.map((item) =>
-        item.id === id
-          ? { ...item, quantity: qty }
-          : item
-      )
-    );
-
-  };
-
-  // =====================================
-  // INCREASE QUANTITY
-  // =====================================
-
-  const increaseQuantity = (id) => {
-
-    setCart((previousCart) =>
-      previousCart.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              quantity: Number(item.quantity || 0) + 1
+            if (!response.ok) {
+                throw new Error(
+                    `Product API error: ${response.status}`
+                );
             }
-          : item
-      )
-    );
 
-  };
+            const result = await response.json();
 
-  // =====================================
-  // DECREASE QUANTITY
-  // =====================================
+            // Support different API response structures
+            const productList = Array.isArray(result)
+                ? result
+                : Array.isArray(result.products)
+                    ? result.products
+                    : Array.isArray(result.data)
+                        ? result.data
+                        : Array.isArray(result.data?.products)
+                            ? result.data.products
+                            : [];
 
-  const decreaseQuantity = (id) => {
+            console.log("CART: PRODUCTS FROM MONGODB", productList);
 
-    setCart((previousCart) =>
-      previousCart
-        .map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                quantity: Number(item.quantity || 0) - 1
-              }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
+            setProducts(productList);
 
-  };
+            return productList;
 
-  // =====================================
-  // CLEAR CART
-  // =====================================
+        } catch (error) {
+            console.error("CART: PRODUCT FETCH ERROR", error);
+            return [];
 
-  const clearCart = () => {
-    setCart([]);
-  };
+        } finally {
+            setProductsLoaded(true);
+        }
+    }, []);
 
-  // =====================================
-  // TOTAL QUANTITY
-  // =====================================
+    useEffect(() => {
+        fetchProducts();
+    }, [fetchProducts]);
 
-  const totalQuantity = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.quantity || 0),
-    0
-  );
+    // =====================================
+    // LOAD CUSTOMER CART
+    // =====================================
 
-  // Navbar cart count
-  const cartCount = totalQuantity;
+    useEffect(() => {
+        try {
+            const savedCart = localStorage.getItem(cartKey);
+            const parsedCart = savedCart
+                ? JSON.parse(savedCart)
+                : [];
 
-  // =====================================
-  // SUBTOTAL
-  // =====================================
+            setCart(Array.isArray(parsedCart) ? parsedCart : []);
 
-  const subTotal = cart.reduce(
-    (sum, item) =>
-      sum +
-      Number(item.price || 0) *
-      Number(item.quantity || 0),
-    0
-  );
+        } catch (error) {
+            console.error("CART: LOAD ERROR", error);
+            setCart([]);
+        }
 
-  // =====================================
-  // GST CALCULATION
-  // =====================================
+        setLoadedKey(cartKey);
 
-  const totalTax = cart.reduce((sum, item) => {
+    }, [cartKey]);
 
-    const gstRate = Number(item.gstRate || 0);
+    // =====================================
+    // SAVE CART
+    // =====================================
 
-    const taxableAmount =
-      Number(item.price || 0) *
-      Number(item.quantity || 0);
+    useEffect(() => {
+        if (loadedKey !== cartKey) return;
 
-    return sum + (taxableAmount * gstRate) / 100;
+        try {
+            localStorage.setItem(
+                cartKey,
+                JSON.stringify(cart)
+            );
+        } catch (error) {
+            console.error("CART: SAVE ERROR", error);
+        }
 
-  }, 0);
+    }, [cart, cartKey, loadedKey]);
 
-  const cgst = taxType === "intra"
-    ? totalTax / 2
-    : 0;
+    // =====================================
+    // FIND DATABASE PRODUCT
+    // =====================================
 
-  const sgst = taxType === "intra"
-    ? totalTax / 2
-    : 0;
+    const findDatabaseProduct = useCallback((cartItem, productList = products) => {
+        const cartProductId = getProductId(cartItem);
 
-  const igst = taxType === "inter"
-    ? totalTax
-    : 0;
+        if (!cartProductId) return null;
 
-  // =====================================
-  // GRAND TOTAL
-  // =====================================
+        return productList.find((databaseProduct) => {
+            const databaseId = getProductId(databaseProduct);
 
-  const grandTotal = subTotal + totalTax;
+            return databaseId === cartProductId;
+        }) || null;
 
-  // =====================================
-  // CONTEXT PROVIDER
-  // =====================================
+    }, [products]);
 
-  return (
-    <CartContext.Provider
-      value={{
+    // =====================================
+    // REFRESH GST FROM MONGODB
+    // =====================================
 
+    useEffect(() => {
+        if (!productsLoaded || loadedKey !== cartKey) return;
+        if (products.length === 0 || cart.length === 0) return;
+
+        setCart((previousCart) => {
+            let changed = false;
+
+            const updatedCart = previousCart.map((item) => {
+                const databaseProduct = findDatabaseProduct(
+                    item,
+                    products
+                );
+
+                if (!databaseProduct) {
+                    console.warn(
+                        "CART: PRODUCT NOT FOUND IN DATABASE",
+                        getProductId(item)
+                    );
+
+                    return item;
+                }
+
+                const databaseGstRate = getGstRate(databaseProduct);
+                const databaseId = getProductId(databaseProduct);
+
+                console.log("CART: GST MATCH", {
+                    productId: databaseId,
+                    productName: databaseProduct.name,
+                    gstRate: databaseGstRate
+                });
+
+                if (
+                    Number(item.gstRate) === databaseGstRate &&
+                    String(item._id || "") === databaseId
+                ) {
+                    return item;
+                }
+
+                changed = true;
+
+                return {
+                    ...item,
+                    _id: databaseId,
+                    gstRate: databaseGstRate
+                };
+            });
+
+            return changed ? updatedCart : previousCart;
+        });
+
+    }, [
+        products,
+        productsLoaded,
+        loadedKey,
+        cartKey,
+        cart.length,
+        findDatabaseProduct
+    ]);
+
+    // =====================================
+    // ADD TO CART
+    // =====================================
+
+    const addToCart = useCallback((product) => {
+        const productId = getProductId(product);
+
+        if (!productId) {
+            console.error(
+                "CART: PRODUCT ID MISSING",
+                product
+            );
+            return;
+        }
+
+        const databaseProduct = findDatabaseProduct(
+            product,
+            products
+        );
+
+        if (!databaseProduct) {
+            console.warn(
+                "CART: PRODUCT NOT FOUND IN DATABASE WHILE ADDING",
+                productId
+            );
+        }
+
+        // Prefer GST directly from MongoDB
+        const gstRate = databaseProduct
+            ? getGstRate(databaseProduct)
+            : getGstRate(product);
+
+        const newItem = {
+            ...product,
+            id: productId,
+            _id: databaseProduct?._id || product._id || productId,
+            gstRate,
+            quantity: getQuantity(product) || 1
+        };
+
+        console.log("CART: ADDING PRODUCT", {
+            productId,
+            productName: newItem.name,
+            gstRate: newItem.gstRate,
+            quantity: newItem.quantity
+        });
+
+        setCart((previousCart) => {
+            const existingIndex = previousCart.findIndex(
+                (item) => getProductId(item) === productId
+            );
+
+            if (existingIndex !== -1) {
+                return previousCart.map((item, index) => {
+                    if (index !== existingIndex) return item;
+
+                    return {
+                        ...item,
+                        gstRate,
+                        quantity:
+                            getQuantity(item) + newItem.quantity
+                    };
+                });
+            }
+
+            return [...previousCart, newItem];
+        });
+
+    }, [products, findDatabaseProduct]);
+
+    // =====================================
+    // REMOVE FROM CART
+    // =====================================
+
+    const removeFromCart = useCallback((productId) => {
+        const id = String(productId);
+
+        setCart((previousCart) =>
+            previousCart.filter(
+                (item) =>
+                    getProductId(item) !== id &&
+                    String(item.cartItemId || "") !== id
+            )
+        );
+
+    }, []);
+
+    // =====================================
+    // INCREASE QUANTITY
+    // =====================================
+
+    const increaseQuantity = useCallback((productId) => {
+        const id = String(productId);
+
+        setCart((previousCart) =>
+            previousCart.map((item) =>
+                getProductId(item) === id ||
+                String(item.cartItemId || "") === id
+                    ? {
+                        ...item,
+                        quantity: getQuantity(item) + 1
+                    }
+                    : item
+            )
+        );
+
+    }, []);
+
+    // =====================================
+    // DECREASE QUANTITY
+    // =====================================
+
+    const decreaseQuantity = useCallback((productId) => {
+        const id = String(productId);
+
+        setCart((previousCart) =>
+            previousCart
+                .map((item) => {
+                    if (
+                        getProductId(item) === id ||
+                        String(item.cartItemId || "") === id
+                    ) {
+                        return {
+                            ...item,
+                            quantity: Math.max(
+                                0,
+                                getQuantity(item) - 1
+                            )
+                        };
+                    }
+
+                    return item;
+                })
+                .filter((item) => getQuantity(item) > 0)
+        );
+
+    }, []);
+
+    // =====================================
+    // CLEAR CART
+    // =====================================
+
+    const clearCart = useCallback(() => {
+        setCart([]);
+    }, []);
+
+    // =====================================
+    // REFRESH PRODUCTS AND GST
+    // =====================================
+
+    const refreshCartProducts = useCallback(async () => {
+        return await fetchProducts();
+    }, [fetchProducts]);
+
+    // =====================================
+    // SUBTOTAL
+    // =====================================
+
+    const subTotal = useMemo(() => {
+        return roundMoney(
+            cart.reduce((total, item) => {
+                return total + getPrice(item) * getQuantity(item);
+            }, 0)
+        );
+    }, [cart]);
+
+    // =====================================
+    // GST PER PRODUCT
+    // =====================================
+
+    const totalTax = useMemo(() => {
+        return roundMoney(
+            cart.reduce((total, item) => {
+                const taxableAmount =
+                    getPrice(item) * getQuantity(item);
+
+                const gstRate = getGstRate(item);
+
+                const gstAmount =
+                    taxableAmount * gstRate / 100;
+
+                return total + gstAmount;
+            }, 0)
+        );
+    }, [cart]);
+
+    // =====================================
+    // CGST / SGST / IGST
+    // =====================================
+
+    const cgst = taxType === "intra"
+        ? roundMoney(totalTax / 2)
+        : 0;
+
+    const sgst = taxType === "intra"
+        ? roundMoney(totalTax / 2)
+        : 0;
+
+    const igst = taxType === "inter"
+        ? totalTax
+        : 0;
+
+    // =====================================
+    // GRAND TOTAL
+    // =====================================
+
+    const grandTotal = roundMoney(subTotal + totalTax);
+
+    // =====================================
+    // TOTAL QUANTITY
+    // =====================================
+
+    const totalQuantity = useMemo(() => {
+        return cart.reduce(
+            (total, item) => total + getQuantity(item),
+            0
+        );
+    }, [cart]);
+
+    // =====================================
+    // CONTEXT VALUES
+    // =====================================
+
+    const value = {
         cart,
-        taxType,
-        setTaxType,
+        setCart,
+
+        products,
+        productsLoaded,
+
+        fetchProducts,
+        refreshCartProducts,
 
         addToCart,
         removeFromCart,
-        updateQuantity,
         increaseQuantity,
         decreaseQuantity,
         clearCart,
 
-        totalQuantity,
-        cartCount,
+        taxType,
+        setTaxType,
 
         subTotal,
         totalTax,
         cgst,
         sgst,
         igst,
-        grandTotal
+        grandTotal,
+        totalQuantity
+    };
 
-      }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
-
-};
-
-// =====================================
-// CUSTOM CART HOOK
-// =====================================
-
-export const useCart = () => {
-
-  const context = useContext(CartContext);
-
-  if (!context) {
-    throw new Error(
-      "useCart must be used inside CartProvider"
+    return (
+        <CartContext.Provider value={value}>
+            {children}
+        </CartContext.Provider>
     );
-  }
-
-  return context;
 };

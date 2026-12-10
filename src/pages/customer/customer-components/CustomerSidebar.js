@@ -1,13 +1,9 @@
 
 import React from "react";
 import {
-    LayoutDashboard,
     User,
     ShoppingBag,
-    MapPin,
     Heart,
-    Activity,
-    Settings,
     LogOut,
     X
 } from "lucide-react";
@@ -22,8 +18,6 @@ const CustomerSidebar = ({
     setSidebarOpen,
     onLogout
 }) => {
-
-    // FETCH LOGGED-IN CUSTOMER
     const { user } = useAuth();
 
     const customerName =
@@ -31,13 +25,7 @@ const CustomerSidebar = ({
         user?.customer?.name ||
         "Customer";
 
-    // SIDEBAR MENU ITEMS
     const menuItems = [
-        {
-            id: "overview",
-            label: "Dashboard",
-            icon: LayoutDashboard
-        },
         {
             id: "profile",
             label: "My Profile",
@@ -49,28 +37,12 @@ const CustomerSidebar = ({
             icon: ShoppingBag
         },
         {
-            id: "addresses",
-            label: "My Addresses",
-            icon: MapPin
-        },
-        {
             id: "wishlist",
             label: "My Wishlist",
             icon: Heart
-        },
-        {
-            id: "activity",
-            label: "Activity History",
-            icon: Activity
-        },
-        {
-            id: "settings",
-            label: "Account Settings",
-            icon: Settings
         }
     ];
 
-    // CHANGE ACTIVE TAB
     const handleTabClick = (tabId) => {
         setActiveTab(tabId);
         setSidebarOpen(false);
@@ -86,20 +58,14 @@ const CustomerSidebar = ({
                 />
             )}
 
-            {/* SIDEBAR */}
+            {/* CUSTOMER SIDEBAR */}
             <aside
                 className={`customer-sidebar ${
                     sidebarOpen ? "sidebar-open" : ""
                 }`}
             >
-
-                {/* SIDEBAR HEADER */}
-                <div className="customer-sidebar-header">
-
-                    <div className="customer-sidebar-brand">
-                        <h2>KONFiZ</h2>
-                        <span>ICE CREAM & HAPPINESS</span>
-                    </div>
+                {/* CUSTOMER INFORMATION */}
+                <div className="customer-sidebar-user">
 
                     <button
                         type="button"
@@ -110,15 +76,8 @@ const CustomerSidebar = ({
                         <X size={21} />
                     </button>
 
-                </div>
-
-                {/* CUSTOMER INFORMATION */}
-                <div className="customer-sidebar-user">
-
                     <div className="customer-sidebar-avatar">
-                        {customerName !== "Customer"
-                            ? customerName.charAt(0).toUpperCase()
-                            : "C"}
+                        {customerName.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="customer-sidebar-user-info">
@@ -172,7 +131,6 @@ const CustomerSidebar = ({
                     </p>
 
                 </div>
-
             </aside>
         </>
     );

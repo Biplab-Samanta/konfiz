@@ -1,8 +1,8 @@
 
 const express = require("express");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 
 const User = require("../models/user.js");
 
@@ -13,75 +13,112 @@ const router = express.Router();
 // =============================================
 
 const COOKIE_NAME = "konfizToken";
-
 const isProduction = process.env.NODE_ENV === "production";
 
 const cookieOptions = {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? "none" : "lax",
-    path: "/",
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/"
 };
 
-if (!process.env.JWT_SECRET) {
-    throw new Error("JWT_SECRET is missing from .env");
-}
+const getJwtSecret = () => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is missing from backend .env");
+    }
 
-// =============================================
-// CUSTOMER ID
-// =============================================
-
-const generateCustomerId = () => {
-    return "KF" + crypto.randomBytes(4)
-        .toString("hex")
-        .toUpperCase();
+    return process.env.JWT_SECRET;
 };
 
-// =============================================
-// JWT TOKEN
-// =============================================
-
-const createToken = (user) => {
-    return jwt.sign(
-        {
-            id: user._id
-                ? user._id.toString()
-                : user.id,
-            role: user.role
-        },
-        process.env.JWT_SECRET,
-        { expiresIn: "7d" }
-    );
+const createToken = (payload) => {
+    return jwt.sign(payload, getJwtSecret(), {
+        expiresIn: "7d"
+    });
 };
 
-// =============================================
-// COOKIE HELPERS
-// =============================================
-
-const setAuthCookie = (res, token) => {
+const sendTokenCookie = (res, token) => {
     res.cookie(COOKIE_NAME, token, cookieOptions);
 };
 
-const clearAuthCookie = (res) => {
-    const { maxAge, ...options } = cookieOptions;
-    res.clearCookie(COOKIE_NAME, options);
+const clearTokenCookie = (res) => {
+    res.clearCookie(COOKIE_NAME, {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
+        path: "/"
+    });
 };
 
 // =============================================
-// SAFE USER RESPONSE
+// HELPERS
 // =============================================
 
-const userResponse = (user) => ({
-    id: user._id
-        ? user._id.toString()
-        : user.id,
-    customerId: user.customerId || null,
-    name: user.name,
-    email: user.email,
-    mobile: user.mobile || "",
-    role: user.role
-});
+const cleanText = (value) => {
+    return typeof value === "string" ? value.trim() : "";
+};
+
+const normalizeEmail = (value) => {
+    return cleanText(value).toLowerCase();
+};
+
+const normalizeMobile = (value) => {
+    return cleanText(value).replace(/\D/g, "");
+};
+
+const isValidEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
+const isValidMobile = (mobile) => {
+    return /^\d{10}$/.test(mobile);
+};
+
+const generateCustomerId = () => {
+    return `KF${Date.now()}${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+};
+
+const getUserId = (user) => {
+    return String(user?._id || user?.id || "");
+};
+
+// =============================================
+// RESPONSE HELPERS
+// =============================================
+
+const userResponse = (user) => {
+    return {
+        id: getUserId(user),
+        _id: user?._id,
+        customerId: user?.customerId || "",
+        name: user?.name || "",
+        email: user?.email || "",
+        mobile: user?.mobile || "",
+        role: user?.role || "customer",
+        authenticated: true,
+        isActive: user?.isActive !== false,
+        status: user?.status || "active",
+        profileImage: user?.profileImage || "",
+        memberSince: user?.createdAt || user?.memberSince || null
+    };
+};
+
+const profileResponse = (user) => {
+    return {
+        ...userResponse(user),
+        address: user?.address || "",
+        addresses: Array.isArray(user?.addresses)
+            ? user.addresses.map((item) => ({
+                _id: item._id ? String(item._id) : undefined,
+                address: item.address || "",
+                city: item.city || "",
+                state: item.state || "",
+                pincode: item.pincode || "",
+                isDefault: Boolean(item.isDefault)
+            }))
+            : []
+    };
+};
 
 // =============================================
 // AUTHENTICATION MIDDLEWARE
@@ -94,64 +131,65 @@ const protectAuthRoute = async (req, res, next) => {
         if (!token) {
             return res.status(401).json({
                 success: false,
+                authenticated: false,
                 message: "Please login first."
             });
         }
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
+        const decoded = jwt.verify(token, getJwtSecret());
 
-        // -------------------------------------
-        // ADMIN SESSION
-        // -------------------------------------
-
+        // FIXED ADMIN ACCOUNT
         if (
-            decoded.id === "konfiz-master-admin" &&
-            decoded.role === "admin"
+            decoded.role === "admin" &&
+            decoded.id === "konfiz-master-admin"
         ) {
             req.user = {
+                _id: "konfiz-master-admin",
                 id: "konfiz-master-admin",
+                role: "admin",
+                authenticated: true,
                 name: process.env.ADMIN_NAME || "KONFiZ Admin",
-                email: process.env.ADMIN_EMAIL || "",
-                mobile: process.env.ADMIN_MOBILE || "",
-                role: "admin"
+                email: process.env.ADMIN_EMAIL || ""
             };
 
             return next();
         }
 
-        // -------------------------------------
-        // CUSTOMER SESSION
-        // -------------------------------------
+        const userId = decoded.id || decoded._id;
 
-        const user = await User.findById(decoded.id);
-
-        if (!user) {
-            clearAuthCookie(res);
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            clearTokenCookie(res);
 
             return res.status(401).json({
                 success: false,
+                authenticated: false,
+                message: "Invalid login session."
+            });
+        }
+
+        const user = await User.findById(userId).select("-password");
+
+        if (!user) {
+            clearTokenCookie(res);
+
+            return res.status(401).json({
+                success: false,
+                authenticated: false,
                 message: "User account not found."
             });
         }
 
-        if (user.status !== "active") {
-            clearAuthCookie(res);
+        if (
+            user.isActive === false ||
+            user.status === "blocked" ||
+            user.status === "inactive"
+        ) {
+            clearTokenCookie(res);
 
             return res.status(403).json({
                 success: false,
+                authenticated: false,
                 message: "Your account is inactive or blocked."
-            });
-        }
-
-        if (user.role !== decoded.role) {
-            clearAuthCookie(res);
-
-            return res.status(401).json({
-                success: false,
-                message: "Invalid login session."
             });
         }
 
@@ -159,241 +197,272 @@ const protectAuthRoute = async (req, res, next) => {
         next();
 
     } catch (error) {
-        console.error("Auth verification error:", error.message);
+        console.error("AUTH MIDDLEWARE ERROR:", error.message);
 
-        clearAuthCookie(res);
+        clearTokenCookie(res);
 
         return res.status(401).json({
             success: false,
-            message: "Session expired. Please login again."
+            authenticated: false,
+            message: "Your session has expired. Please login again."
         });
     }
 };
 
 // =============================================
-// CUSTOMER REGISTRATION
+// ADMIN CHECK
+// =============================================
+
+const requireAdmin = (req, res, next) => {
+    if (req.user?.role !== "admin") {
+        return res.status(403).json({
+            success: false,
+            message: "Admin access required."
+        });
+    }
+
+    next();
+};
+
+// =============================================
+// CUSTOMER CHECK
+// =============================================
+
+const requireCustomer = (req, res, next) => {
+    if (req.user?.role !== "customer") {
+        return res.status(403).json({
+            success: false,
+            message: "Customer access required."
+        });
+    }
+
+    next();
+};
+
+// =============================================
+// REGISTER CUSTOMER
 // POST /api/auth/register
 // =============================================
 
 router.post("/register", async (req, res) => {
     try {
-        const { name, email, mobile, password } = req.body;
+        const name = cleanText(req.body.name);
+        const email = normalizeEmail(req.body.email);
+        const mobile = normalizeMobile(req.body.mobile);
+        const password = req.body.password;
 
-        if (
-            !name?.trim() ||
-            !email?.trim() ||
-            !mobile?.trim() ||
-            !password
-        ) {
+        if (!name || !email || !mobile || !password) {
             return res.status(400).json({
                 success: false,
-                message: "All fields are required."
+                message: "Please provide name, email, mobile and password."
             });
         }
 
-        const normalizedName = name.trim();
-        const normalizedEmail = email.trim().toLowerCase();
-        const normalizedMobile = String(mobile).trim();
-
-        if (normalizedName.length < 2) {
+        if (!isValidEmail(email)) {
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid name."
+                message: "Please enter a valid email address."
             });
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!isValidMobile(mobile)) {
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid email."
-            });
-        }
-
-        if (!/^[6-9]\d{9}$/.test(normalizedMobile)) {
-            return res.status(400).json({
-                success: false,
-                message: "Enter a valid 10-digit mobile number."
+                message: "Please enter a valid 10-digit mobile number."
             });
         }
 
         if (String(password).length < 8) {
             return res.status(400).json({
                 success: false,
-                message: "Password must be at least 8 characters."
+                message: "Password must contain at least 8 characters."
             });
         }
 
         const existingUser = await User.findOne({
-            $or: [
-                { email: normalizedEmail },
-                { mobile: normalizedMobile }
-            ]
+            $or: [{ email }, { mobile }]
         });
 
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: "Email or mobile number already registered."
+                message: "Email or mobile number is already registered."
             });
         }
 
-        // Hash password here.
-        // User.js must NOT hash it again.
+        // IMPORTANT:
+        // Pass plain password.
+        // user.js pre-save hook hashes it once.
 
         const user = await User.create({
             customerId: generateCustomerId(),
-            name: normalizedName,
-            email: normalizedEmail,
-            mobile: normalizedMobile,
-            password: password,
+            name,
+            email,
+            mobile,
+            password: String(password),
             role: "customer",
-            status: "active"
+            isActive: true,
+            status: "active",
+            profileImage: "",
+            address: "",
+            addresses: []
         });
+
+        const token = createToken({
+            id: String(user._id),
+            role: user.role
+        });
+
+        sendTokenCookie(res, token);
 
         return res.status(201).json({
             success: true,
-            message: "Registration successful. Please login.",
+            message: "Registration successful.",
             user: userResponse(user)
         });
 
     } catch (error) {
-        console.error("Registration error:", error);
-
-        if (error.code === 11000) {
-            return res.status(409).json({
-                success: false,
-                message: "Account details already exist."
-            });
-        }
+        console.error("REGISTER ERROR:", error);
 
         return res.status(500).json({
             success: false,
-            message: "Registration failed."
+            message: "Unable to register. Please try again."
         });
     }
 });
 
 // =============================================
-// LOGIN
-// ADMIN + CUSTOMER
+// LOGIN ADMIN / CUSTOMER
 // POST /api/auth/login
 // =============================================
 
 router.post("/login", async (req, res) => {
     try {
-        const { identifier, password } = req.body;
+        const loginValue = cleanText(
+            req.body.email ||
+            req.body.mobile ||
+            req.body.identifier ||
+            req.body.login
+        );
 
-        if (!identifier?.trim() || !password) {
+        const password = req.body.password;
+        const requestedRole = cleanText(req.body.role).toLowerCase();
+
+        if (!loginValue || !password) {
             return res.status(400).json({
                 success: false,
-                message: "Enter your login ID and password."
+                message: "Please enter your login details and password."
             });
         }
-
-        const value = identifier.trim();
 
         // -------------------------------------
         // ADMIN LOGIN
         // -------------------------------------
 
-        const adminEmail = (
-            process.env.ADMIN_EMAIL || ""
-        ).trim().toLowerCase();
+        const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL);
+        const adminPassword = process.env.ADMIN_PASSWORD;
 
-        const adminPassword = process.env.ADMIN_PASSWORD || "";
-        const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH || "";
-
-        if (adminEmail && value.toLowerCase() === adminEmail) {
-            let validPassword = false;
-
-            if (adminPasswordHash) {
-                validPassword = await bcrypt.compare(
-                    password,
-                    adminPasswordHash
-                );
-            } else if (adminPassword) {
-                validPassword = password === adminPassword;
-            }
-
-            if (!validPassword) {
-                return res.status(401).json({
-                    success: false,
-                    message: "Invalid admin credentials."
-                });
-            }
-
-            const admin = {
+        if (
+            requestedRole === "admin" &&
+            adminEmail &&
+            adminPassword &&
+            normalizeEmail(loginValue) === adminEmail &&
+            String(password) === String(adminPassword)
+        ) {
+            const token = createToken({
                 id: "konfiz-master-admin",
-                customerId: null,
-                name: process.env.ADMIN_NAME || "KONFiZ Admin",
-                email: adminEmail,
-                mobile: process.env.ADMIN_MOBILE || "",
                 role: "admin"
-            };
+            });
 
-            setAuthCookie(res, createToken(admin));
+            sendTokenCookie(res, token);
 
             return res.status(200).json({
                 success: true,
                 message: "Admin login successful.",
-                user: admin
+                user: {
+                    id: "konfiz-master-admin",
+                    _id: "konfiz-master-admin",
+                    name: process.env.ADMIN_NAME || "KONFiZ Admin",
+                    email: adminEmail,
+                    role: "admin",
+                    authenticated: true
+                }
             });
         }
 
         // -------------------------------------
         // CUSTOMER LOGIN
-        // EMAIL / MOBILE / CUSTOMER ID
+        // EMAIL OR MOBILE + PASSWORD
         // -------------------------------------
 
-        let searchQuery;
-
-        if (value.includes("@")) {
-            searchQuery = {
-                email: value.toLowerCase(),
-                role: "customer"
-            };
-        } else if (/^KF/i.test(value)) {
-            searchQuery = {
-                customerId: value.toUpperCase(),
-                role: "customer"
-            };
-        } else {
-            searchQuery = {
-                mobile: value,
-                role: "customer"
-            };
+        if (requestedRole === "admin") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid admin email or password."
+            });
         }
 
-        const user = await User.findOne(searchQuery)
-            .select("+password");
+        const isEmail = loginValue.includes("@");
+
+        const searchValue = isEmail
+            ? normalizeEmail(loginValue)
+            : normalizeMobile(loginValue);
+
+        // IMPORTANT:
+        // password has select:false in user.js.
+        // Explicitly select it for password comparison.
+
+        const user = await User.findOne(
+            isEmail
+                ? {
+                    email: searchValue,
+                    role: "customer"
+                }
+                : {
+                    mobile: searchValue,
+                    role: "customer"
+                }
+        ).select("+password");
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid login credentials."
+                message: "Invalid email/mobile or password."
             });
         }
 
-        if (user.status !== "active") {
+        if (
+            user.isActive === false ||
+            user.status === "blocked" ||
+            user.status === "inactive"
+        ) {
             return res.status(403).json({
                 success: false,
                 message: "Your account is inactive or blocked."
             });
         }
 
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
+        // Compare entered password with stored hash
+
+        const passwordMatches = await user.comparePassword(
+            String(password)
         );
 
-        if (!isMatch) {
+        if (!passwordMatches) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid login credentials."
+                message: "Invalid email/mobile or password."
             });
         }
 
-        setAuthCookie(res, createToken(user));
+        // CREATE CUSTOMER SESSION
+
+        const token = createToken({
+            id: String(user._id),
+            role: user.role
+        });
+
+        sendTokenCookie(res, token);
 
         return res.status(200).json({
             success: true,
@@ -402,282 +471,344 @@ router.post("/login", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Login error:", error);
+        console.error("LOGIN ERROR:", error);
 
         return res.status(500).json({
             success: false,
-            message: "Login failed."
+            message: "Unable to login. Please try again."
         });
     }
 });
 
 // =============================================
-// CURRENT LOGGED-IN USER
+// CHECK CURRENT LOGIN
 // GET /api/auth/me
 // =============================================
 
 router.get("/me", protectAuthRoute, (req, res) => {
-    return res.status(200).json({
-        success: true,
-        user: userResponse(req.user)
-    });
-});
+    try {
+        return res.status(200).json({
+            success: true,
+            authenticated: true,
+            user: req.user.role === "admin"
+                ? {
+                    id: "konfiz-master-admin",
+                    _id: "konfiz-master-admin",
+                    name: req.user.name,
+                    email: req.user.email,
+                    role: "admin",
+                    authenticated: true
+                }
+                : userResponse(req.user)
+        });
 
+    } catch (error) {
+        console.error("AUTH ME ERROR:", error);
+
+        return res.status(500).json({
+            success: false,
+            authenticated: false,
+            message: "Unable to verify login."
+        });
+    }
+});
 
 // =============================================
 // GET CUSTOMER PROFILE
 // GET /api/auth/profile
 // =============================================
 
-router.get("/profile", protectAuthRoute, async (req, res) => {
-    try {
-        if (req.user.role !== "customer") {
-            return res.status(403).json({
-                success: false,
-                message: "Customer access required."
-            });
-        }
+router.get(
+    "/profile",
+    protectAuthRoute,
+    requireCustomer,
+    async (req, res) => {
+        try {
+            const user = await User.findById(req.user._id);
 
-        const user = await User.findById(req.user._id).select(
-            "customerId name email mobile address profileImage role createdAt"
-        );
-
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                message: "Customer profile not found."
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            user: {
-                id: user._id.toString(),
-                customerId: user.customerId,
-                name: user.name,
-                email: user.email,
-                mobile: user.mobile || "",
-                address: user.address || "",
-                profileImage: user.profileImage || "",
-                role: user.role,
-                createdAt: user.createdAt
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Customer profile not found."
+                });
             }
-        });
 
-    } catch (error) {
-        console.error("Get profile error:", error);
+            return res.status(200).json({
+                success: true,
+                message: "Profile fetched successfully.",
+                user: profileResponse(user)
+            });
 
-        return res.status(500).json({
-            success: false,
-            message: "Unable to load customer profile."
-        });
+        } catch (error) {
+            console.error("GET PROFILE ERROR:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to fetch customer profile."
+            });
+        }
     }
-});
-
+);
 
 // =============================================
 // UPDATE CUSTOMER PROFILE
 // PATCH /api/auth/profile
 // =============================================
 
-router.patch("/profile", protectAuthRoute, async (req, res) => {
-    try {
-        if (req.user.role !== "customer") {
-            return res.status(403).json({
-                success: false,
-                message: "Customer access required."
-            });
-        }
+router.patch(
+    "/profile",
+    protectAuthRoute,
+    requireCustomer,
+    async (req, res) => {
+        try {
+            const user = await User.findById(req.user._id);
 
-        const { name, email, mobile, address, profileImage } = req.body;
-
-        if (!name?.trim() || !email?.trim() || !mobile?.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Name, email and mobile are required."
-            });
-        }
-
-        const normalizedName = name.trim();
-        const normalizedEmail = email.trim().toLowerCase();
-        const normalizedMobile = mobile.replace(/\D/g, "");
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-            return res.status(400).json({
-                success: false,
-                message: "Please enter a valid email."
-            });
-        }
-
-        if (!/^[6-9]\d{9}$/.test(normalizedMobile)) {
-            return res.status(400).json({
-                success: false,
-                message: "Enter a valid 10-digit mobile number."
-            });
-        }
-
-        if (normalizedName.length < 2 || normalizedName.length > 100) {
-            return res.status(400).json({
-                success: false,
-                message: "Name must contain between 2 and 100 characters."
-            });
-        }
-
-        if (typeof address !== "string" || address.length > 500) {
-            return res.status(400).json({
-                success: false,
-                message: "Please enter a valid address."
-            });
-        }
-
-        if (
-            profileImage !== undefined &&
-            typeof profileImage !== "string"
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid profile image."
-            });
-        }
-
-        if (profileImage && profileImage.length > 3 * 1024 * 1024) {
-            return res.status(400).json({
-                success: false,
-                message: "Profile image is too large."
-            });
-        }
-
-        // Check whether another customer already uses this email/mobile.
-        const duplicateUser = await User.findOne({
-            _id: { $ne: req.user._id },
-            role: "customer",
-            $or: [
-                { email: normalizedEmail },
-                { mobile: normalizedMobile }
-            ]
-        });
-
-        if (duplicateUser) {
-            return res.status(409).json({
-                success: false,
-                message: "Email or mobile number is already registered."
-            });
-        }
-
-        const updateData = {
-            name: normalizedName,
-            email: normalizedEmail,
-            mobile: normalizedMobile,
-            address: address.trim()
-        };
-
-        if (profileImage !== undefined) {
-            updateData.profileImage = profileImage;
-        }
-
-        const updatedUser = await User.findByIdAndUpdate(
-            req.user._id,
-            { $set: updateData },
-            {
-                new: true,
-                runValidators: true
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Customer profile not found."
+                });
             }
-        ).select(
-            "customerId name email mobile address profileImage role createdAt"
-        );
 
-        if (!updatedUser) {
-            return res.status(404).json({
-                success: false,
-                message: "Customer not found."
-            });
-        }
+            const name = cleanText(req.body.name);
+            const email = normalizeEmail(req.body.email);
+            const mobile = normalizeMobile(req.body.mobile);
 
-        return res.status(200).json({
-            success: true,
-            message: "Profile updated successfully.",
-            user: {
-                id: updatedUser._id.toString(),
-                customerId: updatedUser.customerId,
-                name: updatedUser.name,
-                email: updatedUser.email,
-                mobile: updatedUser.mobile || "",
-                address: updatedUser.address || "",
-                profileImage: updatedUser.profileImage || "",
-                role: updatedUser.role,
-                createdAt: updatedUser.createdAt
+            if (!name || !email || !mobile) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Name, email and mobile are required."
+                });
             }
-        });
 
-    } catch (error) {
-        console.error("Update profile error:", error);
+            if (!isValidEmail(email)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter a valid email address."
+                });
+            }
 
-        if (error.code === 11000) {
-            return res.status(409).json({
+            if (!isValidMobile(mobile)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please enter a valid 10-digit mobile number."
+                });
+            }
+
+            // CHECK DUPLICATE EMAIL / MOBILE
+
+            const duplicateUser = await User.findOne({
+                _id: { $ne: user._id },
+                $or: [{ email }, { mobile }]
+            });
+
+            if (duplicateUser) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Email or mobile number is already used by another account."
+                });
+            }
+
+            // PROFILE IMAGE
+
+            if (req.body.profileImage !== undefined) {
+                const profileImage = req.body.profileImage;
+
+                if (
+                    typeof profileImage !== "string" ||
+                    (
+                        profileImage &&
+                        !/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(profileImage)
+                    )
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Invalid profile image."
+                    });
+                }
+
+                if (profileImage.length > 3 * 1024 * 1024) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Profile image is too large."
+                    });
+                }
+
+                user.profileImage = profileImage;
+            }
+
+            // SAVED ADDRESSES
+
+            if (req.body.addresses !== undefined) {
+                if (!Array.isArray(req.body.addresses)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Addresses must be an array."
+                    });
+                }
+
+                if (req.body.addresses.length > 4) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "You can save a maximum of 4 addresses."
+                    });
+                }
+
+                const addresses = req.body.addresses.map((item) => {
+                    const address = cleanText(item.address);
+                    const city = cleanText(item.city);
+                    const state = cleanText(item.state);
+                    const pincode = cleanText(item.pincode);
+
+                    if (!address || !city || !state || !pincode) {
+                        throw new Error(
+                            "Please complete address, city, state and pincode for every saved address."
+                        );
+                    }
+
+                    if (!/^\d{6}$/.test(pincode)) {
+                        throw new Error(
+                            "Pincode must contain exactly 6 digits."
+                        );
+                    }
+
+                    const formattedAddress = {
+                        address,
+                        city,
+                        state,
+                        pincode,
+                        isDefault: Boolean(item.isDefault)
+                    };
+
+                    // PRESERVE EXISTING ADDRESS IDs
+
+                    if (
+                        item._id &&
+                        mongoose.Types.ObjectId.isValid(item._id)
+                    ) {
+                        formattedAddress._id = item._id;
+                    }
+
+                    return formattedAddress;
+                });
+
+                if (addresses.length > 0) {
+                    const defaultCount = addresses.filter(
+                        (item) => item.isDefault
+                    ).length;
+
+                    if (defaultCount === 0) {
+                        addresses[0].isDefault = true;
+
+                    } else if (defaultCount > 1) {
+                        let foundDefault = false;
+
+                        addresses.forEach((item) => {
+                            if (item.isDefault && !foundDefault) {
+                                foundDefault = true;
+                            } else {
+                                item.isDefault = false;
+                            }
+                        });
+                    }
+                }
+
+                user.addresses = addresses;
+
+                const defaultAddress = addresses.find(
+                    (item) => item.isDefault
+                );
+
+                // KEEP OLD ADDRESS FIELD SYNCHRONIZED
+
+                user.address = defaultAddress
+                    ? [
+                        defaultAddress.address,
+                        defaultAddress.city,
+                        defaultAddress.state,
+                        defaultAddress.pincode
+                    ].filter(Boolean).join(", ")
+                    : "";
+            }
+
+            // SUPPORT OLD SINGLE ADDRESS FORM
+
+            if (req.body.address !== undefined) {
+                user.address = cleanText(req.body.address);
+            }
+
+            user.name = name;
+            user.email = email;
+            user.mobile = mobile;
+
+            await user.save();
+
+            return res.status(200).json({
+                success: true,
+                message: "Profile updated successfully.",
+                user: profileResponse(user)
+            });
+
+        } catch (error) {
+            console.error("UPDATE PROFILE ERROR:", error);
+
+            return res.status(400).json({
                 success: false,
-                message: "Email or mobile number already exists."
+                message: error.message || "Unable to update profile."
             });
         }
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to update customer profile."
-        });
     }
-});
-// =============================================
-// GET ALL REGISTERED CUSTOMERS
+);
+
+// GET ALL CUSTOMERS
 // GET /api/auth/customers
 // ADMIN ONLY
-// =============================================
 
-router.get("/customers", protectAuthRoute, async (req, res) => {
-    try {
-        // Only admin can access customer records
-        if (req.user?.role !== "admin") {
-            return res.status(403).json({
+router.get(
+    "/customers",
+    protectAuthRoute,
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const customers = await User.find({
+                role: "customer"
+            })
+                .select("-password")
+                .sort({ createdAt: -1 });
+
+            return res.status(200).json({
+                success: true,
+                count: customers.length,
+                customers: customers.map(userResponse)
+            });
+
+        } catch (error) {
+            console.error("GET CUSTOMERS ERROR:", error);
+
+            return res.status(500).json({
                 success: false,
-                message: "Admin access required."
+                message: "Unable to fetch customers."
             });
         }
-
-        // Fetch only customers from MongoDB users collection
-        const customers = await User.find({
-            role: "customer"
-        })
-            .select(
-                "customerId name email mobile address profileImage status createdAt"
-            )
-            .sort({ createdAt: -1 })
-            .lean();
-
-        return res.status(200).json({
-            success: true,
-            total: customers.length,
-            customers
-        });
-
-    } catch (error) {
-        console.error("Fetch customers error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to fetch customers."
-        });
     }
-});
-// =============================================
+);
+
 // LOGOUT
 // POST /api/auth/logout
-// =============================================
 
 router.post("/logout", (req, res) => {
-    clearAuthCookie(res);
+    clearTokenCookie(res);
 
     return res.status(200).json({
         success: true,
-        message: "Logout successful."
+        message: "Logged out successfully."
     });
 });
+
+// EXPORT ROUTER
+
+router.protectAuthRoute = protectAuthRoute;
+router.requireAdmin = requireAdmin;
+router.requireCustomer = requireCustomer;
 
 module.exports = router;

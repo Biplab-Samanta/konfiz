@@ -11,67 +11,70 @@ import Marquee from "react-fast-marquee";
 import imageSchema from "../data/imageschema";
 
 import "../style/navbar.css";
-// =====================================
-// PRODUCT CATEGORIES
-// =====================================
 
+// PRODUCT CATEGORIES
 const productCategories = [
     {
         name: "gelato",
         description: "Cup · Cone · Stick",
-        category: "cones"
+        category: "cones",
+        available: true
     },
     {
         name: "kulfi",
         description: "Rajasthani · Punjabi · Matka",
-        category: "tubs"
+        category: "tubs",
+        available: false
     },
     {
         name: "sorbet",
         description: "Cup",
-        category: "family-packs"
+        category: "family-packs",
+        available: false
     },
     {
         name: "popsicles",
         description: "Mini · Big · Real Fruit",
-        category: "sundaes"
+        category: "sundaes",
+        available: false
     },
     {
         name: "chocolate",
         description: "All Chocolate Products",
-        category: "sticks"
+        category: "sticks",
+        available: false
     },
     {
         name: "bread-&-buns",
         description: "All Bakery Products",
-        category: "milkshakes"
+        category: "milkshakes",
+        available: false
     },
     {
         name: "cookies",
         description: "All Cookie Products",
-        category: "cookies"
+        category: "cookies",
+        available: false
     },
     {
         name: "dips-&-spread",
         description: "Hummus · Pesto · Hazelnut · Biskia · Magnum Spread",
-        category: "dips-spreads"
+        category: "dips-spreads",
+        available: false
     }
 ];
 
-
-// =====================================
 // OTHER NAVIGATION LINKS
-// =====================================
 
 const navigationLinks = [
-     {
-        name: "30 Minute Delivery in Kolkata",
-        path: "/quick-delivery"
-    },
-    {
-        name: "We Make You Sell",
-        path: "/we-make-you-sell"
-    },
+    //  {
+    //     name: "30 Minute Delivery in Kolkata",
+    //     path: "/quick-delivery"
+    // },
+    // {
+    //     name: "We Make You Sell",
+    //     path: "/#wemake"
+    // },
     {
         name: "Our Story",
         path: "/our-story"
@@ -83,13 +86,11 @@ const navigationLinks = [
     {
         name: "Contact Us",
         path: "/contact"
-    } 
+    }
 ];
 
 
-// =====================================
 // MOBILE NAVIGATION LINK
-// =====================================
 
 function MobileNavLink({ to, children, onNavigate }) {
     return (
@@ -111,31 +112,19 @@ function Navbar() {
 
 
     const { user, logout } = useAuth();
-
     const navigate = useNavigate();
-
     const location = useLocation();
-
     const userRole = String(user?.role || "").toLowerCase().trim();
-
     const isAdmin = userRole === "admin";
     const isCustomer = userRole === "customer";
-
     const isLoggedIn = !!user && user.authenticated !== false;
-
     const customer = isCustomer ? user : null;
-
     const adminEmail = isAdmin ? user?.email : "";
-
     const dashboardPath = isAdmin
         ? "/admin/dashboard"
         : "/customer/dashboard";
 
-
-
     // CART STATE
-
-
     const [cartOpen, setCartOpen] = useState(false);
 
     const {
@@ -144,7 +133,6 @@ function Navbar() {
     } = useCart();
 
     const displayCartCount = cartCount ?? totalQuantity ?? 0;
-
 
     // MOBILE OFFCANVAS STATE
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -164,6 +152,38 @@ function Navbar() {
     const toggleMobileProducts = () => {
         setMobileProductsOpen(prev => !prev);
     };
+    // on we make we sell 
+    useEffect(() => {
+        if (location.hash !== "#wemake") return;
+
+        const scrollToSection = () => {
+            const section = document.getElementById("wemake");
+
+            if (section) {
+                section.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+                return true;
+            }
+
+            return false;
+        };
+
+        // Wait for Home page to render when navigating from another page
+        let attempts = 0;
+
+        const timer = setInterval(() => {
+            attempts++;
+
+            if (scrollToSection() || attempts >= 20) {
+                clearInterval(timer);
+            }
+        }, 100);
+
+        return () => clearInterval(timer);
+
+    }, [location.pathname, location.hash]);
 
     // scroll to top 
 
@@ -178,14 +198,12 @@ function Navbar() {
             setIsScrolled(scrollPosition > 80);
             setShowScrollTop(scrollPosition > 300);
         };
-
         window.addEventListener("scroll", handleScroll, {
             passive: true
         });
 
         // Check initial scroll position
         handleScroll();
-
         return () => {
             window.removeEventListener("scroll", handleScroll);
         };
@@ -213,9 +231,7 @@ function Navbar() {
 
     }, [mobileMenuOpen]);
 
-
     // ESCAPE KEY
-
     useEffect(() => {
 
         const handleEscape = (event) => {
@@ -226,36 +242,28 @@ function Navbar() {
         };
 
         window.addEventListener("keydown", handleEscape);
-
         return () => {
             window.removeEventListener("keydown", handleEscape);
         };
-
     }, []);
 
 
     // CLOSE DRAWER AFTER ROUTE CHANGE
-
     useEffect(() => {
         closeMobileMenu();
     }, [location.pathname, location.search]);
 
 
     // LOGOUT
-
     const handleLogout = () => {
-
         closeMobileMenu();
         setCartOpen(false);
-
         logout();
-
         navigate("/");
     };
 
 
     // CART FUNCTIONS
-
     const openCart = () => {
         closeMobileMenu();
         setCartOpen(true);
@@ -267,28 +275,21 @@ function Navbar() {
 
 
     // MOBILE ACCOUNT NAVIGATION
-
     const openAccount = () => {
-
         closeMobileMenu();
-
         navigate(isLoggedIn ? dashboardPath : "/login");
     };
 
 
     // ACTIVE NAVIGATION
-
     const isHomeActive = location.pathname === "/";
-
     const isProductsActive = location.pathname === "/products";
-
     const isAccountActive =
         location.pathname === "/login" ||
         location.pathname.includes("dashboard");
 
 
     // RENDER
-
     return (
         <>
 
@@ -301,19 +302,15 @@ function Navbar() {
                     pauseOnHover={true}
                     gradient={false}
                 >
-
                     <span style={{ marginRight: "2rem" }}>
                         Scoop Into Happiness!
                     </span>
-
                     <span style={{ marginRight: "2rem" }}>
                         Taste the Magic, Feel the Joy!
                     </span>
-
                     <span style={{ marginRight: "2rem" }}>
                         Every Scoop Tells a Sweet Story!
                     </span>
-
                 </Marquee>
 
             </div>
@@ -359,12 +356,7 @@ function Navbar() {
                 {/*  DESKTOP NAVIGATION */}
 
                 <div className="nav-links">
-
-                    {/* <Link to="/">
-                        Home
-                    </Link> */}
-
-
+                    {/* <link to="/">Home</link> */}
                     {/* PRODUCTS MEGA MENU */}
 
                     <div className="nav-dropdown">
@@ -372,9 +364,7 @@ function Navbar() {
                         <Link
                             to="/products"
                             className="nav-product-link"
-                        >
-                            Products
-
+                        >  Products
                             <span className="dropdown-arrow">
                                 <DynamicIcon
                                     name="dropdown"
@@ -385,37 +375,25 @@ function Navbar() {
 
 
                         <div className="mega-menu">
-
                             <div className="mega-menu-content">
-
                                 <div className="mega-menu-heading">
-
-                                    <span>
-                                        EXPLORE OUR PRODUCTS
-                                    </span>
-
-                                    <h2>
-                                        Find Your Favourite Treat!
-                                    </h2>
-
-                                    <p>
-                                        Discover something delicious
-                                        for every mood.
-                                    </p>
-
+                                    <span> EXPLORE OUR PRODUCTS </span>
+                                    <h2> Find Your Favourite Treat! </h2>
+                                    <p> Discover something delicious for every mood. </p>
                                 </div>
-
-
                                 <div className="mega-menu-grid">
-
                                     {productCategories.map(category => (
 
                                         <Link
                                             key={category.category}
-                                            to={`/products#${category.name}`}
+                                            to={
+                                                category.available
+                                                    ? `/products#${category.name}`
+                                                    : "/our-products"
+                                            }
+
                                             className="mega-item"
                                         >
-
                                             <div>
                                                 <h3>{category.name}</h3>
                                                 <p>{category.description}</p>
@@ -453,11 +431,7 @@ function Navbar() {
                     ))}
                 </div>
 
-
-
                 {/* DESKTOP USER SECTION */}
-
-
                 <div className="navbar-user-section">
                     {isLoggedIn ? (
                         <div className="navbar-profile">
@@ -485,9 +459,7 @@ function Navbar() {
                                     </small>
                                 </div>
 
-
                                 {/* PROFILE DROPDOWN */}
-
                                 <div className="profile-dropdown">
                                     <h3>Profile Information</h3>
                                     <p>
@@ -603,36 +575,27 @@ function Navbar() {
             </nav>
 
 
-            {/* =====================================
-                MOBILE OFFCANVAS OVERLAY
-            ===================================== */}
+            {/*  MOBILE OFFCANVAS OVERLAY */}
 
             <div
-                className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : ""
-                    }`}
+                className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : ""}`}
                 onClick={closeMobileMenu}
-                aria-hidden={!mobileMenuOpen}
-            >
-
+                aria-hidden={!mobileMenuOpen} >
                 <aside
-                    className={`mobile-offcanvas ${mobileMenuOpen ? "active" : ""
-                        }`}
+                    className={`mobile-offcanvas ${mobileMenuOpen ? "active" : ""}`}
                     onClick={event => event.stopPropagation()}
                     aria-label="Mobile navigation"
                     aria-modal="true"
-                    role="dialog"
-                >
+                    role="dialog" >
 
                     {/* DRAWER HEADER */}
 
                     <div className="mobile-offcanvas-header">
-
                         <Link
                             to="/"
                             className="mobile-menu-logo"
                             onClick={closeMobileMenu}
-                        >
-                            KONFiZ
+                        >  KONFiZ
                             <small>ICE CREAM & HAPPINESS</small>
                         </Link>
 
@@ -699,7 +662,11 @@ function Navbar() {
 
                                         <Link
                                             key={category.category}
-                                            to={`/products?category=${category.category}`}
+                                            to={
+                                                category.available
+                                                    ? `/products?category=${category.category}`
+                                                    : "/our-products"
+                                            }
                                             onClick={closeMobileMenu}
                                         >
                                             {category.name}
@@ -929,9 +896,7 @@ function Navbar() {
                 </button>
             )}
 
-            {/* =====================================
-                GLOBAL CART DRAWER
-            ===================================== */}
+            {/*  GLOBAL CART DRAWER  */}
 
             <CartDrawer
                 isOpen={cartOpen}

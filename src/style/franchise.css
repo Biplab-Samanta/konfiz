@@ -1,0 +1,449 @@
+
+.franchise-page {
+    width: 100%;
+    overflow: hidden;
+    color: var(--text-primary, #292929);
+}
+
+/* BANNER */
+
+.franchise-banner {
+    min-height: 490px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 70px 8%;
+    background:
+        url("https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=1800&q=85")
+        center/cover no-repeat;
+}
+
+.franchise-banner-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(35, 15, 10, .9),
+        rgba(35, 15, 10, .15)
+    );
+}
+
+.franchise-banner-content {
+    position: relative;
+    max-width: 680px;
+    color: white;
+    z-index: 1;
+}
+
+.franchise-tag,
+.franchise-section-label {
+    display: inline-block;
+    color: #d99a45;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+}
+
+.franchise-banner h1 {
+    font-size: clamp(38px, 5vw, 65px);
+    line-height: 1.15;
+    margin: 20px 0;
+    font-weight: 800;
+}
+
+.franchise-banner h1 span {
+    display: block;
+    color: #f1bd66;
+}
+
+.franchise-banner p {
+    max-width: 540px;
+    font-size: 16px;
+    line-height: 1.9;
+    color: #f2eeee;
+}
+
+.franchise-banner-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 22px;
+    padding: 16px 27px;
+    background: var(--primary-color, #a72d26);
+    color: #fff;
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 750;
+    transition: .3s;
+}
+
+.franchise-banner-btn:hover {
+    background: #e0a34d;
+    color: #fff;
+    transform: translateY(-3px);
+}
+
+.franchise-banner-bottom {
+    position: absolute;
+    bottom: 0;
+    right: 8%;
+    padding: 15px 25px;
+    background: #fff;
+    color: #333;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+/* INTRODUCTION */
+
+.franchise-intro {
+    padding: 85px 20px;
+    text-align: center;
+}
+
+.franchise-intro-content {
+    max-width: 850px;
+    margin: auto;
+}
+
+.franchise-intro h2,
+.franchise-benefits-heading h2,
+.franchise-form-heading h2 {
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.25;
+    margin: 15px 0;
+}
+
+.franchise-intro h2 span,
+.franchise-benefits-heading h2 span,
+.franchise-form-heading h2 span {
+    color: var(--primary-color, #a72d26);
+}
+
+.franchise-intro p,
+.franchise-benefits-heading p,
+.franchise-form-heading p {
+    font-size: 15px;
+    color: #777;
+    line-height: 1.9;
+}
+
+/* BENEFITS */
+
+.franchise-benefits {
+    padding: 75px 8%;
+    background: #faf8f5;
+}
+
+.franchise-benefits-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.franchise-benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.franchise-benefit-card {
+    background: white;
+    padding: 30px 22px;
+    text-align: center;
+    border-radius: 9px;
+    transition: .3s;
+    border: 1px solid #f0ece8;
+}
+
+.franchise-benefit-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 12px 30px rgba(0,0,0,.07);
+}
+
+.franchise-benefit-icon {
+    font-size: 35px;
+    margin-bottom: 15px;
+}
+
+.franchise-benefit-card h3 {
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.franchise-benefit-card p {
+    color: #777;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* APPLICATION */
+
+.franchise-application {
+    padding: 85px 20px;
+    background: #fff;
+    scroll-margin-top: 100px;
+}
+
+.franchise-form-heading {
+    max-width: 700px;
+    text-align: center;
+    margin: 0 auto 45px;
+}
+
+.franchise-form {
+    max-width: 950px;
+    margin: auto;
+    padding: 40px;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.05);
+}
+
+.franchise-form-section {
+    padding-bottom: 35px;
+    margin-bottom: 35px;
+    border-bottom: 1px solid #eee;
+}
+
+.franchise-form-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    font-size: 20px;
+    margin: 0 0 25px;
+}
+
+.franchise-form-section h3 span {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #f9eee8;
+    color: var(--primary-color, #a72d26);
+    font-size: 13px;
+}
+
+.franchise-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.franchise-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.franchise-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.franchise-field label {
+    color: #333;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.franchise-field label small {
+    color: #888;
+    font-weight: 400;
+    margin-left: 5px;
+}
+
+.franchise-field input,
+.franchise-field select,
+.franchise-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 15px;
+    border: 1px solid #dedede;
+    border-radius: 5px;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: #333;
+    background: #fff;
+    transition: .25s;
+}
+
+.franchise-field input:focus,
+.franchise-field select:focus,
+.franchise-field textarea:focus {
+    border-color: var(--primary-color, #a72d26);
+    box-shadow: 0 0 0 3px rgba(167,45,38,.07);
+}
+
+.franchise-field textarea {
+    resize: vertical;
+}
+
+.franchise-radio {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 10px 0;
+}
+
+.franchise-radio label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 450;
+    cursor: pointer;
+}
+
+.franchise-radio input,
+.franchise-declaration input {
+    accent-color: var(--primary-color, #a72d26);
+    width: 17px;
+    height: 17px;
+}
+
+.franchise-field > small {
+    color: #888;
+    font-size: 12px;
+}
+
+/* DECLARATION */
+
+.franchise-declaration {
+    margin: 25px 0;
+}
+
+.franchise-declaration label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.8;
+    cursor: pointer;
+}
+
+.franchise-declaration input {
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+/* SUBMIT */
+
+.franchise-submit {
+    width: 100%;
+    padding: 17px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    border: none;
+    border-radius: 5px;
+    background: var(--primary-color, #a72d26);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.franchise-submit:hover {
+    background: #7e211c;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 1000px) {
+    .franchise-benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 768px) {
+    .franchise-banner {
+        min-height: 420px;
+        padding: 60px 7%;
+        background-position: 60% center;
+    }
+
+    .franchise-banner h1 {
+        font-size: 43px;
+    }
+
+    .franchise-intro,
+    .franchise-application {
+        padding: 60px 18px;
+    }
+
+    .franchise-benefits {
+        padding: 60px 5%;
+    }
+
+    .franchise-form {
+        padding: 25px 18px;
+    }
+
+    .franchise-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .franchise-field.full-width {
+        grid-column: auto;
+    }
+}
+
+@media(max-width: 480px) {
+    .franchise-banner {
+        min-height: 390px;
+        padding: 45px 22px;
+    }
+
+    .franchise-banner h1 {
+        font-size: 35px;
+    }
+
+    .franchise-banner p {
+        font-size: 14px;
+    }
+
+    .franchise-banner-bottom {
+        display: none;
+    }
+
+    .franchise-benefits-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .franchise-form-section h3 {
+        font-size: 17px;
+    }
+
+    .franchise-radio {
+        gap: 20px;
+    }
+}
+.franchise-message {
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.franchise-message.success {
+    background: #e8f7ed;
+    color: #18743b;
+    border: 1px solid #b7e5c5;
+}
+
+.franchise-message.error {
+    background: #fff0f0;
+    color: #c62828;
+    border: 1px solid #f2baba;
+}
+
+.franchise-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}

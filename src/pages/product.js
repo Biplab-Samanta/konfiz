@@ -6,13 +6,69 @@ import "../style/product.css";
 import Navbar from "../components/navber";
 import { useCart } from "../context/cartcontext";
 import DynamicIcon from "../components/dynamicIcon.js";
-
 import { API_URL } from "../config/api.js";
+
+// =====================================
+// PERFORMANCE FIX: SHARED PRODUCT CACHE
+// Prevents duplicate requests during StrictMode
+// and quick component remounts.
+// =====================================
+
+const PRODUCT_CACHE_TIME = 30 * 1000;
+
+let productsCache = null;
+let productsCacheTime = 0;
+let productsRequestPromise = null;
+
+const fetchProductsOnce = async () => {
+    // Return recently loaded products.
+    if (
+        productsCache &&
+        Date.now() - productsCacheTime < PRODUCT_CACHE_TIME
+    ) {
+        return productsCache;
+    }
+
+    // Reuse an existing request instead of starting another.
+    if (!productsRequestPromise) {
+        productsRequestPromise = (async () => {
+            const startedAt = performance.now();
+
+            try {
+                const response = await fetch(`${API_URL}/products`);
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Unable to load products."
+                    );
+                }
+
+                const products = normalizeList(result, "products");
+
+                productsCache = products;
+                productsCacheTime = Date.now();
+
+                console.info(
+                    `KONFiZ products loaded: ${products.length} products in ${(
+                        performance.now() - startedAt
+                    ).toFixed(0)} ms`
+                );
+
+                return products;
+            } finally {
+                productsRequestPromise = null;
+            }
+        })();
+    }
+
+    return productsRequestPromise;
+};
 
 // =====================================
 // HELPERS
 // =====================================
-
 
 const makeSlug = (value = "") =>
     String(value)
@@ -22,14 +78,13 @@ const makeSlug = (value = "") =>
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
 
-const getProductId = (product) => {
-    return String(
+const getProductId = (product) =>
+    String(
         product?._id ||
         product?.id ||
         product?.sku ||
         ""
     );
-};
 
 const getCategoryName = (category) => {
     if (!category) return "";
@@ -98,6 +153,21 @@ const getProductSubcategoryId = (product) =>
 
 const getAddonId = (addon) =>
     String(addon?.id ?? addon?._id ?? addon?.name ?? "");
+
+// =====================================
+// CATEGORY DISPLAY ORDER
+// =====================================
+
+const CATEGORY_ORDER = [
+    "gelato",
+    "kulfi",
+    "sorbet",
+    "popsicles",
+    "chocolate",
+    "bread-and-buns",
+    "cookies",
+    "dips-and-spread"
+];
 
 // =====================================
 // WEIGHT HELPERS
@@ -216,7 +286,9 @@ const getPriceDetails = (product, weight) => {
     const sellingPrice = hasOffer ? offerPrice : regularPrice;
 
     const discount = hasOffer
-        ? Math.round(((regularPrice - offerPrice) / regularPrice) * 100)
+        ? Math.round(
+            ((regularPrice - offerPrice) / regularPrice) * 100
+        )
         : 0;
 
     return {
@@ -329,11 +401,17 @@ function Product() {
         loadWishlist();
 
         window.addEventListener("storage", loadWishlist);
-        window.addEventListener("konfiz-wishlist-updated", loadWishlist);
+        window.addEventListener(
+            "konfiz-wishlist-updated",
+            loadWishlist
+        );
 
         return () => {
             window.removeEventListener("storage", loadWishlist);
-            window.removeEventListener("konfiz-wishlist-updated", loadWishlist);
+            window.removeEventListener(
+                "konfiz-wishlist-updated",
+                loadWishlist
+            );
         };
     }, [customerId]);
 
@@ -352,6 +430,10 @@ function Product() {
     useEffect(() => {
         let isMounted = true;
 
+        // =====================================
+        // LOCAL CATEGORIES
+        // =====================================
+
         const loadLocalCategories = () => {
             const savedCategories = safeParse(
                 localStorage.getItem("konfizCategories"),
@@ -364,26 +446,29 @@ function Product() {
             );
 
             if (isMounted) {
-                setCategories(normalizeList(savedCategories, "categories"));
-                setSubcategories(normalizeList(savedSubcategories, "subcategories"));
+                setCategories(
+                    normalizeList(savedCategories, "categories")
+                );
+
+                setSubcategories(
+                    normalizeList(savedSubcategories, "subcategories")
+                );
             }
         };
+
+        // =====================================
+        // PERFORMANCE FIX:
+        // PRODUCTS API IS CALLED FIRST
+        // =====================================
 
         const loadProducts = async () => {
             try {
                 setLoadError("");
 
-                const response = await fetch(`${API_URL}/products`);
-                const result = await response.json();
-
-                if (!response.ok || !result.success) {
-                    throw new Error(
-                        result.message || "Unable to load products."
-                    );
-                }
+                const products = await fetchProductsOnce();
 
                 if (isMounted) {
-                    setProductData(normalizeList(result, "products"));
+                    setProductData(products);
                 }
             } catch (error) {
                 console.error("Product loading error:", error);
@@ -401,8 +486,11 @@ function Product() {
             }
         };
 
-        loadLocalCategories();
+        // Start product request first.
         loadProducts();
+
+        // Load local category information after starting products request.
+        loadLocalCategories();
 
         const handleLocalStoreUpdate = () => {
             loadLocalCategories();
@@ -410,16 +498,34 @@ function Product() {
 
         window.addEventListener("storage", handleLocalStoreUpdate);
         window.addEventListener("focus", handleLocalStoreUpdate);
-        window.addEventListener("konfizStoreUpdated", handleLocalStoreUpdate);
-        window.addEventListener("konfizSubcategoriesUpdated", handleLocalStoreUpdate);
+        window.addEventListener(
+            "konfizStoreUpdated",
+            handleLocalStoreUpdate
+        );
+        window.addEventListener(
+            "konfizSubcategoriesUpdated",
+            handleLocalStoreUpdate
+        );
 
         return () => {
             isMounted = false;
 
-            window.removeEventListener("storage", handleLocalStoreUpdate);
-            window.removeEventListener("focus", handleLocalStoreUpdate);
-            window.removeEventListener("konfizStoreUpdated", handleLocalStoreUpdate);
-            window.removeEventListener("konfizSubcategoriesUpdated", handleLocalStoreUpdate);
+            window.removeEventListener(
+                "storage",
+                handleLocalStoreUpdate
+            );
+            window.removeEventListener(
+                "focus",
+                handleLocalStoreUpdate
+            );
+            window.removeEventListener(
+                "konfizStoreUpdated",
+                handleLocalStoreUpdate
+            );
+            window.removeEventListener(
+                "konfizSubcategoriesUpdated",
+                handleLocalStoreUpdate
+            );
         };
     }, []);
 
@@ -483,10 +589,6 @@ function Product() {
     // SCROLL TO CATEGORY HASH
     // =====================================
 
-    // =====================================
-    // SCROLL TO CATEGORY HASH
-    // =====================================
-
     useEffect(() => {
         const categoryId = location.hash.slice(1);
 
@@ -516,7 +618,7 @@ function Product() {
         timer = setTimeout(scrollToCategory, 100);
 
         return () => clearTimeout(timer);
-    }, [location.hash, storeLoaded]);
+    }, [location.hash, storeLoaded, productData]);
 
     // =====================================
     // NORMALIZE SUBCATEGORIES
@@ -533,42 +635,56 @@ function Product() {
                 ? category.subcategories
                 : [];
 
-            return children.map((item, index) => {
+            return children
+                .map((item, index) => {
+                    const name = getSubcategoryName(item);
+                    if (!name) return null;
+
+                    const id =
+                        getSubcategoryId(item) ||
+                        `${categoryId || makeSlug(categoryName)}-${index}`;
+
+                    return {
+                        id,
+                        name,
+                        slug: makeSlug(item?.slug || name),
+                        categoryId,
+                        categoryName,
+                        image:
+                            item?.image ||
+                            item?.imageUrl ||
+                            item?.thumbnail ||
+                            ""
+                    };
+                })
+                .filter(Boolean);
+        });
+
+        const separateSubcategories = subcategories
+            .map((item, index) => {
                 const name = getSubcategoryName(item);
                 if (!name) return null;
 
-                const id =
-                    getSubcategoryId(item) ||
-                    `${categoryId || makeSlug(categoryName)}-${index}`;
-
                 return {
-                    id,
+                    id:
+                        getSubcategoryId(item) ||
+                        `subcategory_${index}`,
                     name,
-                    slug: makeSlug(item?.slug || name),
-                    categoryId,
-                    categoryName,
-                    image: item?.image || item?.imageUrl || item?.thumbnail || ""
+                    slug: makeSlug(item.slug || name),
+                    categoryId: String(
+                        item.categoryId ??
+                        getCategoryId(item.category) ??
+                        ""
+                    ),
+                    categoryName: getCategoryName(item.category),
+                    image:
+                        item.image ||
+                        item.imageUrl ||
+                        item.thumbnail ||
+                        ""
                 };
-            }).filter(Boolean);
-        });
-
-        const separateSubcategories = subcategories.map((item, index) => {
-            const name = getSubcategoryName(item);
-            if (!name) return null;
-
-            return {
-                id: getSubcategoryId(item) || `subcategory_${index}`,
-                name,
-                slug: makeSlug(item.slug || name),
-                categoryId: String(
-                    item.categoryId ??
-                    getCategoryId(item.category) ??
-                    ""
-                ),
-                categoryName: getCategoryName(item.category),
-                image: item.image || item.imageUrl || item.thumbnail || ""
-            };
-        }).filter(Boolean);
+            })
+            .filter(Boolean);
 
         const combined = [
             ...nestedSubcategories,
@@ -636,10 +752,16 @@ function Product() {
         const productSubcategoryName = getProductSubcategoryName(product);
 
         if (productSubcategoryId) {
-            return String(productSubcategoryId) === String(subcategory.id);
+            return (
+                String(productSubcategoryId) ===
+                String(subcategory.id)
+            );
         }
 
-        return makeSlug(productSubcategoryName) === subcategory.slug;
+        return (
+            makeSlug(productSubcategoryName) ===
+            subcategory.slug
+        );
     };
 
     const currentSubcategory = useMemo(() => {
@@ -671,8 +793,15 @@ function Product() {
             ...new Set(
                 productData.flatMap((product) =>
                     getWeightOptions(product)
-                        .filter((weight) => weight !== null && weight !== undefined)
-                        .map((weight) => `${weight} ${getUnit(product)}`)
+                        .filter(
+                            (weight) =>
+                                weight !== null &&
+                                weight !== undefined
+                        )
+                        .map(
+                            (weight) =>
+                                `${weight} ${getUnit(product)}`
+                        )
                 )
             )
         ].sort();
@@ -693,11 +822,19 @@ function Product() {
                     )
                 );
             })
-            .filter((price) => Number.isFinite(price) && price >= 0);
+            .filter(
+                (price) =>
+                    Number.isFinite(price) &&
+                    price >= 0
+            );
 
         return {
-            min: prices.length ? Math.floor(Math.min(...prices)) : 0,
-            max: prices.length ? Math.ceil(Math.max(...prices)) : 500
+            min: prices.length
+                ? Math.floor(Math.min(...prices))
+                : 0,
+            max: prices.length
+                ? Math.ceil(Math.max(...prices))
+                : 500
         };
     }, [productData]);
 
@@ -736,7 +873,10 @@ function Product() {
             ...previous,
             [productId]: {
                 ...previous[productId],
-                weight: weight === "" ? null : Number(weight)
+                weight:
+                    weight === ""
+                        ? null
+                        : Number(weight)
             }
         }));
     };
@@ -746,7 +886,10 @@ function Product() {
             ...previous,
             [productId]: {
                 ...previous[productId],
-                quantity: Math.max(1, Number(quantity) || 1)
+                quantity: Math.max(
+                    1,
+                    Number(quantity) || 1
+                )
             }
         }));
     };
@@ -803,7 +946,8 @@ function Product() {
         const cartItemId = [
             productId,
             weight ?? "standard",
-            addons.map((addon) => addon.id).sort().join("-") || "no-addon"
+            addons.map((addon) => addon.id).sort().join("-") ||
+                "no-addon"
         ].join("__");
 
         addProductToCart({
@@ -828,12 +972,7 @@ function Product() {
         closeAddonPopup();
     };
 
-    // =====================================
-    // ADD TO CART
-    // =====================================
-
     const handleAddToCart = (product) => {
-        // Redirect only when there is no logged-in user.
         if (!user) {
             navigate("/login", {
                 state: {
@@ -867,7 +1006,6 @@ function Product() {
             ? product.addons
             : [];
 
-        // Show the add-on popup if the product has add-ons.
         if (availableAddons.length > 0) {
             setAddonPopup({
                 open: true,
@@ -880,18 +1018,17 @@ function Product() {
             return;
         }
 
-        // Add directly to the cart.
         completeAddToCart(product, weight, quantity, []);
     };
+
     // =====================================
     // WISHLIST
     // =====================================
 
-    const isInWishlist = (productId) => {
-        return wishlist.some(
+    const isInWishlist = (productId) =>
+        wishlist.some(
             (item) => String(item.id) === String(productId)
         );
-    };
 
     const toggleWishlist = (product) => {
         if (!customerId) {
@@ -904,7 +1041,9 @@ function Product() {
         const exists = isInWishlist(productId);
 
         const updatedWishlist = exists
-            ? wishlist.filter((item) => String(item.id) !== productId)
+            ? wishlist.filter(
+                (item) => String(item.id) !== productId
+            )
             : [
                 ...wishlist,
                 {
@@ -926,7 +1065,9 @@ function Product() {
 
             setWishlist(updatedWishlist);
 
-            window.dispatchEvent(new Event("konfiz-wishlist-updated"));
+            window.dispatchEvent(
+                new Event("konfiz-wishlist-updated")
+            );
         } catch (error) {
             console.error("Wishlist update failed:", error);
         }
@@ -941,15 +1082,20 @@ function Product() {
             return [];
         }
 
+        const searchTerm = search.trim().toLowerCase();
+
         let result = productData.filter((product) => {
-            const name = String(product.name || "").toLowerCase();
-            const description = String(product.description || "").toLowerCase();
+            const name = String(
+                product.name || ""
+            ).toLowerCase();
+
+            const description = String(
+                product.description || ""
+            ).toLowerCase();
 
             const category = getProductCategoryName(product);
             const subcategory = getProductSubcategoryName(product);
             const flavour = String(getFlavour(product));
-
-            const searchTerm = search.trim().toLowerCase();
 
             const matchesSearch =
                 !searchTerm ||
@@ -959,10 +1105,8 @@ function Product() {
                 subcategory.toLowerCase().includes(searchTerm) ||
                 flavour.toLowerCase().includes(searchTerm);
 
-            const matchesUrlCategory = productMatchesCategory(
-                product,
-                currentCategory
-            );
+            const matchesUrlCategory =
+                productMatchesCategory(product, currentCategory);
 
             const matchesSelectedCategory =
                 !selectedCategory ||
@@ -970,16 +1114,23 @@ function Product() {
 
             const matchesSelectedSubcategory =
                 !currentSubcategory ||
-                productMatchesSubcategory(product, currentSubcategory);
+                productMatchesSubcategory(
+                    product,
+                    currentSubcategory
+                );
 
             const matchesFlavour =
                 !selectedFlavour ||
-                flavour.toLowerCase() === selectedFlavour.toLowerCase();
+                flavour.toLowerCase() ===
+                    selectedFlavour.toLowerCase();
 
             const weights = getWeightOptions(product);
 
             const matchesPrice = weights.some((weight) => {
-                const price = getPriceDetails(product, weight).sellingPrice;
+                const price = getPriceDetails(
+                    product,
+                    weight
+                ).sellingPrice;
 
                 return (
                     (!minPrice || price >= Number(minPrice)) &&
@@ -991,10 +1142,12 @@ function Product() {
                 !selectedSize ||
                 weights.some(
                     (weight) =>
-                        `${weight} ${getUnit(product)}` === selectedSize
+                        `${weight} ${getUnit(product)}` ===
+                        selectedSize
                 );
 
-            const matchesStock = !inStockOnly || getStock(product);
+            const matchesStock =
+                !inStockOnly || getStock(product);
 
             return (
                 matchesSearch &&
@@ -1012,21 +1165,37 @@ function Product() {
 
         if (sort === "low-high") {
             result.sort((a, b) =>
-                getPriceDetails(a, getWeightOptions(a)[0]).sellingPrice -
-                getPriceDetails(b, getWeightOptions(b)[0]).sellingPrice
+                getPriceDetails(
+                    a,
+                    getWeightOptions(a)[0]
+                ).sellingPrice -
+                getPriceDetails(
+                    b,
+                    getWeightOptions(b)[0]
+                ).sellingPrice
             );
         } else if (sort === "high-low") {
             result.sort((a, b) =>
-                getPriceDetails(b, getWeightOptions(b)[0]).sellingPrice -
-                getPriceDetails(a, getWeightOptions(a)[0]).sellingPrice
+                getPriceDetails(
+                    b,
+                    getWeightOptions(b)[0]
+                ).sellingPrice -
+                getPriceDetails(
+                    a,
+                    getWeightOptions(a)[0]
+                ).sellingPrice
             );
         } else if (sort === "rating") {
             result.sort(
-                (a, b) => Number(b.rating || 0) - Number(a.rating || 0)
+                (a, b) =>
+                    Number(b.rating || 0) -
+                    Number(a.rating || 0)
             );
         } else if (sort === "name") {
             result.sort((a, b) =>
-                String(a.name || "").localeCompare(String(b.name || ""))
+                String(a.name || "").localeCompare(
+                    String(b.name || "")
+                )
             );
         }
 
@@ -1047,6 +1216,47 @@ function Product() {
         inStockOnly
     ]);
 
+    // =====================================
+    // PERFORMANCE FIX:
+    // GROUP PRODUCTS ONLY ONCE
+    // =====================================
+
+    const groupedProducts = useMemo(() => {
+        const groups = new Map();
+
+        filteredProducts.forEach((product) => {
+            const categoryName =
+                getProductCategoryName(product) || "Other";
+
+            if (!groups.has(categoryName)) {
+                groups.set(categoryName, []);
+            }
+
+            groups.get(categoryName).push(product);
+        });
+
+        return Array.from(groups.entries()).sort(
+            ([categoryA], [categoryB]) => {
+                const indexA = CATEGORY_ORDER.indexOf(
+                    makeSlug(categoryA)
+                );
+
+                const indexB = CATEGORY_ORDER.indexOf(
+                    makeSlug(categoryB)
+                );
+
+                if (indexA === -1 && indexB === -1) {
+                    return categoryA.localeCompare(categoryB);
+                }
+
+                if (indexA === -1) return 1;
+                if (indexB === -1) return -1;
+
+                return indexA - indexB;
+            }
+        );
+    }, [filteredProducts]);
+
     const invalidCategory =
         Boolean(categorySlug) &&
         storeLoaded &&
@@ -1064,20 +1274,23 @@ function Product() {
         : 0;
 
     const popupAddonPrice = addonPopup.product
-        ? (Array.isArray(addonPopup.product.addons)
-            ? addonPopup.product.addons
-            : []
+        ? (
+            Array.isArray(addonPopup.product.addons)
+                ? addonPopup.product.addons
+                : []
         )
             .filter((addon) =>
                 addonPopup.addons.includes(getAddonId(addon))
             )
             .reduce(
-                (total, addon) => total + (Number(addon.price) || 0),
+                (total, addon) =>
+                    total + (Number(addon.price) || 0),
                 0
             )
         : 0;
 
-    const popupUnitPrice = popupBasePrice + popupAddonPrice;
+    const popupUnitPrice =
+        popupBasePrice + popupAddonPrice;
 
     // =====================================
     // FILTER CONTENT
@@ -1088,7 +1301,10 @@ function Product() {
             <div className="filter-heading">
                 <h3>Filters</h3>
 
-                <button type="button" onClick={clearFilters}>
+                <button
+                    type="button"
+                    onClick={clearFilters}
+                >
                     Clear All
                 </button>
             </div>
@@ -1097,17 +1313,23 @@ function Product() {
                 <h4>Category</h4>
 
                 {normalizedCategories.map((category) => (
-                    <label className="filter-option" key={category.id}>
+                    <label
+                        className="filter-option"
+                        key={category.id}
+                    >
                         <input
                             type="radio"
                             name="filter-category"
-                            checked={selectedCategory === category.slug}
+                            checked={
+                                selectedCategory === category.slug
+                            }
                             onChange={() => {
                                 setSelectedCategory(
                                     selectedCategory === category.slug
                                         ? ""
                                         : category.slug
                                 );
+
                                 setSelectedSubcategory("");
                             }}
                         />
@@ -1125,9 +1347,10 @@ function Product() {
                         .filter((subcategory) =>
                             !selectedCategory ||
                             subcategory.categoryId ===
-                            normalizedCategories.find(
-                                (category) => category.slug === selectedCategory
-                            )?.id
+                                normalizedCategories.find(
+                                    (category) =>
+                                        category.slug === selectedCategory
+                                )?.id
                         )
                         .map((subcategory) => (
                             <label
@@ -1138,11 +1361,13 @@ function Product() {
                                     type="radio"
                                     name="filter-subcategory"
                                     checked={
-                                        selectedSubcategory === subcategory.slug
+                                        selectedSubcategory ===
+                                        subcategory.slug
                                     }
                                     onChange={() =>
                                         setSelectedSubcategory(
-                                            selectedSubcategory === subcategory.slug
+                                            selectedSubcategory ===
+                                                subcategory.slug
                                                 ? ""
                                                 : subcategory.slug
                                         )
@@ -1164,14 +1389,19 @@ function Product() {
 
                 {availableFlavours.length ? (
                     availableFlavours.map((flavour) => (
-                        <label className="filter-option" key={flavour}>
+                        <label
+                            className="filter-option"
+                            key={flavour}
+                        >
                             <input
                                 type="radio"
                                 name="filter-flavour"
                                 checked={selectedFlavour === flavour}
                                 onChange={() =>
                                     setSelectedFlavour(
-                                        selectedFlavour === flavour ? "" : flavour
+                                        selectedFlavour === flavour
+                                            ? ""
+                                            : flavour
                                     )
                                 }
                             />
@@ -1195,7 +1425,9 @@ function Product() {
                         min="0"
                         placeholder="Min"
                         value={minPrice}
-                        onChange={(e) => setMinPrice(e.target.value)}
+                        onChange={(e) =>
+                            setMinPrice(e.target.value)
+                        }
                     />
 
                     <span>–</span>
@@ -1205,7 +1437,9 @@ function Product() {
                         min="0"
                         placeholder="Max"
                         value={maxPrice}
-                        onChange={(e) => setMaxPrice(e.target.value)}
+                        onChange={(e) =>
+                            setMaxPrice(e.target.value)
+                        }
                     />
                 </div>
 
@@ -1218,13 +1452,18 @@ function Product() {
                 <h4>Size</h4>
 
                 {availableSizes.map((size) => (
-                    <label className="filter-option" key={size}>
+                    <label
+                        className="filter-option"
+                        key={size}
+                    >
                         <input
                             type="radio"
                             name="filter-size"
                             checked={selectedSize === size}
                             onChange={() =>
-                                setSelectedSize(selectedSize === size ? "" : size)
+                                setSelectedSize(
+                                    selectedSize === size ? "" : size
+                                )
                             }
                         />
 
@@ -1240,7 +1479,9 @@ function Product() {
                     <input
                         type="checkbox"
                         checked={inStockOnly}
-                        onChange={(e) => setInStockOnly(e.target.checked)}
+                        onChange={(e) =>
+                            setInStockOnly(e.target.checked)
+                        }
                     />
 
                     <span>Our best selling products</span>
@@ -1279,7 +1520,6 @@ function Product() {
             </section>
 
             <main className="product-container product-main">
-
                 {/* EXPLORE COLLECTIONS */}
 
                 <section className="subcategory-section">
@@ -1292,8 +1532,6 @@ function Product() {
                             <h2>Explore Our Collections</h2>
                         </div>
                     </div>
-
-
                 </section>
 
                 {/* SEARCH */}
@@ -1306,7 +1544,9 @@ function Product() {
                             type="search"
                             placeholder="Search ice cream, flavours..."
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) =>
+                                setSearch(e.target.value)
+                            }
                         />
 
                         {search && (
@@ -1329,17 +1569,24 @@ function Product() {
                         .filter((flavour) =>
                             availableFlavours.some(
                                 (item) =>
-                                    item.toLowerCase() === flavour.toLowerCase()
+                                    item.toLowerCase() ===
+                                    flavour.toLowerCase()
                             )
                         )
                         .map((flavour) => (
                             <button
                                 type="button"
                                 key={flavour}
-                                className={`quick-filter ${selectedFlavour === flavour ? "active" : ""}`}
+                                className={`quick-filter ${
+                                    selectedFlavour === flavour
+                                        ? "active"
+                                        : ""
+                                }`}
                                 onClick={() =>
                                     setSelectedFlavour(
-                                        selectedFlavour === flavour ? "" : flavour
+                                        selectedFlavour === flavour
+                                            ? ""
+                                            : flavour
                                     )
                                 }
                             >
@@ -1349,8 +1596,12 @@ function Product() {
 
                     <button
                         type="button"
-                        className={`quick-filter ${inStockOnly ? "active" : ""}`}
-                        onClick={() => setInStockOnly(!inStockOnly)}
+                        className={`quick-filter ${
+                            inStockOnly ? "active" : ""
+                        }`}
+                        onClick={() =>
+                            setInStockOnly(!inStockOnly)
+                        }
                     >
                         Best selling
                     </button>
@@ -1359,7 +1610,6 @@ function Product() {
                 {/* PRODUCTS AND SIDEBAR */}
 
                 <section className="shop-layout">
-
                     {/* DESKTOP SIDEBAR */}
 
                     <aside className="product-filter-sidebar">
@@ -1367,7 +1617,6 @@ function Product() {
                     </aside>
 
                     <div className="product-results">
-
                         {/* TOOLBAR */}
 
                         <div className="results-toolbar">
@@ -1387,7 +1636,9 @@ function Product() {
                                 <button
                                     type="button"
                                     className="mobile-filter-button"
-                                    onClick={() => setMobileFilterOpen(true)}
+                                    onClick={() =>
+                                        setMobileFilterOpen(true)
+                                    }
                                 >
                                     ☷ Filter
                                     {activeFilterCount > 0 &&
@@ -1399,13 +1650,25 @@ function Product() {
 
                                     <select
                                         value={sort}
-                                        onChange={(e) => setSort(e.target.value)}
+                                        onChange={(e) =>
+                                            setSort(e.target.value)
+                                        }
                                     >
-                                        <option value="default">Recommended</option>
-                                        <option value="low-high">Price: Low to High</option>
-                                        <option value="high-low">Price: High to Low</option>
-                                        <option value="rating">Top Rated</option>
-                                        <option value="name">Name: A to Z</option>
+                                        <option value="default">
+                                            Recommended
+                                        </option>
+                                        <option value="low-high">
+                                            Price: Low to High
+                                        </option>
+                                        <option value="high-low">
+                                            Price: High to Low
+                                        </option>
+                                        <option value="rating">
+                                            Top Rated
+                                        </option>
+                                        <option value="name">
+                                            Name: A to Z
+                                        </option>
                                     </select>
                                 </label>
                             </div>
@@ -1420,94 +1683,93 @@ function Product() {
                             minPrice ||
                             maxPrice ||
                             inStockOnly) && (
-                                <div className="active-filter-list">
-                                    {selectedCategory && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedCategory("")}
-                                        >
-                                            {normalizedCategories.find(
-                                                (c) => c.slug === selectedCategory
-                                            )?.name || selectedCategory} ×
-                                        </button>
-                                    )}
-
-                                    {selectedSubcategory && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedSubcategory("")}
-                                        >
-                                            {currentSubcategory?.name ||
-                                                selectedSubcategory} ×
-                                        </button>
-                                    )}
-
-                                    {selectedFlavour && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedFlavour("")}
-                                        >
-                                            {selectedFlavour} ×
-                                        </button>
-                                    )}
-
-                                    {selectedSize && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedSize("")}
-                                        >
-                                            {selectedSize} ×
-                                        </button>
-                                    )}
-
-                                    {(minPrice || maxPrice) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setMinPrice("");
-                                                setMaxPrice("");
-                                            }}
-                                        >
-                                            Price ×
-                                        </button>
-                                    )}
-
-                                    {inStockOnly && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setInStockOnly(false)}
-                                        >
-                                            In Stock ×
-                                        </button>
-                                    )}
-
+                            <div className="active-filter-list">
+                                {selectedCategory && (
                                     <button
                                         type="button"
-                                        className="clear-active"
-                                        onClick={clearFilters}
+                                        onClick={() =>
+                                            setSelectedCategory("")
+                                        }
                                     >
-                                        Clear All
+                                        {normalizedCategories.find(
+                                            (c) =>
+                                                c.slug === selectedCategory
+                                        )?.name || selectedCategory} ×
                                     </button>
-                                </div>
-                            )}
+                                )}
+
+                                {selectedSubcategory && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedSubcategory("")
+                                        }
+                                    >
+                                        {currentSubcategory?.name ||
+                                            selectedSubcategory} ×
+                                    </button>
+                                )}
+
+                                {selectedFlavour && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedFlavour("")
+                                        }
+                                    >
+                                        {selectedFlavour} ×
+                                    </button>
+                                )}
+
+                                {selectedSize && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedSize("")
+                                        }
+                                    >
+                                        {selectedSize} ×
+                                    </button>
+                                )}
+
+                                {(minPrice || maxPrice) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMinPrice("");
+                                            setMaxPrice("");
+                                        }}
+                                    >
+                                        Price ×
+                                    </button>
+                                )}
+
+                                {inStockOnly && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setInStockOnly(false)
+                                        }
+                                    >
+                                        In Stock ×
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    className="clear-active"
+                                    onClick={clearFilters}
+                                >
+                                    Clear All
+                                </button>
+                            </div>
+                        )}
 
                         {/* PRODUCT GRID */}
 
                         <div className="category-products-container">
-                            {filteredProducts.length > 0 && (
-                                Object.entries(
-                                    filteredProducts.reduce((groups, product) => {
-                                        const categoryName =
-                                            getProductCategoryName(product) || "Other";
-
-                                        if (!groups[categoryName]) {
-                                            groups[categoryName] = [];
-                                        }
-
-                                        groups[categoryName].push(product);
-                                        return groups;
-                                    }, {})
-                                ).map(([categoryName, categoryProducts]) => (
+                            {groupedProducts.map(
+                                ([categoryName, categoryProducts]) => (
                                     <section
                                         id={makeSlug(categoryName)}
                                         className="product-category-section"
@@ -1523,75 +1785,112 @@ function Product() {
 
                                         <div className="product-grid">
                                             {categoryProducts.map((product) => {
-                                                const productId = getProductId(product);
-                                                const weightOptions = getWeightOptions(product);
+                                                const productId =
+                                                    getProductId(product);
+
+                                                const weightOptions =
+                                                    getWeightOptions(product);
 
                                                 const selectedWeight =
-                                                    selections[productId]?.weight !== undefined
+                                                    selections[productId]?.weight !==
+                                                    undefined
                                                         ? selections[productId].weight
                                                         : weightOptions[0];
 
                                                 const quantity =
-                                                    selections[productId]?.quantity || 1;
+                                                    selections[productId]?.quantity ||
+                                                    1;
 
-                                                const priceDetails = getPriceDetails(
-                                                    product,
-                                                    selectedWeight
-                                                );
+                                                const priceDetails =
+                                                    getPriceDetails(
+                                                        product,
+                                                        selectedWeight
+                                                    );
 
-                                                const basePrice = priceDetails.sellingPrice;
-                                                const inWishlist = isInWishlist(productId);
+                                                const inWishlist =
+                                                    isInWishlist(productId);
 
                                                 return (
-                                                    <article className="product-card" key={productId}>
+                                                    <article
+                                                        className="product-card"
+                                                        key={productId}
+                                                    >
                                                         {/* PRODUCT IMAGE */}
+
                                                         <div
                                                             className="product-image-wrapper"
                                                             onClick={() =>
-                                                               navigate(`/products/details/${makeSlug(product.name)}`)
+                                                                navigate(
+                                                                    `/products/details/${makeSlug(product.name)}`
+                                                                )
                                                             }
                                                             role="link"
                                                             tabIndex={0}
                                                             onKeyDown={(e) => {
-                                                                if (e.key === "Enter" || e.key === " ") {
+                                                                if (
+                                                                    e.key === "Enter" ||
+                                                                    e.key === " "
+                                                                ) {
                                                                     e.preventDefault();
-                                                                   navigate(`/products/details/${makeSlug(product.name)}`);
+
+                                                                    navigate(
+                                                                        `/products/details/${makeSlug(product.name)}`
+                                                                    );
                                                                 }
                                                             }}
                                                         >
                                                             {product.image ? (
                                                                 <img
                                                                     src={product.image}
-                                                                    alt={product.name || "KONFiZ ice cream"}
+                                                                    alt={
+                                                                        product.name ||
+                                                                        "KONFiZ ice cream"
+                                                                    }
                                                                     loading="lazy"
+                                                                    decoding="async"
                                                                 />
                                                             ) : (
-                                                                <div className="product-image-placeholder">🍨</div>
+                                                                <div className="product-image-placeholder">
+                                                                    🍨
+                                                                </div>
                                                             )}
 
                                                             {/* PREMIUM BADGE */}
-                                                            {(product.isPremium || product.premium || product.featured) && (
+
+                                                            {(product.isPremium ||
+                                                                product.premium ||
+                                                                product.featured) && (
                                                                 <span className="product-premium-badge">
                                                                     ★ PREMIUM
                                                                 </span>
                                                             )}
 
                                                             {/* WISHLIST */}
+
                                                             <button
                                                                 type="button"
-                                                                className={`wishlist-btn ${inWishlist ? "active" : ""}`}
+                                                                className={`wishlist-btn ${
+                                                                    inWishlist
+                                                                        ? "active"
+                                                                        : ""
+                                                                }`}
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     toggleWishlist(product);
                                                                 }}
                                                                 aria-label={
-                                                                    inWishlist ? "Remove from wishlist" : "Add to wishlist"
+                                                                    inWishlist
+                                                                        ? "Remove from wishlist"
+                                                                        : "Add to wishlist"
                                                                 }
                                                             >
-                                                                {inWishlist ? "♥" : "♡"}
+                                                                {inWishlist
+                                                                    ? "♥"
+                                                                    : "♡"}
                                                             </button>
 
                                                             {/* ADD TO CART */}
+
                                                             <button
                                                                 type="button"
                                                                 className="image-cart-btn"
@@ -1601,24 +1900,37 @@ function Product() {
                                                                     handleAddToCart(product);
                                                                 }}
                                                                 aria-label="Add to cart"
-                                                                title={!getStock(product) ? "Out of Stock" : "Add to Cart"}
+                                                                title={
+                                                                    !getStock(product)
+                                                                        ? "Out of Stock"
+                                                                        : "Add to Cart"
+                                                                }
                                                             >
-                                                                <DynamicIcon name="cart" size={18} />
+                                                                <DynamicIcon
+                                                                    name="cart"
+                                                                    size={18}
+                                                                />
                                                             </button>
                                                         </div>
 
                                                         {/* PRODUCT INFORMATION */}
+
                                                         <div className="product-info">
                                                             <div className="product-bottom-row">
                                                                 <Link
                                                                     to={`/products/details/${makeSlug(product.name)}`}
                                                                     className="product-details-link"
                                                                 >
-                                                                    <h3>{product.name}</h3>
+                                                                    <h3>
+                                                                        {product.name}
+                                                                    </h3>
                                                                 </Link>
 
                                                                 <strong className="product-price-current">
-                                                                    ₹{priceDetails.sellingPrice.toFixed(2)}
+                                                                    ₹
+                                                                    {priceDetails.sellingPrice.toFixed(
+                                                                        2
+                                                                    )}
                                                                 </strong>
                                                             </div>
                                                         </div>
@@ -1627,48 +1939,52 @@ function Product() {
                                             })}
                                         </div>
                                     </section>
-                                ))
-                            )}
-
-                            {filteredProducts.length === 0 && (
-                                <div className="no-products">
-                                    <h3>We are cooked for you!</h3>
-                                    <p>Try with our other products.</p>
-                                </div>
+                                )
                             )}
                         </div>
 
                         {/* EMPTY STATE */}
 
-                        {filteredProducts.length === 0 && (
+                        {storeLoaded &&
+                            filteredProducts.length === 0 && (
+                                <div className="empty-products">
+                                    <div>🍦</div>
+
+                                    <h3>
+                                        {loadError
+                                            ? "Unable to Load Products"
+                                            : invalidCategory
+                                                ? "Category Not Found"
+                                                : "We are cooked for you!"}
+                                    </h3>
+
+                                    <p>
+                                        {loadError ||
+                                            "Try changing your search or filters to discover more flavours."}
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                    >
+                                        Clear Filters
+                                    </button>
+
+                                    {invalidCategory && (
+                                        <Link to="/products">
+                                            View All Products
+                                        </Link>
+                                    )}
+                                </div>
+                            )}
+
+                        {/* LOADING STATE */}
+
+                        {!storeLoaded && (
                             <div className="empty-products">
                                 <div>🍦</div>
-
-                                <h3>
-                                    {loadError
-                                        ? "Unable to Load Products"
-                                        : invalidCategory
-                                            ? "Category Not Found"
-                                            : "We are cooked for you!"}
-                                </h3>
-
-                                <p>
-                                    {loadError ||
-                                        "Try changing your search or filters to discover more flavours."}
-                                </p>
-
-                                <button
-                                    type="button"
-                                    onClick={clearFilters}
-                                >
-                                    Clear Filters
-                                </button>
-
-                                {invalidCategory && (
-                                    <Link to="/products">
-                                        View All Products
-                                    </Link>
-                                )}
+                                <h3>Loading our delicious flavours...</h3>
+                                <p>Please wait while we fetch our products.</p>
                             </div>
                         )}
                     </div>
@@ -1680,7 +1996,9 @@ function Product() {
             {mobileFilterOpen && (
                 <div
                     className="filter-drawer-overlay"
-                    onClick={() => setMobileFilterOpen(false)}
+                    onClick={() =>
+                        setMobileFilterOpen(false)
+                    }
                 >
                     <div
                         className="filter-drawer"
@@ -1691,7 +2009,9 @@ function Product() {
 
                             <button
                                 type="button"
-                                onClick={() => setMobileFilterOpen(false)}
+                                onClick={() =>
+                                    setMobileFilterOpen(false)
+                                }
                             >
                                 ×
                             </button>
@@ -1713,7 +2033,9 @@ function Product() {
                             <button
                                 type="button"
                                 className="drawer-apply"
-                                onClick={() => setMobileFilterOpen(false)}
+                                onClick={() =>
+                                    setMobileFilterOpen(false)
+                                }
                             >
                                 Show {filteredProducts.length} Products
                             </button>
@@ -1761,7 +2083,9 @@ function Product() {
                                         : "Standard"}
                                 </p>
 
-                                <p>Quantity: {addonPopup.quantity}</p>
+                                <p>
+                                    Quantity: {addonPopup.quantity}
+                                </p>
                             </div>
                         </div>
 
@@ -1781,12 +2105,17 @@ function Product() {
                                     >
                                         <input
                                             type="checkbox"
-                                            checked={addonPopup.addons.includes(addonId)}
+                                            checked={addonPopup.addons.includes(
+                                                addonId
+                                            )}
                                             onChange={(e) => {
                                                 setAddonPopup((previous) => ({
                                                     ...previous,
                                                     addons: e.target.checked
-                                                        ? [...previous.addons, addonId]
+                                                        ? [
+                                                            ...previous.addons,
+                                                            addonId
+                                                        ]
                                                         : previous.addons.filter(
                                                             (id) => id !== addonId
                                                         )
@@ -1797,7 +2126,10 @@ function Product() {
                                         <span>{addon.name}</span>
 
                                         <strong>
-                                            + ₹{Number(addon.price || 0).toFixed(2)}
+                                            + ₹
+                                            {Number(
+                                                addon.price || 0
+                                            ).toFixed(2)}
                                         </strong>
                                     </label>
                                 );
@@ -1808,10 +2140,14 @@ function Product() {
 
                         <div className="addon-modal-total">
                             <span>Base price</span>
-                            <strong>₹{popupBasePrice.toFixed(2)}</strong>
+                            <strong>
+                                ₹{popupBasePrice.toFixed(2)}
+                            </strong>
 
                             <span>Add-ons</span>
-                            <strong>₹{popupAddonPrice.toFixed(2)}</strong>
+                            <strong>
+                                ₹{popupAddonPrice.toFixed(2)}
+                            </strong>
 
                             <span>Quantity</span>
                             <strong>{addonPopup.quantity}</strong>
@@ -1819,7 +2155,8 @@ function Product() {
                             <span>Order Total</span>
                             <strong>
                                 ₹{(
-                                    popupUnitPrice * addonPopup.quantity
+                                    popupUnitPrice *
+                                    addonPopup.quantity
                                 ).toFixed(2)}
                             </strong>
                         </div>
@@ -1869,7 +2206,8 @@ function Product() {
                     <p>Total Quantity: {totalQuantity}</p>
 
                     <strong>
-                        Cart Total: ₹{Number(subTotal || 0).toFixed(2)}
+                        Cart Total: ₹
+                        {Number(subTotal || 0).toFixed(2)}
                     </strong>
                 </div>
 
