@@ -12,7 +12,11 @@ import imageSchema from "../data/imageschema";
 
 import "../style/navbar.css";
 
+<<<<<<< HEAD
 // PRODUCT CATEGORIES
+=======
+
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
 const productCategories = [
     {
         name: "gelato",
@@ -64,6 +68,12 @@ const productCategories = [
     }
 ];
 
+<<<<<<< HEAD
+=======
+
+
+// =====================================
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
 // OTHER NAVIGATION LINKS
 
 const navigationLinks = [
@@ -356,7 +366,11 @@ function Navbar() {
                 {/*  DESKTOP NAVIGATION */}
 
                 <div className="nav-links">
+<<<<<<< HEAD
                     {/* <link to="/">Home</link> */}
+=======
+
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
                     {/* PRODUCTS MEGA MENU */}
 
                     <div className="nav-dropdown">
@@ -387,10 +401,17 @@ function Navbar() {
                                         <Link
                                             key={category.category}
                                             to={
+<<<<<<< HEAD
                                                 category.available
                                                     ? `/products#${category.name}`
                                                     : "/our-products"
                                             }
+=======
+                                                    category.available
+                                                        ? `/products#${category.name}`
+                                                        : "/coming-soon"
+                                                }
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
 
                                             className="mega-item"
                                         >
@@ -578,11 +599,19 @@ function Navbar() {
             {/*  MOBILE OFFCANVAS OVERLAY */}
 
             <div
+<<<<<<< HEAD
                 className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : ""}`}
                 onClick={closeMobileMenu}
                 aria-hidden={!mobileMenuOpen} >
                 <aside
                     className={`mobile-offcanvas ${mobileMenuOpen ? "active" : ""}`}
+=======
+                className={`mobile-menu-overlay ${mobileMenuOpen ? "active" : "" }`}
+                onClick={closeMobileMenu}
+                aria-hidden={!mobileMenuOpen} >
+                <aside
+                    className={`mobile-offcanvas ${mobileMenuOpen ? "active" : "" }`}
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
                     onClick={event => event.stopPropagation()}
                     aria-label="Mobile navigation"
                     aria-modal="true"
@@ -665,7 +694,11 @@ function Navbar() {
                                             to={
                                                 category.available
                                                     ? `/products?category=${category.category}`
+<<<<<<< HEAD
                                                     : "/our-products"
+=======
+                                                    : "/coming-soon"
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
                                             }
                                             onClick={closeMobileMenu}
                                         >

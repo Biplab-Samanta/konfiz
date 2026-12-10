@@ -34,9 +34,14 @@ import Blog from "./pages/blog_list";
 import BlogDetails from "./pages/blog_details";
 import Contact from "./pages/contact-us";
 import TermsConditions from "./pages/termsCondition";
+<<<<<<< HEAD
 import FrontProduct from "./pages/extra/front-product";
 import Faq from "./pages/faq.js";
 import Franchise from "./pages/franchise.js";
+=======
+import ComingSoon from "./pages/comingSoon.js";
+import Faq from "./pages/faq.js";
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
 
 // COMPONENT IMPORTS
 
@@ -207,6 +212,7 @@ function AppRoutes() {
                     path="/privacy-policy"
                     element={<PrivacyPolicy />}
                 />
+<<<<<<< HEAD
                 {/* only advertisement */}
                  <Route
                     path="/our-products"
@@ -215,6 +221,11 @@ function AppRoutes() {
                 <Route
                     path="/franchise"
                     element={<Franchise />}
+=======
+                <Route
+                    path="/coming-soon"
+                    element={<ComingSoon />}
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
                 />
                 <Route
                     path="/faq"

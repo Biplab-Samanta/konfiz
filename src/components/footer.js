@@ -6,9 +6,21 @@ import imageSchema from "../data/imageschema";
 
 import "../style/footer.css";
 
+<<<<<<< HEAD
 function Footer() {   
     return (
         <footer className="konfiz-footer">        
+=======
+function Footer() {
+
+   
+    return (
+        <footer className="konfiz-footer">
+
+         
+
+
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
             {/* MAIN FOOTER */}
             <div className="footer-main">
 
@@ -153,6 +165,71 @@ function Footer() {
                     </div>
                 </div>
 
+<<<<<<< HEAD
+=======
+
+                {/* QUICK LINKS */}
+                <div className="footer-column">
+                    <h3>Quick Links</h3>
+
+                    <ul>
+                          <li><Link to="/contact">Contact Us</Link></li>
+                        <li><Link to="/products">Our Products</Link></li>
+                        <li><Link to="/our-story">Our Story</Link></li>
+                        <li><Link to="/cart">My Cart</Link></li>
+                    </ul>
+                </div>              
+
+
+                {/* CUSTOMER SUPPORT */}
+                <div className="footer-column">
+                    <h3>Customer Care</h3>
+
+                    <ul>
+                        <li><Link to="/faq">FAQs</Link></li>
+                        <li><Link to="/orders">Track Order</Link></li>
+                        <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+                        <li><Link to="/terms-and-conditions">Terms & Conditions</Link></li>
+                    </ul>
+                </div>
+
+
+                {/* CONTACT */}
+                <div className="footer-column footer-contact">
+                    <h3>Get in Touch</h3>
+
+                    <p><DynamicIcon
+                        name="location"
+                        size={14}
+                    /> West Bengal, India</p>
+
+                    <p>
+                        <DynamicIcon
+                            name="email"
+                            size={14}
+                        />
+                        <a href="mailto:smg.biplab@gmail.com">
+                            smg.biplab@gmail.com
+                        </a>
+                    </p>
+
+                    <p>
+                        <DynamicIcon
+                            name="phone"
+                            size={14}
+                        />
+                        <a href="tel:+919230967112">
+                            +91 9230967112
+                        </a>
+                    </p>
+
+                    <p><DynamicIcon
+                        name="clock"
+                        size={14}
+                    /> Mon – Sun: 10 AM – 10 PM</p>
+                </div>
+
+>>>>>>> 7fea076005068c1ba4c7eacabe6edef4fcbf3a18
             </div>
 
 
