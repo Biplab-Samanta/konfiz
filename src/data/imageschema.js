@@ -1,31 +1,30 @@
+
 import logo from "../images/brands/logo-1.webp";
 
-// HERO SLIDER
-import Icecream from "../images/banner/pngtree-strawberry-ice-cream-cone-png.png";
+// =============================================
+// HERO SLIDER IMAGES
+// =============================================
+
+import IcecreamC from "../images/banner/pngtree-strawberry-ice-cream-cone-png.png";
 import IcecreamA from "../images/banner/pngtree-strawberry-ice-cream-scoops-in-a-ceramic-bowl-png-image_19959097.png";
 import IcecreamB from "../images/banner/pngtree-strawberry-sweet-ice-cream-on-scoop.png";
 
-// // BANNERS
-// import offerBanner from "../assets/images/banners/offer-banner.jpg";
-// import summerBanner from "../assets/images/banners/summer-banner.jpg";
-// import icecreamBanner from "../images/banner/sundae-a-la-creme-glacee-maison-.jpg";
+// =============================================
+// CATEGORY IMAGES
+// =============================================
 
-// // CATEGORIES
-// import cones from "../assets/images/categories/cones.jpg";
-// import tubs from "../assets/images/categories/tubs.jpg";
-// import familyPacks from "../assets/images/categories/family-packs.jpg";
-// import sundaes from "../assets/images/categories/sundaes.jpg";
+import Gelato from "../images/gallery/ice_cream_1.jpg";
+import tubs from "../images/banner/pngtree-strawberry-ice-cream-scoops-in-a-ceramic-bowl-png-image_19959097.png";
+import familyPacks from "../images/banner/pngtree-strawberry-sweet-ice-cream-on-scoop.png";
+import sundaes from "../images/banner/pngtree-strawberry-ice-cream-cone-png.png";
 
-// // ABOUT
-// import ourStory from "../assets/images/about/our-story.jpg";
-
-// // GENERAL
-// import delivery from "../assets/images/general/delivery.jpg";
-// import quality from "../assets/images/general/quality.jpg";
-
+// =============================================
+// IMAGE SCHEMA
+// =============================================
 
 const imageSchema = {
 
+    // BRAND
     brand: {
         logo: {
             src: logo,
@@ -33,6 +32,7 @@ const imageSchema = {
         }
     },
 
+    // ALL IMAGES
     images: {
 
         // HERO SLIDER
@@ -49,54 +49,36 @@ const imageSchema = {
             },
             {
                 id: 3,
-                src: Icecream,
+                src: IcecreamC,
                 alt: "Strawberry ice cream cone"
             }
         ],
 
-        // BANNERS
-        // banners: {
-        //     offers: {
-        //         src: offerBanner,
-        //         alt: "KONFiZ special offers"
-        //     },
-        //     summer: {
-        //         src: summerBanner,
-        //         alt: "KONFiZ summer special"
-        //     },
-        //     icecream: {
-        //         src: icecreamBanner,
-        //         alt: "Delicious homemade ice cream sundae"
-        //     }
-        // },
+        // CATEGORIES
+        categories: {
+            Gelato: {
+                src: Gelato,
+                alt: "Ice cream cones"
+            },
 
-        // // CATEGORIES
-        // categories: {
-        //     cones: { src: cones, alt: "Ice cream cones" },
-        //     tubs: { src: tubs, alt: "Ice cream tubs" },
-        //     familyPacks: { src: familyPacks, alt: "Family ice cream packs" },
-        //     sundaes: { src: sundaes, alt: "Ice cream sundaes" }
-        // },
+            tubs: {
+                src: tubs,
+                alt: "Ice cream tubs"
+            },
 
-        // // ABOUT
-        // about: {
-        //     story: {
-        //         src: ourStory,
-        //         alt: "KONFiZ our story"
-        //     }
-        // },
+            familyPacks: {
+                src: familyPacks,
+                alt: "Family ice cream packs"
+            },
 
-        // GENERAL
-        // general: {
-        //     delivery: {
-        //         src: delivery,
-        //         alt: "Ice cream delivery"
-        //     },
-        //     quality: {
-        //         src: quality,
-        //         alt: "Quality ice cream ingredients"
-        //     }
-        // }
+            sundaes: {
+                src: sundaes,
+                alt: "Ice cream sundaes"
+            }
+        }
+
+        // ABOUT and GENERAL image sections
+        // can be added here later.
     }
 };
 

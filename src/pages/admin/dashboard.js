@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/authContext";
@@ -11,6 +10,7 @@ import ReachOut from "./reachout.js";
 import Coupon from "./cupon-code.js";
 import imageSchema from "../../data/imageschema.js";
 import Franchiseapplication from "../admin/franchise.js";
+import Category from "./category.js";
 
 // =====================================
 // STORAGE HELPERS
@@ -37,6 +37,61 @@ const formatCurrency = (amount) =>
         currency: "INR",
         maximumFractionDigits: 2
     });
+
+// =====================================
+// API & SHARED HELPERS
+// =====================================
+
+const fetchProductList = async () => {
+    const response = await fetch(`${API_URL}/products`);
+
+    if (!response.ok) {
+        throw new Error(
+            `Unable to fetch products. Server returned ${response.status}`
+        );
+    }
+
+    const result = await response.json();
+
+    return Array.isArray(result)
+        ? result
+        : Array.isArray(result.products)
+            ? result.products
+            : Array.isArray(result.data)
+                ? result.data
+                : Array.isArray(result.data?.products)
+                    ? result.data.products
+                    : [];
+};
+
+const normalizeName = (value) => String(value || "").trim().toLowerCase();
+
+const getCatId = (category) =>
+    typeof category === "string"
+        ? category
+        : String(
+            category?.id ||
+            category?._id ||
+            category?.categoryId ||
+            category?.name ||
+            ""
+        );
+
+const getCatName = (category) =>
+    typeof category === "string" ? category : category?.name || "";
+
+const getSubId = (subcategory) =>
+    typeof subcategory === "string"
+        ? subcategory
+        : String(
+            subcategory?.id ||
+            subcategory?._id ||
+            subcategory?.name ||
+            ""
+        );
+
+const getSubName = (subcategory) =>
+    typeof subcategory === "string" ? subcategory : subcategory?.name || "";
 
 // =====================================
 // DASHBOARD
@@ -101,10 +156,6 @@ function Dashboard({ onLogout }) {
     const [productsLoading, setProductsLoading] = useState(true);
     const [productsError, setProductsError] = useState("");
 
-    // =====================================
-    // FETCH PRODUCTS FROM MONGODB
-    // =====================================
-
     useEffect(() => {
         if (!isAdmin) return;
 
@@ -113,46 +164,22 @@ function Dashboard({ onLogout }) {
                 setProductsLoading(true);
                 setProductsError("");
 
-                const response = await fetch(`${API_URL}/products`);
-
-                if (!response.ok) {
-                    throw new Error(
-                        `Unable to fetch products. Server returned ${response.status}`
-                    );
-                }
-
-                const result = await response.json();
-
-                const productList = Array.isArray(result)
-                    ? result
-                    : Array.isArray(result.products)
-                        ? result.products
-                        : Array.isArray(result.data)
-                            ? result.data
-                            : Array.isArray(result.data?.products)
-                                ? result.data.products
-                                : [];
+                const productList = await fetchProductList();
 
                 const normalizedProducts = productList.map(product => ({
                     ...product,
                     id: String(product._id || product.id || product.productId),
-                    stock: Number(
-                        product.stock ?? product.quantity ?? 0
-                    ),
+                    stock: Number(product.stock ?? product.quantity ?? 0),
                     price: Number(
                         product.price ??
                         product.sizes?.[0]?.price ??
                         product.pricing?.sizes?.[0]?.price ??
                         0
                     ),
-                    image:
-                        product.image ||
-                        product.images?.[0] ||
-                        ""
+                    image: product.image || product.images?.[0] || ""
                 }));
 
                 setProducts(normalizedProducts);
-
             } catch (error) {
                 console.error("Dashboard product fetching error:", error);
                 setProductsError(error.message);
@@ -167,7 +194,7 @@ function Dashboard({ onLogout }) {
     const handleAddProduct = (newProduct) => {
         const product = {
             ...newProduct,
-            id: newProduct.id || `KON-PROD-${Date.now()}`,
+            id: String(newProduct._id || newProduct.id || `KON-PROD-${Date.now()}`),
             stock: Number(newProduct.stock ?? newProduct.quantity ?? 0)
         };
 
@@ -175,20 +202,16 @@ function Dashboard({ onLogout }) {
         selectPage("Manage Products");
     };
 
-
     const handleDeleteProduct = async (id) => {
         if (!window.confirm("Are you sure you want to delete this product?")) {
             return;
         }
 
         try {
-            const response = await fetch(
-                `${API_URL}/products/${id}`,
-                {
-                    method: "DELETE",
-                    credentials: "include"
-                }
-            );
+            const response = await fetch(`${API_URL}/products/${id}`, {
+                method: "DELETE",
+                credentials: "include"
+            });
 
             const result = await response.json();
 
@@ -201,7 +224,6 @@ function Dashboard({ onLogout }) {
             );
 
             alert("Product deleted successfully!");
-
         } catch (error) {
             console.error("Delete product error:", error);
             alert(error.message);
@@ -209,357 +231,59 @@ function Dashboard({ onLogout }) {
     };
 
     // =====================================
-    // CATEGORIES - DERIVED FROM MONGODB PRODUCTS
+    // CATEGORIES - SHARED WITH PRODUCT FORMS
     // =====================================
+
     const [categories, setCategories] = useState([]);
-    // const categories = useMemo(() => {
-    //     const categoryMap = new Map();
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [categoriesError, setCategoriesError] = useState("");
 
-    //     products.forEach(product => {
-    //         const categoryName = String(
-    //             product.category || product.categoryName || ""
-    //         ).trim();
+    const fetchCategories = async () => {
+        try {
+            setCategoriesLoading(true);
+            setCategoriesError("");
 
-    //         if (!categoryName) return;
+            const response = await fetch(`${API_URL}/categories`, {
+                credentials: "include"
+            });
 
-    //         const categoryId = String(
-    //             product.categoryId || categoryName
-    //         );
+            const result = await response.json().catch(() => null);
 
-    //         if (!categoryMap.has(categoryId)) {
-    //             categoryMap.set(categoryId, {
-    //                 id: categoryId,
-    //                 name: categoryName,
-    //                 subcategories: []
-    //             });
-    //         }
+            if (!response.ok || result?.success === false) {
+                throw new Error(
+                    result?.message ||
+                    `Unable to load categories. Server returned ${response.status}`
+                );
+            }
 
-    //         const category = categoryMap.get(categoryId);
+            const categoryList = Array.isArray(result)
+                ? result
+                : result?.categories || result?.data?.categories || result?.data || [];
 
-    //         const names = Array.isArray(product.subcategories)
-    //             ? product.subcategories
-    //             : [
-    //                 product.subcategory ||
-    //                 product.subcategoryName ||
-    //                 ""
-    //             ];
+            const normalizedCategories = categoryList.map(category => ({
+                ...category,
+                id: String(category._id || category.id || ""),
+                subcategories: (category.subcategories || []).map(subcategory => ({
+                    ...subcategory,
+                    id: String(subcategory._id || subcategory.id || "")
+                }))
+            }));
 
-    //         const ids = Array.isArray(product.subcategoryIds)
-    //             ? product.subcategoryIds
-    //             : product.subcategoryId
-    //                 ? [product.subcategoryId]
-    //                 : [];
-
-    //         names.forEach((name, index) => {
-    //             const subName = String(name || "").trim();
-
-    //             if (!subName) return;
-
-    //             const subId = String(ids[index] || subName);
-
-    //             const exists = category.subcategories.some(
-    //                 item => item.id === subId ||
-    //                     item.name.toLowerCase() === subName.toLowerCase()
-    //             );
-
-    //             if (!exists) {
-    //                 category.subcategories.push({
-    //                     id: subId,
-    //                     name: subName
-    //                 });
-    //             }
-    //         });
-    //     });
-
-    //     return Array.from(categoryMap.values());
-    // }, [products]);
-
-    const [newCategory, setNewCategory] = useState("");
-    const [selectedCategoryId, setSelectedCategoryId] = useState("");
-    const [newSubcategory, setNewSubcategory] = useState("");
-
-
-    const getCatId = (category) =>
-        typeof category === "string"
-            ? category
-            : String(
-                category?.id ||
-                category?._id ||
-                category?.categoryId ||
-                category?.name ||
-                ""
-            );
-
-    const getCatName = (category) =>
-        typeof category === "string"
-            ? category
-            : category?.name || "";
-
-    const getSubId = (subcategory) =>
-        typeof subcategory === "string"
-            ? subcategory
-            : String(
-                subcategory?.id ||
-                subcategory?._id ||
-                subcategory?.name ||
-                ""
-            );
-
-    const getSubName = (subcategory) =>
-        typeof subcategory === "string"
-            ? subcategory
-            : subcategory?.name || "";
-
-    const addCategory = () => {
-        const name = newCategory.trim();
-
-        if (!name) {
-            alert("Enter a category name.");
-            return;
-        }
-
-        const exists = categories.some(category =>
-            getCatName(category).toLowerCase() === name.toLowerCase()
-        );
-
-        if (exists) {
-            alert("This category already exists.");
-            return;
-        }
-
-        const id = `CAT-${Date.now()}`;
-
-        setCategories(previous => [
-            ...previous,
-            { id, name, subcategories: [] }
-        ]);
-
-        setSelectedCategoryId(id);
-        setNewCategory("");
-    };
-
-    const deleteCategory = (id) => {
-        const category = categories.find(item => getCatId(item) === id);
-        if (!category) return;
-
-        const categoryName = getCatName(category).toLowerCase();
-
-        const used = products.some(product =>
-            String(product.category || product.categoryName || "").toLowerCase() === categoryName ||
-            String(product.categoryId || "") === String(id)
-        );
-
-        if (used) {
-            alert("This category is currently used by a product.");
-            return;
-        }
-
-        if (!window.confirm("Delete this category and all its subcategories?")) {
-            return;
-        }
-
-        setCategories(previous =>
-            previous.filter(item => getCatId(item) !== id)
-        );
-
-        if (selectedCategoryId === id) {
-            setSelectedCategoryId("");
+            setCategories(normalizedCategories);
+            return normalizedCategories;
+        } catch (error) {
+            console.error("Category fetching error:", error);
+            setCategoriesError(error.message || "Unable to load categories.");
+            return null;
+        } finally {
+            setCategoriesLoading(false);
         }
     };
 
-    const addSubcategory = () => {
-        const name = newSubcategory.trim();
-
-        if (!selectedCategoryId) {
-            alert("Please select a main category.");
-            return;
-        }
-
-        if (!name) {
-            alert("Enter a subcategory name.");
-            return;
-        }
-
-        const selected = categories.find(
-            category => getCatId(category) === selectedCategoryId
-        );
-
-        if (!selected) {
-            alert("Category not found.");
-            return;
-        }
-
-        const existing = typeof selected === "string"
-            ? []
-            : selected.subcategories || [];
-
-        if (existing.some(item =>
-            getSubName(item).toLowerCase() === name.toLowerCase()
-        )) {
-            alert("This subcategory already exists.");
-            return;
-        }
-
-        setCategories(previous =>
-            previous.map(category => {
-                if (getCatId(category) !== selectedCategoryId) {
-                    return category;
-                }
-
-                const normalized = typeof category === "string"
-                    ? {
-                        id: category,
-                        name: category,
-                        subcategories: []
-                    }
-                    : category;
-
-                return {
-                    ...normalized,
-                    subcategories: [
-                        ...(normalized.subcategories || []),
-                        { id: `SUB-${Date.now()}`, name }
-                    ]
-                };
-            })
-        );
-
-        setNewSubcategory("");
-    };
-
-    const deleteSubcategory = (categoryId, subcategoryId) => {
-        if (!window.confirm("Delete this subcategory?")) return;
-
-        setCategories(previous =>
-            previous.map(category => {
-                if (getCatId(category) !== categoryId) {
-                    return category;
-                }
-
-                const normalized = typeof category === "string"
-                    ? {
-                        id: category,
-                        name: category,
-                        subcategories: []
-                    }
-                    : category;
-
-                return {
-                    ...normalized,
-                    subcategories: (normalized.subcategories || []).filter(
-                        item => getSubId(item) !== subcategoryId
-                    )
-                };
-            })
-        );
-    };
-
-    const renderCategories = () => (
-        <div className="manage-products">
-            {pageHeader(
-                "Category Management",
-                "Manage main categories and their subcategories."
-            )}
-
-            <div className="category-management-section">
-                <h3>Add Main Category</h3>
-
-                <div className="category-input-row">
-                    <input
-                        value={newCategory}
-                        onChange={e => setNewCategory(e.target.value)}
-                        placeholder="Enter category name"
-                    />
-                    <button type="button" onClick={addCategory}>  + Add Category </button>
-                </div>
-            </div>
-
-            <div className="category-management-section">
-                <h3>Add Subcategory</h3>
-
-                <div className="category-input-row">
-                    <select
-                        value={selectedCategoryId}
-                        onChange={e => setSelectedCategoryId(e.target.value)}
-                    >
-                        <option value="">Select Main Category</option>
-
-                        {categories.map(category => (
-                            <option
-                                key={getCatId(category)}
-                                value={getCatId(category)}
-                            >
-                                {getCatName(category)}
-                            </option>
-                        ))}
-                    </select>
-
-                    <input
-                        value={newSubcategory}
-                        onChange={e => setNewSubcategory(e.target.value)}
-                        placeholder="Enter subcategory name"
-                    />
-
-                    <button type="button" onClick={addSubcategory}>
-                        + Add Subcategory
-                    </button>
-                </div>
-            </div>
-
-            <div className="category-list">
-                {categories.map(category => {
-                    const categoryId = getCatId(category);
-
-                    const subcategories = typeof category === "string"
-                        ? []
-                        : category.subcategories || [];
-
-                    return (
-                        <div className="category-item" key={categoryId}>
-                            <div className="category-item-header">
-                                <h3>{getCatName(category)}</h3>
-
-                                <button
-                                    type="button"
-                                    className="delete-category-btn"
-                                    onClick={() => deleteCategory(categoryId)}
-                                >
-                                    Delete
-                                </button>
-                            </div>
-
-                            <div className="subcategory-list">
-                                {subcategories.length ? (
-                                    subcategories.map(subcategory => (
-                                        <div
-                                            className="subcategory-item"
-                                            key={getSubId(subcategory)}
-                                        >
-                                            <span>{getSubName(subcategory)}</span>
-
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    deleteSubcategory(
-                                                        categoryId,
-                                                        getSubId(subcategory)
-                                                    )
-                                                }
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p>No subcategories added yet.</p>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
+    useEffect(() => {
+        if (!isAdmin) return;
+        fetchCategories();
+    }, [isAdmin]);
 
     // =====================================
     // EDIT PRODUCT MODAL
@@ -570,44 +294,43 @@ function Dashboard({ onLogout }) {
     const [editForm, setEditForm] = useState(null);
 
     const openEditProduct = (product) => {
-        const matchingCategory = categories.find(
-            category =>
-                getCatName(category).toLowerCase() ===
-                String(product.category || "").toLowerCase()
-        );
+        if (!categories.length && (categoriesLoading || categoriesError)) {
+            alert(categoriesError || "Categories are still loading. Please try again.");
+            return;
+        }
 
-        const categoryId = String(
-            product.categoryId ||
-            (matchingCategory ? getCatId(matchingCategory) : "")
-        );
+        const categoryObject =
+            categories.find(
+                category => getCatId(category) === String(product.categoryId || "")
+            ) ||
+            categories.find(
+                category =>
+                    normalizeName(getCatName(category)) ===
+                    normalizeName(product.category || product.categoryName)
+            );
 
-        const categoryObject = categories.find(
-            category => getCatId(category) === categoryId
-        );
+        const categoryId = categoryObject
+            ? getCatId(categoryObject)
+            : String(product.categoryId || "");
 
-        const categorySubcategories =
-            categoryObject && typeof categoryObject !== "string"
-                ? categoryObject.subcategories || []
-                : [];
+        const oldSubcategoryIds = [
+            product.subcategoryId,
+            ...(Array.isArray(product.subcategoryIds) ? product.subcategoryIds : [])
+        ].filter(Boolean).map(String);
 
-        const oldSubcategoryIds = Array.isArray(product.subcategoryIds)
-            ? product.subcategoryIds.map(String)
-            : product.subcategoryId
-                ? [String(product.subcategoryId)]
-                : [];
+        const oldSubcategoryNames = [
+            product.subcategory,
+            product.subcategoryName,
+            ...(Array.isArray(product.subcategories) ? product.subcategories : [])
+        ].filter(Boolean).map(normalizeName);
 
-        const subcategoryIds = oldSubcategoryIds.length
-            ? oldSubcategoryIds
-            : categorySubcategories
-                .filter(item =>
-                    String(getSubName(item)).toLowerCase() ===
-                    String(
-                        product.subcategory ||
-                        product.subcategoryName ||
-                        ""
-                    ).toLowerCase()
-                )
-                .map(getSubId);
+        const subcategoryIds = (categoryObject?.subcategories || [])
+            .filter(item =>
+                oldSubcategoryIds.includes(getSubId(item)) ||
+                oldSubcategoryNames.includes(normalizeName(getSubName(item)))
+            )
+            .map(getSubId)
+            .slice(0, 2);
 
         const unit = product.unit || product.pricing?.unit || "ml";
 
@@ -642,7 +365,9 @@ function Dashboard({ onLogout }) {
             flavour: product.flavour || product.flavor || "",
             servingSuggestion: product.servingSuggestion || "",
             categoryId,
-            category: product.category || "",
+            category: categoryObject
+                ? getCatName(categoryObject)
+                : product.category || "",
             subcategoryIds,
             subcategoryId: subcategoryIds[0] || "",
             subcategories: product.subcategories || [],
@@ -664,9 +389,7 @@ function Dashboard({ onLogout }) {
                 : product.image
                     ? [product.image]
                     : [],
-            hasAddons: Boolean(
-                product.hasAddons || product.addons?.length
-            ),
+            hasAddons: Boolean(product.hasAddons || product.addons?.length),
             addons: Array.isArray(product.addons)
                 ? product.addons.map(addon => ({
                     ...addon,
@@ -695,9 +418,14 @@ function Dashboard({ onLogout }) {
         }));
     };
 
-    // =====================================
-    // EDIT PRODUCT - SUBCATEGORIES
-    // =====================================
+    const editCategory = categories.find(
+        category => getCatId(category) === String(editForm?.categoryId || "")
+    );
+
+    const editSubcategories =
+        editCategory && typeof editCategory !== "string"
+            ? editCategory.subcategories || []
+            : [];
 
     const handleEditSubcategoryToggle = (id) => {
         setEditForm(previous => {
@@ -723,10 +451,6 @@ function Dashboard({ onLogout }) {
             };
         });
     };
-
-    // =====================================
-    // EDIT PRODUCT - PACK SIZES
-    // =====================================
 
     const addEditWeight = (weight) => {
         const value = Number(weight);
@@ -786,10 +510,6 @@ function Dashboard({ onLogout }) {
         }));
     };
 
-    // =====================================
-    // EDIT PRODUCT - ADDONS
-    // =====================================
-
     const updateAddon = (index, field, value) => {
         setEditForm(previous => ({
             ...previous,
@@ -824,10 +544,6 @@ function Dashboard({ onLogout }) {
         }));
     };
 
-    // =====================================
-    // EDIT PRODUCT - IMAGE UPLOAD
-    // =====================================
-
     const readEditImage = (file) => {
         return new Promise((resolve, reject) => {
             if (!file || !file.type.startsWith("image/")) {
@@ -840,28 +556,15 @@ function Dashboard({ onLogout }) {
 
             image.onload = () => {
                 const canvas = document.createElement("canvas");
-
-                const scale = Math.min(
-                    1200 / image.width,
-                    1200 / image.height,
-                    1
-                );
+                const scale = Math.min(1200 / image.width, 1200 / image.height, 1);
 
                 canvas.width = Math.round(image.width * scale);
                 canvas.height = Math.round(image.height * scale);
 
                 const context = canvas.getContext("2d");
-
-                context.drawImage(
-                    image,
-                    0,
-                    0,
-                    canvas.width,
-                    canvas.height
-                );
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
                 const result = canvas.toDataURL("image/webp", 0.75);
-
                 URL.revokeObjectURL(url);
                 resolve(result);
             };
@@ -887,9 +590,7 @@ function Dashboard({ onLogout }) {
                 image,
                 images: [
                     image,
-                    ...previous.images.filter(
-                        item => item !== previous.image
-                    )
+                    ...previous.images.filter(item => item !== previous.image)
                 ]
             }));
         } catch (error) {
@@ -920,9 +621,7 @@ function Dashboard({ onLogout }) {
                 ...previous,
                 images: [
                     previous.image,
-                    ...previous.images.filter(
-                        item => item !== previous.image
-                    ),
+                    ...previous.images.filter(item => item !== previous.image),
                     ...images
                 ].filter(Boolean)
             }));
@@ -942,10 +641,7 @@ function Dashboard({ onLogout }) {
 
     const handleEditCategoryChange = (e) => {
         const categoryId = e.target.value;
-
-        const category = categories.find(
-            item => getCatId(item) === categoryId
-        );
+        const category = categories.find(item => getCatId(item) === categoryId);
 
         setEditForm(previous => ({
             ...previous,
@@ -958,10 +654,6 @@ function Dashboard({ onLogout }) {
             subcategories: []
         }));
     };
-
-    // =====================================
-    // SAVE EDITED PRODUCT
-    // =====================================
 
     const saveEditedProduct = async (e) => {
         e.preventDefault();
@@ -1026,21 +718,13 @@ function Dashboard({ onLogout }) {
                 const price = Number(size.price);
                 const offerPrice = Number(size.offerPrice);
 
-                if (
-                    !Number.isFinite(price) ||
-                    price <= 0 ||
-                    size.price === ""
-                ) {
+                if (!Number.isFinite(price) || price <= 0 || size.price === "") {
                     throw new Error(
                         `Enter a valid regular price for ${size.weight} ${editForm.unit}.`
                     );
                 }
 
-                if (
-                    !Number.isFinite(offerPrice) ||
-                    offerPrice <= 0 ||
-                    size.offerPrice === ""
-                ) {
+                if (!Number.isFinite(offerPrice) || offerPrice <= 0 || size.offerPrice === "") {
                     throw new Error(
                         `Enter a valid offer price for ${size.weight} ${editForm.unit}.`
                     );
@@ -1079,9 +763,7 @@ function Dashboard({ onLogout }) {
                     }
 
                     if (!Number.isFinite(price) || price < 0) {
-                        throw new Error(
-                            `Invalid price for add-on ${addon.name}.`
-                        );
+                        throw new Error(`Invalid price for add-on ${addon.name}.`);
                     }
 
                     return {
@@ -1136,9 +818,7 @@ function Dashboard({ onLogout }) {
                 image: editForm.image,
                 images: [
                     editForm.image,
-                    ...editForm.images.filter(
-                        image => image !== editForm.image
-                    )
+                    ...editForm.images.filter(image => image !== editForm.image)
                 ],
                 hasAddons: Boolean(editForm.hasAddons),
                 addons,
@@ -1148,7 +828,6 @@ function Dashboard({ onLogout }) {
                 status: editForm.status || "active",
                 updatedAt: new Date().toISOString()
             };
-
 
             const response = await fetch(
                 `${API_URL}/products/${editProduct.id}`,
@@ -1184,22 +863,11 @@ function Dashboard({ onLogout }) {
 
             closeEditModal();
             alert("Product updated successfully!");
-
-
         } catch (error) {
             console.error("Product update error:", error);
             alert(error.message || "Unable to update product.");
         }
     };
-
-    const editCategory = categories.find(
-        category => getCatId(category) === String(editForm?.categoryId || "")
-    );
-
-    const editSubcategories =
-        editCategory && typeof editCategory !== "string"
-            ? editCategory.subcategories || []
-            : [];
 
     // =====================================
     // MANAGE PRODUCTS
@@ -1209,6 +877,23 @@ function Dashboard({ onLogout }) {
     const [productCategoryFilter, setProductCategoryFilter] = useState("All");
     const [productStockFilter, setProductStockFilter] = useState("All");
     const [productSort, setProductSort] = useState("newest");
+
+    const getCategoryFilterNames = () => {
+        const names = new Map();
+
+        [
+            ...categories.map(getCatName),
+            ...products.map(product => product.category)
+        ]
+            .filter(Boolean)
+            .forEach(name => {
+                if (!names.has(normalizeName(name))) {
+                    names.set(normalizeName(name), name);
+                }
+            });
+
+        return Array.from(names.values());
+    };
 
     const filteredProducts = useMemo(() => {
         return products
@@ -1222,7 +907,8 @@ function Dashboard({ onLogout }) {
 
                 const matchesCategory =
                     productCategoryFilter === "All" ||
-                    product.category === productCategoryFilter;
+                    normalizeName(product.category) ===
+                    normalizeName(productCategoryFilter);
 
                 const stock = Number(product.stock ?? 0);
 
@@ -1244,9 +930,7 @@ function Dashboard({ onLogout }) {
                 }
 
                 if (productSort === "name") {
-                    return String(a.name || "").localeCompare(
-                        String(b.name || "")
-                    );
+                    return String(a.name || "").localeCompare(String(b.name || ""));
                 }
 
                 return 0;
@@ -1260,22 +944,16 @@ function Dashboard({ onLogout }) {
     ]);
 
     const renderManageProducts = () => {
-        const inStock = products.filter(
-            p => Number(p.stock || 0) > 5
-        ).length;
+        const inStock = products.filter(p => Number(p.stock || 0) > 5).length;
 
         const lowStock = products.filter(p => {
             const stock = Number(p.stock || 0);
             return stock > 0 && stock <= 5;
         }).length;
 
-        const outOfStock = products.filter(
-            p => Number(p.stock || 0) === 0
-        ).length;
+        const outOfStock = products.filter(p => Number(p.stock || 0) === 0).length;
 
-        const categoriesList = [
-            ...new Set(products.map(product => product.category).filter(Boolean))
-        ];
+        const categoriesList = getCategoryFilterNames();
 
         return (
             <div className="manage-products-page">
@@ -1543,10 +1221,6 @@ function Dashboard({ onLogout }) {
     const [customersLoading, setCustomersLoading] = useState(false);
     const [customersError, setCustomersError] = useState("");
 
-    // =====================================
-    // FETCH CUSTOMERS FROM USERS COLLECTION
-    // =====================================
-
     const fetchCustomers = async () => {
         try {
             setCustomersLoading(true);
@@ -1573,7 +1247,6 @@ function Dashboard({ onLogout }) {
                 : [];
 
             setCustomers(customerList);
-
         } catch (error) {
             console.error("Customer fetching error:", error);
             setCustomersError(error.message || "Unable to load customers.");
@@ -1582,14 +1255,10 @@ function Dashboard({ onLogout }) {
         }
     };
 
-    // Fetch customers when the admin dashboard loads
     useEffect(() => {
         if (!isAdmin) return;
-
         fetchCustomers();
     }, [isAdmin]);
-
-
 
     const renderCustomers = () => {
         const filteredCustomers = customers.filter(customer => {
@@ -1629,7 +1298,7 @@ function Dashboard({ onLogout }) {
                     <div className="customer-panel-header">
                         <div>
                             <h3>All Customers</h3>
-                            <p>  View customer details and contact information. </p>
+                            <p>View customer details and contact information.</p>
                         </div>
 
                         <div className="customer-search">
@@ -1761,7 +1430,6 @@ function Dashboard({ onLogout }) {
     const [inventoryCategory, setInventoryCategory] = useState("All");
     const [inventoryFilter, setInventoryFilter] = useState("All");
 
-
     const updateStock = async (product, amount) => {
         const newStock = Number(amount);
 
@@ -1805,13 +1473,11 @@ function Dashboard({ onLogout }) {
             );
 
             alert("Inventory updated successfully!");
-
         } catch (error) {
             console.error("Inventory update error:", error);
             alert(error.message);
         }
     };
-
 
     const renderInventory = () => {
         const totalStock = products.reduce(
@@ -1864,9 +1530,7 @@ function Dashboard({ onLogout }) {
                 ? { label: "Low Stock", className: "low-stock" }
                 : { label: "In Stock", className: "in-stock" };
 
-        const categoryNames = [
-            ...new Set(products.map(product => product.category).filter(Boolean))
-        ];
+        const categoryNames = getCategoryFilterNames();
 
         return (
             <div className="inventory-page">
@@ -1880,8 +1544,6 @@ function Dashboard({ onLogout }) {
                             Track products, monitor stock levels and manage inventory.
                         </p>
                     </div>
-
-                    {/* <div className="inventory-header-icon"></div> */}
                 </div>
 
                 <div className="inventory-stats-grid">
@@ -2391,16 +2053,9 @@ function Dashboard({ onLogout }) {
                     readStorage("konfizRegisteredCustomers", [])
                 );
             }
-
-            if (event.key === null || event.key === "konfizCategories") {
-                setCategories(readStorage("konfizCategories", []));
-            }
         };
 
         window.addEventListener("storage", handleStorageChange);
-        // if (event.key === null || event.key === "konfizCategories") {
-        //     setCategories(readStorage("konfizCategories", []));
-        // }
 
         return () => {
             window.removeEventListener("storage", handleStorageChange);
@@ -2434,18 +2089,33 @@ function Dashboard({ onLogout }) {
 
             case "Add Product":
                 return (
-                    <AddProduct
-                        onAddProduct={handleAddProduct}
-                        onCancel={() => selectPage("Dashboard")}
-                        categories={categories}
-                    />
+                    <>
+                        {categoriesError ? (
+                            <div className="empty-state">
+                                <strong>Unable to load categories.</strong>
+                                <span>{categoriesError}</span>
+
+                                <button type="button" onClick={fetchCategories}>
+                                    Retry
+                                </button>
+                            </div>
+                        ) : categoriesLoading ? (
+                            <p role="status">Loading categories...</p>
+                        ) : null}
+
+                        <AddProduct
+                            onAddProduct={handleAddProduct}
+                            onCancel={() => selectPage("Dashboard")}
+                            categories={categories}
+                        />
+                    </>
                 );
 
             case "Manage Products":
                 return renderManageProducts();
 
             case "Categories":
-                return renderCategories();
+                return <Category />;
 
             case "Inventory":
                 return renderInventory();
@@ -2502,8 +2172,7 @@ function Dashboard({ onLogout }) {
                         <button
                             key={item.name}
                             type="button"
-                            className={`sidebar-item ${activePage === item.name ? "active" : ""
-                                }`}
+                            className={`sidebar-item ${activePage === item.name ? "active" : ""}`}
                             onClick={() => selectPage(item.name)}
                         >
                             <span className="sidebar-icon">
@@ -2520,7 +2189,7 @@ function Dashboard({ onLogout }) {
                         type="button"
                         onClick={handleLogout}
                     >
-                        ↪ &nbsp; Logout
+                        ↪   Logout
                     </button>
                 </div>
             </aside>
@@ -2640,7 +2309,8 @@ function Dashboard({ onLogout }) {
                                                     return (
                                                         <label
                                                             key={id}
-                                                            className="subcategory-checkbox-item" >
+                                                            className="subcategory-checkbox-item"
+                                                        >
                                                             <input
                                                                 type="checkbox"
                                                                 checked={(
@@ -2652,7 +2322,8 @@ function Dashboard({ onLogout }) {
                                                                 }
                                                                 onChange={() =>
                                                                     handleEditSubcategoryToggle(id)
-                                                                } />
+                                                                }
+                                                            />
                                                             <span>
                                                                 {getSubName(subcategory)}
                                                             </span>

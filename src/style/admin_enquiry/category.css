@@ -1,0 +1,282 @@
+
+/* =====================================================
+   KONFiZ CATEGORY MANAGEMENT
+===================================================== */
+
+.category-management {
+    width: 100%;
+    padding: 24px;
+    color: #333;
+    box-sizing: border-box;
+}
+
+/* ================= HEADER ================= */
+
+.category-management .admin-page-header {
+    margin-bottom: 28px;
+}
+
+.category-management .admin-page-header h2 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #292929;
+    margin: 0 0 8px;
+}
+
+.category-management .admin-page-header p {
+    font-size: 14px;
+    color: #777;
+    margin: 0;
+}
+
+/* ================= FORM SECTIONS ================= */
+
+.category-form-section,
+.subcategory-form-section,
+.category-list-section {
+    background: #fff;
+    padding: 22px;
+    margin-bottom: 22px;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+}
+
+.category-management h3 {
+    font-size: 18px;
+    font-weight: 650;
+    margin: 0 0 18px;
+    color: #333;
+}
+
+/* ================= INPUT ROW ================= */
+
+.category-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.category-input-row input,
+.category-input-row select {
+    flex: 1;
+    min-width: 180px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.category-input-row input:focus,
+.category-input-row select:focus {
+    border-color: #e985a0;
+    box-shadow: 0 0 0 3px rgba(233, 133, 160, 0.12);
+}
+
+/* ================= BUTTONS ================= */
+
+.category-management button {
+    min-height: 40px;
+    padding: 9px 17px;
+    border: none;
+    border-radius: 7px;
+    background: #e985a0;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.category-management button:hover {
+    background: #d96d8c;
+    transform: translateY(-1px);
+}
+
+.category-management button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ================= CATEGORY CARD ================= */
+
+.category-list-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.category-list-section h3 {
+    margin-bottom: 5px;
+}
+
+.category-card {
+    border: 1px solid #eee;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fffdfd;
+}
+
+.category-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 16px 18px;
+    background: #fff4f6;
+    border-bottom: 1px solid #f3e2e6;
+}
+
+.category-card-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #333;
+}
+
+.category-card-header button {
+    background: #fff;
+    color: #d95370;
+    border: 1px solid #f0c4cf;
+    min-height: 34px;
+    padding: 6px 13px;
+}
+
+.category-card-header button:hover {
+    background: #d95370;
+    color: #fff;
+}
+
+/* ================= SUBCATEGORY LIST ================= */
+
+.subcategory-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 18px;
+}
+
+.subcategory-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 8px 13px;
+    border: 1px solid #eee;
+    border-radius: 7px;
+    background: #fff;
+}
+
+.subcategory-item span {
+    font-size: 13px;
+    color: #555;
+    font-weight: 500;
+}
+
+.subcategory-item button {
+    min-height: 27px;
+    padding: 4px 9px;
+    font-size: 11px;
+    background: #fff0f2;
+    color: #d95370;
+}
+
+.subcategory-item button:hover {
+    background: #d95370;
+    color: #fff;
+}
+
+/* ================= EMPTY STATE ================= */
+
+.category-list-section > p {
+    color: #888;
+    font-size: 14px;
+    text-align: center;
+    padding: 25px 10px;
+}
+
+.subcategory-list small {
+    color: #999;
+    font-size: 12px;
+}
+
+/* ================= ERROR MESSAGE ================= */
+
+.category-management .error-message {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    background: #fff0f0;
+    border: 1px solid #ffd1d1;
+    border-radius: 8px;
+    color: #c0392b;
+    font-size: 13px;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 768px) {
+    .category-management {
+        padding: 15px;
+    }
+
+    .category-management .admin-page-header h2 {
+        font-size: 22px;
+    }
+
+    .category-form-section,
+    .subcategory-form-section,
+    .category-list-section {
+        padding: 16px;
+    }
+
+    .category-input-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .category-input-row input,
+    .category-input-row select {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .category-input-row button {
+        width: 100%;
+    }
+
+    .category-card-header {
+        padding: 13px;
+    }
+
+    .subcategory-list {
+        padding: 12px;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .category-management {
+        padding: 10px;
+    }
+
+    .category-card-header h4 {
+        font-size: 14px;
+    }
+
+    .subcategory-item {
+        width: 100%;
+        justify-content: space-between;
+        box-sizing: border-box;
+    }
+}

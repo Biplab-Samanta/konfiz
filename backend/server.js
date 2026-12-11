@@ -13,6 +13,7 @@ const authApi = require("./routes/auth");
 const couponRoutes = require("./routes/coupon");
 const orderRoutes = require("./routes/order");
 const franchiseRoutes = require("./routes/franchise");
+const categoryRoutes = require("./routes/categoryRoutes.js"); // NEW
 
 const app = express();
 
@@ -42,12 +43,12 @@ app.use(cors({
 // =============================================
 
 app.use(express.json({
-    limit: "30mb"
+    limit: "100mb"
 }));
 
 app.use(express.urlencoded({
     extended: true,
-    limit: "30mb"
+    limit: "100mb"
 }));
 
 app.use(cookieParser());
@@ -84,8 +85,10 @@ app.use("/api/coupons", couponRoutes);
 
 app.use("/api/orders", orderRoutes);
 
-// FRANCHISE API
 app.use("/api/franchise", franchiseRoutes);
+
+// CATEGORY API
+app.use("/api/categories", categoryRoutes);
 
 // =============================================
 // GLOBAL ERROR HANDLER
@@ -124,6 +127,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     console.log("Coupon API: /api/coupons");
     console.log("Order API: /api/orders");
     console.log("Franchise API: /api/franchise");
+    console.log("Category API: /api/categories");
 
     console.log("------------------------------------");
 });

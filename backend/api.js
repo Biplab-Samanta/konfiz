@@ -5,9 +5,7 @@ const ReachOut = require("./models/ReachOut");
 
 const router = express.Router();
 
-// =====================================
 // PRODUCT MODEL
-// =====================================
 const productSchema = new mongoose.Schema(
     {
         name: {
@@ -34,9 +32,7 @@ const Product =
     mongoose.models.Product ||
     mongoose.model("Product", productSchema);
 
-// =====================================
 // COMMON HELPERS
-// =====================================
 
 const checkDatabase = (res) => {
     if (mongoose.connection.readyState !== 1) {
@@ -72,23 +68,102 @@ router.get("/health", (req, res) => {
     });
 });
 
-// =====================================
 // GET ALL PRODUCTS
-// GET /api/products
+
+
+// =====================================
+// GET PRODUCTS WITH PAGINATION
+// GET /api/products?page=1&limit=24
 // =====================================
 
 router.get("/products", async (req, res) => {
     try {
         if (!checkDatabase(res)) return;
 
-        const products = await Product.find().sort({
-            createdAt: -1,
-            _id: -1
-        });
+        // Pagination parameters
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(
+            100,
+            Math.max(1, parseInt(req.query.limit, 10) || 24)
+        );
+
+        const skip = (page - 1) * limit;
+
+        // Optional filters
+        const filter = {};
+
+        if (req.query.category) {
+            filter.category = req.query.category;
+        }
+
+        if (req.query.categoryId) {
+            filter.categoryId = req.query.categoryId;
+        }
+
+        if (req.query.subcategory) {
+            filter.subcategory = req.query.subcategory;
+        }
+
+        if (req.query.subcategoryId) {
+            filter.subcategoryIds = req.query.subcategoryId;
+        }
+
+        if (req.query.inStock === "true") {
+            filter.stock = { $gt: 0 };
+        }
+
+        if (req.query.search) {
+            const search = String(req.query.search).trim();
+
+            if (search) {
+                const escapedSearch = search.replace(
+                    /[.*+?^${}()|[\]\\]/g,
+                    "\\$&"
+                );
+
+                filter.$or = [
+                    { name: { $regex: escapedSearch, $options: "i" } },
+                    { sku: { $regex: escapedSearch, $options: "i" } },
+                    { flavour: { $regex: escapedSearch, $options: "i" } },
+                    { category: { $regex: escapedSearch, $options: "i" } },
+                    { subcategory: { $regex: escapedSearch, $options: "i" } }
+                ];
+            }
+        }
+
+        // Sorting
+        const sortOptions = {
+            newest: { createdAt: -1, _id: -1 },
+            oldest: { createdAt: 1, _id: 1 },
+            name_asc: { name: 1, _id: 1 },
+            name_desc: { name: -1, _id: -1 },
+            price_low: { "sizes.0.price": 1, _id: 1 },
+            price_high: { "sizes.0.price": -1, _id: -1 }
+        };
+
+        const sort = sortOptions[req.query.sort] || sortOptions.newest;
+
+        // Fetch current page and total count
+        const [products, totalProducts] = await Promise.all([
+            Product.find(filter)
+                .sort(sort)
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+
+            Product.countDocuments(filter)
+        ]);
+
+        const totalPages = Math.ceil(totalProducts / limit);
 
         return res.json({
             success: true,
             count: products.length,
+            totalProducts,
+            currentPage: page,
+            totalPages,
+            limit,
+            hasMore: page < totalPages,
             products
         });
 
@@ -101,6 +176,7 @@ router.get("/products", async (req, res) => {
         });
     }
 });
+
 
 // =====================================
 // ADD PRODUCT

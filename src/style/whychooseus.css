@@ -1,9 +1,15 @@
-
 .why-choose-section {
     width: 100%;
     padding: 75px 6%;
-    background: #fffaf5;
     box-sizing: border-box;
+
+    /* background:
+        linear-gradient(rgb(156 154 152 / 78%),
+            rgb(159 157 154 / 43%)),
+        url("../images/gallery/ice_cream_6.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed; */
 }
 
 /* Heading */
@@ -55,12 +61,12 @@
     border-radius: 18px;
     border: 1px solid #f4e9e5;
     transition: all 0.3s ease;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.03);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.03);
 }
 
 .why-choose-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
     border-color: #f3a3b5;
 }
 

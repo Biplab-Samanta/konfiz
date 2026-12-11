@@ -560,20 +560,57 @@ button.navbar-cart-button {
     transform: rotate(180deg);
 }
 
+
+/* ================= MOBILE SUBMENU GRID ================= */
+
 .mobile-submenu {
-    display: flex;
-    flex-direction: column;
-
-    padding: 6px 0 12px 15px;
-
-    background: #fafafa;
-    border-left: 2px solid #d92768;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 10px;
+    margin: 0 0 10px;
+    border-radius: 0 0 8px 8px;
 }
 
 .mobile-submenu a {
-    padding: 11px 12px;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    padding: 10px 12px;
+
+    background: #fff;
+    border: 1px solid #f0e5e8;
+    border-radius: 7px;
+
     color: #666;
     font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+
+    transition: all 0.25s ease;
+}
+
+.mobile-submenu a:hover,
+.mobile-submenu a:active {
+    background: #fff0f3;
+    border-color: #d92768;
+    color: #d92768;
+}
+
+/* Smaller mobile screens */
+@media (max-width: 360px) {
+    .mobile-submenu {
+        gap: 7px;
+        padding: 10px 7px;
+    }
+
+    .mobile-submenu a {
+        padding: 9px 7px;
+        font-size: 12px;
+    }
 }
 
 /* ================= MOBILE ACCOUNT ================= */

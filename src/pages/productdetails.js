@@ -591,13 +591,13 @@ function ProductDetails() {
 
                         <div className="pd-image-panel">
 
-                            <div className="pd-gallery-topline">
+                            {/* <div className="pd-gallery-topline">
                                 <span>
                                     {String(activeImage + 1).padStart(2, "0")}
                                     {" / "}
                                     {String(images.length).padStart(2, "0")}
                                 </span>
-                            </div>
+                            </div> */}
 
                             <button
                                 type="button"

@@ -9,27 +9,27 @@ import DynamicIcon from "../components/dynamicIcon.js";
 import { API_URL } from "../config/api.js";
 
 // =====================================
-// PERFORMANCE FIX: SHARED PRODUCT CACHE
-// Prevents duplicate requests during StrictMode
-// and quick component remounts.
+// PRODUCT PERFORMANCE SETTINGS
 // =====================================
 
-const PRODUCT_CACHE_TIME = 30 * 1000;
+const PRODUCT_CACHE_TIME = 60 * 1000;
+const PRODUCTS_PER_PAGE = 24;
 
 let productsCache = null;
 let productsCacheTime = 0;
 let productsRequestPromise = null;
 
-const fetchProductsOnce = async () => {
-    // Return recently loaded products.
-    if (
-        productsCache &&
-        Date.now() - productsCacheTime < PRODUCT_CACHE_TIME
-    ) {
-        return productsCache;
-    }
+// =====================================
+// SHARED PRODUCT REQUEST
+// =====================================
 
-    // Reuse an existing request instead of starting another.
+const fetchProductsOnce = async () => {
+    const isCacheValid =
+        productsCache !== null &&
+        Date.now() - productsCacheTime < PRODUCT_CACHE_TIME;
+
+    if (isCacheValid) return productsCache;
+
     if (!productsRequestPromise) {
         productsRequestPromise = (async () => {
             const startedAt = performance.now();
@@ -39,9 +39,9 @@ const fetchProductsOnce = async () => {
 
                 const result = await response.json();
 
-                if (!response.ok || !result.success) {
+                if (!response.ok || result?.success === false) {
                     throw new Error(
-                        result.message || "Unable to load products."
+                        result?.message || "Unable to load products."
                     );
                 }
 
@@ -51,12 +51,16 @@ const fetchProductsOnce = async () => {
                 productsCacheTime = Date.now();
 
                 console.info(
-                    `KONFiZ products loaded: ${products.length} products in ${(
+                    `KONFiZ: ${products.length} products loaded in ${(
                         performance.now() - startedAt
                     ).toFixed(0)} ms`
                 );
 
                 return products;
+            } catch (error) {
+                productsCache = null;
+                productsCacheTime = 0;
+                throw error;
             } finally {
                 productsRequestPromise = null;
             }
@@ -67,7 +71,7 @@ const fetchProductsOnce = async () => {
 };
 
 // =====================================
-// HELPERS
+// GENERAL HELPERS
 // =====================================
 
 const makeSlug = (value = "") =>
@@ -79,16 +83,22 @@ const makeSlug = (value = "") =>
         .replace(/^-|-$/g, "");
 
 const getProductId = (product) =>
-    String(
-        product?._id ||
-        product?.id ||
-        product?.sku ||
-        ""
-    );
+    String(product?._id || product?.id || product?.sku || "");
+
+const getProductImage = (product) => {
+    const image =
+        product?.image ||
+        product?.images?.[0]?.url ||
+        product?.images?.[0] ||
+        product?.gallery?.[0]?.url ||
+        product?.gallery?.[0] ||
+        "";
+
+    return typeof image === "string" ? image : "";
+};
 
 const getCategoryName = (category) => {
     if (!category) return "";
-
     if (typeof category === "string") return category;
 
     return (
@@ -117,7 +127,6 @@ const getProductCategoryName = (product) =>
 
 const getSubcategoryName = (subcategory) => {
     if (!subcategory) return "";
-
     if (typeof subcategory === "string") return subcategory;
 
     return (
@@ -153,6 +162,28 @@ const getProductSubcategoryId = (product) =>
 
 const getAddonId = (addon) =>
     String(addon?.id ?? addon?._id ?? addon?.name ?? "");
+
+const normalizeList = (data, property) => {
+    if (Array.isArray(data)) return data;
+
+    if (Array.isArray(data?.[property])) {
+        return data[property];
+    }
+
+    if (Array.isArray(data?.data?.[property])) {
+        return data.data[property];
+    }
+
+    return [];
+};
+
+const safeParse = (value, fallback = []) => {
+    try {
+        return JSON.parse(value || JSON.stringify(fallback));
+    } catch {
+        return fallback;
+    }
+};
 
 // =====================================
 // CATEGORY DISPLAY ORDER
@@ -226,22 +257,27 @@ const getSelectedSizeOption = (product, weight) => {
 
     if (!Array.isArray(sizes) || sizes.length === 0) return null;
 
-    return sizes.find((option) => {
-        if (option === null || option === undefined) {
-            return weight === null;
-        }
+    return (
+        sizes.find((option) => {
+            if (option === null || option === undefined) {
+                return weight === null;
+            }
 
-        const optionWeight =
-            typeof option === "object"
-                ? option.weight ?? option.quantity ?? option.size
-                : option;
+            const optionWeight =
+                typeof option === "object"
+                    ? option.weight ?? option.quantity ?? option.size
+                    : option;
 
-        if (weight === null || weight === undefined) {
-            return optionWeight === null || optionWeight === undefined;
-        }
+            if (weight === null || weight === undefined) {
+                return (
+                    optionWeight === null ||
+                    optionWeight === undefined
+                );
+            }
 
-        return Number(optionWeight) === Number(weight);
-    }) || (weight === null ? sizes[0] : null);
+            return Number(optionWeight) === Number(weight);
+        }) || (weight === null ? sizes[0] : null)
+    );
 };
 
 const getBasePrice = (product, weight = null) => {
@@ -264,7 +300,6 @@ const getBasePrice = (product, weight = null) => {
 
 const getPriceDetails = (product, weight) => {
     const selectedOption = getSelectedSizeOption(product, weight);
-
     const regularPrice = getBasePrice(product, weight);
 
     const possibleOfferPrice =
@@ -328,28 +363,6 @@ const getStock = (product) => {
     }
 
     return true;
-};
-
-// =====================================
-// STORAGE HELPERS
-// =====================================
-
-const safeParse = (value, fallback = []) => {
-    try {
-        return JSON.parse(value || JSON.stringify(fallback));
-    } catch {
-        return fallback;
-    }
-};
-
-const normalizeList = (data, property) => {
-    if (Array.isArray(data)) return data;
-
-    if (Array.isArray(data?.[property])) {
-        return data[property];
-    }
-
-    return [];
 };
 
 // =====================================
@@ -417,49 +430,22 @@ function Product() {
 
     // =====================================
     // STORE DATA
-    // Products: MongoDB
-    // Categories/Subcategories: localStorage
+    // Products, categories and subcategories
+    // are fetched from MongoDB through API.
     // =====================================
 
     const [productData, setProductData] = useState([]);
     const [categories, setCategories] = useState([]);
     const [subcategories, setSubcategories] = useState([]);
+
     const [storeLoaded, setStoreLoaded] = useState(false);
+    const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+
     const [loadError, setLoadError] = useState("");
+    const [categoryLoadError, setCategoryLoadError] = useState("");
 
     useEffect(() => {
         let isMounted = true;
-
-        // =====================================
-        // LOCAL CATEGORIES
-        // =====================================
-
-        const loadLocalCategories = () => {
-            const savedCategories = safeParse(
-                localStorage.getItem("konfizCategories"),
-                []
-            );
-
-            const savedSubcategories = safeParse(
-                localStorage.getItem("konfizSubcategories"),
-                []
-            );
-
-            if (isMounted) {
-                setCategories(
-                    normalizeList(savedCategories, "categories")
-                );
-
-                setSubcategories(
-                    normalizeList(savedSubcategories, "subcategories")
-                );
-            }
-        };
-
-        // =====================================
-        // PERFORMANCE FIX:
-        // PRODUCTS API IS CALLED FIRST
-        // =====================================
 
         const loadProducts = async () => {
             try {
@@ -486,46 +472,55 @@ function Product() {
             }
         };
 
-        // Start product request first.
-        loadProducts();
+        const loadCategories = async () => {
+            try {
+                setCategoryLoadError("");
 
-        // Load local category information after starting products request.
-        loadLocalCategories();
+                const response = await fetch(`${API_URL}/categories`);
+                const result = await response.json();
 
-        const handleLocalStoreUpdate = () => {
-            loadLocalCategories();
+                if (!response.ok || result?.success === false) {
+                    throw new Error(
+                        result?.message || "Unable to load categories."
+                    );
+                }
+
+                const categoryList = normalizeList(
+                    result,
+                    "categories"
+                ).filter((category) => category.isActive !== false);
+
+                const subcategoryList = normalizeList(
+                    result,
+                    "subcategories"
+                );
+
+                if (isMounted) {
+                    setCategories(categoryList);
+                    setSubcategories(subcategoryList);
+                }
+            } catch (error) {
+                console.error("Category loading error:", error);
+
+                if (isMounted) {
+                    setCategories([]);
+                    setSubcategories([]);
+                    setCategoryLoadError(
+                        error.message || "Unable to load categories."
+                    );
+                }
+            } finally {
+                if (isMounted) {
+                    setCategoriesLoaded(true);
+                }
+            }
         };
 
-        window.addEventListener("storage", handleLocalStoreUpdate);
-        window.addEventListener("focus", handleLocalStoreUpdate);
-        window.addEventListener(
-            "konfizStoreUpdated",
-            handleLocalStoreUpdate
-        );
-        window.addEventListener(
-            "konfizSubcategoriesUpdated",
-            handleLocalStoreUpdate
-        );
+        loadProducts();
+        loadCategories();
 
         return () => {
             isMounted = false;
-
-            window.removeEventListener(
-                "storage",
-                handleLocalStoreUpdate
-            );
-            window.removeEventListener(
-                "focus",
-                handleLocalStoreUpdate
-            );
-            window.removeEventListener(
-                "konfizStoreUpdated",
-                handleLocalStoreUpdate
-            );
-            window.removeEventListener(
-                "konfizSubcategoriesUpdated",
-                handleLocalStoreUpdate
-            );
         };
     }, []);
 
@@ -546,6 +541,14 @@ function Product() {
 
     const [inStockOnly, setInStockOnly] = useState(false);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+    // =====================================
+    // PAGINATION
+    // =====================================
+
+    const [visibleCount, setVisibleCount] = useState(
+        PRODUCTS_PER_PAGE
+    );
 
     // =====================================
     // PRODUCT SELECTION
@@ -584,41 +587,6 @@ function Product() {
             })
             .filter(Boolean);
     }, [categories]);
-
-    // =====================================
-    // SCROLL TO CATEGORY HASH
-    // =====================================
-
-    useEffect(() => {
-        const categoryId = location.hash.slice(1);
-
-        if (!categoryId || !storeLoaded) return;
-
-        let attempts = 0;
-        let timer;
-
-        const scrollToCategory = () => {
-            const categoryElement = document.getElementById(categoryId);
-
-            if (categoryElement) {
-                categoryElement.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-                return;
-            }
-
-            attempts++;
-
-            if (attempts < 30) {
-                timer = setTimeout(scrollToCategory, 100);
-            }
-        };
-
-        timer = setTimeout(scrollToCategory, 100);
-
-        return () => clearTimeout(timer);
-    }, [location.hash, storeLoaded, productData]);
 
     // =====================================
     // NORMALIZE SUBCATEGORIES
@@ -705,6 +673,41 @@ function Product() {
     }, [categories, subcategories]);
 
     // =====================================
+    // SCROLL TO CATEGORY HASH
+    // =====================================
+
+    useEffect(() => {
+        const categoryId = location.hash.slice(1);
+
+        if (!categoryId || !storeLoaded) return;
+
+        let attempts = 0;
+        let timer;
+
+        const scrollToCategory = () => {
+            const categoryElement = document.getElementById(categoryId);
+
+            if (categoryElement) {
+                categoryElement.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+                return;
+            }
+
+            attempts++;
+
+            if (attempts < 30) {
+                timer = setTimeout(scrollToCategory, 100);
+            }
+        };
+
+        timer = setTimeout(scrollToCategory, 100);
+
+        return () => clearTimeout(timer);
+    }, [location.hash, storeLoaded, productData]);
+
+    // =====================================
     // CURRENT URL CATEGORY
     // =====================================
 
@@ -713,9 +716,11 @@ function Product() {
     const currentCategory = useMemo(() => {
         if (!normalizedUrlSlug) return null;
 
-        return normalizedCategories.find(
-            (category) => category.slug === normalizedUrlSlug
-        ) || null;
+        return (
+            normalizedCategories.find(
+                (category) => category.slug === normalizedUrlSlug
+            ) || null
+        );
     }, [normalizedCategories, normalizedUrlSlug]);
 
     // =====================================
@@ -728,17 +733,23 @@ function Product() {
         const name = getProductCategoryName(product);
 
         const categoryId =
-            product.categoryId ||
-            getCategoryId(product.category);
+            product?.categoryId ||
+            getCategoryId(product?.category) ||
+            (
+                typeof product?.category === "string"
+                    ? product.category
+                    : ""
+            );
 
-        if (
+        const matchesId =
             categoryId &&
-            String(categoryId) === String(category.id)
-        ) {
-            return true;
-        }
+            String(categoryId) === String(category.id);
 
-        return makeSlug(name) === category.slug;
+        const matchesName =
+            name &&
+            makeSlug(name) === category.slug;
+
+        return Boolean(matchesId || matchesName);
     };
 
     // =====================================
@@ -751,25 +762,25 @@ function Product() {
         const productSubcategoryId = getProductSubcategoryId(product);
         const productSubcategoryName = getProductSubcategoryName(product);
 
-        if (productSubcategoryId) {
-            return (
-                String(productSubcategoryId) ===
-                String(subcategory.id)
-            );
-        }
+        const matchesId =
+            productSubcategoryId &&
+            String(productSubcategoryId) === String(subcategory.id);
 
-        return (
-            makeSlug(productSubcategoryName) ===
-            subcategory.slug
-        );
+        const matchesName =
+            productSubcategoryName &&
+            makeSlug(productSubcategoryName) === subcategory.slug;
+
+        return Boolean(matchesId || matchesName);
     };
 
     const currentSubcategory = useMemo(() => {
         if (!selectedSubcategory) return null;
 
-        return normalizedSubcategories.find(
-            (item) => item.slug === selectedSubcategory
-        ) || null;
+        return (
+            normalizedSubcategories.find(
+                (item) => item.slug === selectedSubcategory
+            ) || null
+        );
     }, [normalizedSubcategories, selectedSubcategory]);
 
     // =====================================
@@ -886,10 +897,7 @@ function Product() {
             ...previous,
             [productId]: {
                 ...previous[productId],
-                quantity: Math.max(
-                    1,
-                    Number(quantity) || 1
-                )
+                quantity: Math.max(1, Number(quantity) || 1)
             }
         }));
     };
@@ -947,7 +955,7 @@ function Product() {
             productId,
             weight ?? "standard",
             addons.map((addon) => addon.id).sort().join("-") ||
-                "no-addon"
+            "no-addon"
         ].join("__");
 
         addProductToCart({
@@ -955,7 +963,7 @@ function Product() {
             cartItemId,
             productId,
             name: product.name,
-            image: product.image || null,
+            image: getProductImage(product) || null,
             category: getProductCategoryName(product),
             subcategory: getProductSubcategoryName(product),
             subcategoryId: getProductSubcategoryId(product),
@@ -966,7 +974,8 @@ function Product() {
             addonPrice,
             price: unitPrice,
             quantity,
-            totalPrice: unitPrice * quantity
+            totalPrice: unitPrice * quantity,
+            gstRate: Number(product.gstRate ?? 18)
         });
 
         closeAddonPopup();
@@ -1049,7 +1058,7 @@ function Product() {
                 {
                     id: productId,
                     name: product.name,
-                    image: product.image || "",
+                    image: getProductImage(product),
                     category: getProductCategoryName(product),
                     subcategory: getProductSubcategoryName(product),
                     price: Number(product.price) || 0,
@@ -1085,10 +1094,7 @@ function Product() {
         const searchTerm = search.trim().toLowerCase();
 
         let result = productData.filter((product) => {
-            const name = String(
-                product.name || ""
-            ).toLowerCase();
-
+            const name = String(product.name || "").toLowerCase();
             const description = String(
                 product.description || ""
             ).toLowerCase();
@@ -1108,9 +1114,19 @@ function Product() {
             const matchesUrlCategory =
                 productMatchesCategory(product, currentCategory);
 
+            const selectedCategoryObject = normalizedCategories.find(
+                (item) => item.slug === selectedCategory
+            );
+
             const matchesSelectedCategory =
                 !selectedCategory ||
-                makeSlug(category) === selectedCategory;
+                (
+                    selectedCategoryObject &&
+                    productMatchesCategory(
+                        product,
+                        selectedCategoryObject
+                    )
+                );
 
             const matchesSelectedSubcategory =
                 !currentSubcategory ||
@@ -1122,7 +1138,7 @@ function Product() {
             const matchesFlavour =
                 !selectedFlavour ||
                 flavour.toLowerCase() ===
-                    selectedFlavour.toLowerCase();
+                selectedFlavour.toLowerCase();
 
             const weights = getWeightOptions(product);
 
@@ -1208,6 +1224,7 @@ function Product() {
         currentSubcategory,
         categorySlug,
         storeLoaded,
+        normalizedCategories,
         selectedCategory,
         selectedFlavour,
         selectedSize,
@@ -1217,14 +1234,55 @@ function Product() {
     ]);
 
     // =====================================
-    // PERFORMANCE FIX:
-    // GROUP PRODUCTS ONLY ONCE
+    // RESET PAGINATION WHEN FILTERS CHANGE
+    // =====================================
+
+    useEffect(() => {
+        setVisibleCount(PRODUCTS_PER_PAGE);
+    }, [
+        search,
+        sort,
+        selectedCategory,
+        selectedSubcategory,
+        selectedFlavour,
+        selectedSize,
+        minPrice,
+        maxPrice,
+        inStockOnly,
+        categorySlug
+    ]);
+
+    // =====================================
+    // VISIBLE PRODUCTS
+    // =====================================
+
+    const visibleProducts = useMemo(() => {
+        return filteredProducts.slice(0, visibleCount);
+    }, [filteredProducts, visibleCount]);
+
+    const hasMoreProducts =
+        visibleCount < filteredProducts.length;
+
+    const remainingProducts =
+        Math.max(0, filteredProducts.length - visibleCount);
+
+    const loadMoreProducts = () => {
+        setVisibleCount((previous) =>
+            Math.min(
+                previous + PRODUCTS_PER_PAGE,
+                filteredProducts.length
+            )
+        );
+    };
+
+    // =====================================
+    // GROUP VISIBLE PRODUCTS
     // =====================================
 
     const groupedProducts = useMemo(() => {
         const groups = new Map();
 
-        filteredProducts.forEach((product) => {
+        visibleProducts.forEach((product) => {
             const categoryName =
                 getProductCategoryName(product) || "Other";
 
@@ -1255,7 +1313,7 @@ function Product() {
                 return indexA - indexB;
             }
         );
-    }, [filteredProducts]);
+    }, [visibleProducts]);
 
     const invalidCategory =
         Boolean(categorySlug) &&
@@ -1294,9 +1352,11 @@ function Product() {
 
     // =====================================
     // FILTER CONTENT
+    // Render as a function so it does not
+    // remount as a new React component.
     // =====================================
 
-    const FilterContent = () => (
+    const renderFilterContent = () => (
         <>
             <div className="filter-heading">
                 <h3>Filters</h3>
@@ -1344,18 +1404,24 @@ function Product() {
 
                 {normalizedSubcategories.length > 0 ? (
                     normalizedSubcategories
-                        .filter((subcategory) =>
-                            !selectedCategory ||
-                            subcategory.categoryId ===
-                                normalizedCategories.find(
-                                    (category) =>
-                                        category.slug === selectedCategory
-                                )?.id
-                        )
+                        .filter((subcategory) => {
+                            if (!selectedCategory) return true;
+
+                            const category = normalizedCategories.find(
+                                (item) =>
+                                    item.slug === selectedCategory
+                            );
+
+                            return (
+                                category &&
+                                String(subcategory.categoryId) ===
+                                String(category.id)
+                            );
+                        })
                         .map((subcategory) => (
                             <label
                                 className="filter-option"
-                                key={subcategory.id}
+                                key={`${subcategory.categoryId}-${subcategory.id}`}
                             >
                                 <input
                                     type="radio"
@@ -1520,6 +1586,7 @@ function Product() {
             </section>
 
             <main className="product-container product-main">
+
                 {/* EXPLORE COLLECTIONS */}
 
                 <section className="subcategory-section">
@@ -1532,6 +1599,117 @@ function Product() {
                             <h2>Explore Our Collections</h2>
                         </div>
                     </div>
+
+                    {/* CATEGORY BUTTONS */}
+
+                    {normalizedCategories.length > 0 && (
+                        <div className="quick-filter-section category-collection-list">
+                            <button
+                                type="button"
+                                className={
+                                    !selectedCategory
+                                        ? "quick-filter active"
+                                        : "quick-filter"
+                                }
+                                onClick={() => {
+                                    setSelectedCategory("");
+                                    setSelectedSubcategory("");
+                                }}
+                            >
+                                All Categories
+                            </button>
+
+                            {normalizedCategories.map((category) => (
+                                <button
+                                    type="button"
+                                    key={category.id}
+                                    className={
+                                        selectedCategory === category.slug
+                                            ? "quick-filter active"
+                                            : "quick-filter"
+                                    }
+                                    onClick={() => {
+                                        setSelectedCategory(
+                                            selectedCategory === category.slug
+                                                ? ""
+                                                : category.slug
+                                        );
+
+                                        setSelectedSubcategory("");
+                                    }}
+                                >
+                                    {category.name}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* SUBCATEGORY BUTTONS */}
+
+                    {normalizedSubcategories.length > 0 && (
+                        <div className="quick-filter-section subcategory-collection-list">
+                            <span>Subcategories:</span>
+
+                            {normalizedSubcategories
+                                .filter((subcategory) => {
+                                    if (!selectedCategory) return true;
+
+                                    const selectedCategoryObject =
+                                        normalizedCategories.find(
+                                            (category) =>
+                                                category.slug === selectedCategory
+                                        );
+
+                                    return (
+                                        selectedCategoryObject &&
+                                        String(subcategory.categoryId) ===
+                                        String(selectedCategoryObject.id)
+                                    );
+                                })
+                                .map((subcategory) => (
+                                    <button
+                                        type="button"
+                                        key={`${subcategory.categoryId}-${subcategory.id}`}
+                                        className={
+                                            selectedSubcategory === subcategory.slug
+                                                ? "quick-filter active"
+                                                : "quick-filter"
+                                        }
+                                        onClick={() => {
+                                            setSelectedSubcategory(
+                                                selectedSubcategory === subcategory.slug
+                                                    ? ""
+                                                    : subcategory.slug
+                                            );
+                                        }}
+                                    >
+                                        {subcategory.name}
+                                    </button>
+                                ))}
+                        </div>
+                    )}
+
+                    {/* LOADING / ERROR / EMPTY STATES */}
+
+                    {!categoriesLoaded && (
+                        <p className="filter-hint">
+                            Loading categories...
+                        </p>
+                    )}
+
+                    {categoriesLoaded && categoryLoadError && (
+                        <p className="filter-hint">
+                            Unable to load categories: {categoryLoadError}
+                        </p>
+                    )}
+
+                    {categoriesLoaded &&
+                        !categoryLoadError &&
+                        normalizedCategories.length === 0 && (
+                            <p className="filter-hint">
+                                No active categories found.
+                            </p>
+                        )}
                 </section>
 
                 {/* SEARCH */}
@@ -1610,13 +1788,15 @@ function Product() {
                 {/* PRODUCTS AND SIDEBAR */}
 
                 <section className="shop-layout">
+
                     {/* DESKTOP SIDEBAR */}
 
                     <aside className="product-filter-sidebar">
-                        <FilterContent />
+                        {renderFilterContent()}
                     </aside>
 
                     <div className="product-results">
+
                         {/* TOOLBAR */}
 
                         <div className="results-toolbar">
@@ -1628,7 +1808,12 @@ function Product() {
                                 </h2>
 
                                 <p>
-                                    Showing {filteredProducts.length} products
+                                    Showing{" "}
+                                    {Math.min(
+                                        visibleCount,
+                                        filteredProducts.length
+                                    )}{" "}
+                                    of {filteredProducts.length} products
                                 </p>
                             </div>
 
@@ -1684,16 +1869,18 @@ function Product() {
                             maxPrice ||
                             inStockOnly) && (
                             <div className="active-filter-list">
+
                                 {selectedCategory && (
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            setSelectedCategory("")
-                                        }
+                                        onClick={() => {
+                                            setSelectedCategory("");
+                                            setSelectedSubcategory("");
+                                        }}
                                     >
                                         {normalizedCategories.find(
-                                            (c) =>
-                                                c.slug === selectedCategory
+                                            (category) =>
+                                                category.slug === selectedCategory
                                         )?.name || selectedCategory} ×
                                     </button>
                                 )}
@@ -1788,18 +1975,17 @@ function Product() {
                                                 const productId =
                                                     getProductId(product);
 
+                                                const productImage =
+                                                    getProductImage(product);
+
                                                 const weightOptions =
                                                     getWeightOptions(product);
 
                                                 const selectedWeight =
                                                     selections[productId]?.weight !==
-                                                    undefined
+                                                        undefined
                                                         ? selections[productId].weight
                                                         : weightOptions[0];
-
-                                                const quantity =
-                                                    selections[productId]?.quantity ||
-                                                    1;
 
                                                 const priceDetails =
                                                     getPriceDetails(
@@ -1839,9 +2025,9 @@ function Product() {
                                                                 }
                                                             }}
                                                         >
-                                                            {product.image ? (
+                                                            {productImage ? (
                                                                 <img
-                                                                    src={product.image}
+                                                                    src={productImage}
                                                                     alt={
                                                                         product.name ||
                                                                         "KONFiZ ice cream"
@@ -1854,8 +2040,6 @@ function Product() {
                                                                     🍨
                                                                 </div>
                                                             )}
-
-                                                            {/* PREMIUM BADGE */}
 
                                                             {(product.isPremium ||
                                                                 product.premium ||
@@ -1884,9 +2068,7 @@ function Product() {
                                                                         : "Add to wishlist"
                                                                 }
                                                             >
-                                                                {inWishlist
-                                                                    ? "♥"
-                                                                    : "♡"}
+                                                                {inWishlist ? "♥" : "♡"}
                                                             </button>
 
                                                             {/* ADD TO CART */}
@@ -1928,9 +2110,7 @@ function Product() {
 
                                                                 <strong className="product-price-current">
                                                                     ₹
-                                                                    {priceDetails.sellingPrice.toFixed(
-                                                                        2
-                                                                    )}
+                                                                    {priceDetails.sellingPrice.toFixed(2)}
                                                                 </strong>
                                                             </div>
                                                         </div>
@@ -1943,13 +2123,46 @@ function Product() {
                             )}
                         </div>
 
+                        {/* LOAD MORE */}
+
+                        {storeLoaded && hasMoreProducts && (
+                            <div
+                                className="load-more-wrapper"
+                                style={{
+                                    display: "flex",
+                                    justifyContent: "center",
+                                    alignItems: "center",
+                                    flexDirection: "column",
+                                    gap: "10px",
+                                    padding: "30px 0"
+                                }}
+                            >
+                                <p>
+                                    {remainingProducts} more products available
+                                </p>
+
+                                <button
+                                    type="button"
+                                    className="load-more-products"
+                                    onClick={loadMoreProducts}
+                                    style={{
+                                        padding: "12px 30px",
+                                        border: "none",
+                                        borderRadius: "30px",
+                                        cursor: "pointer",
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    Load More Products
+                                </button>
+                            </div>
+                        )}
+
                         {/* EMPTY STATE */}
 
                         {storeLoaded &&
                             filteredProducts.length === 0 && (
                                 <div className="empty-products">
-                                    <div>🍦</div>
-
                                     <h3>
                                         {loadError
                                             ? "Unable to Load Products"
@@ -1982,9 +2195,10 @@ function Product() {
 
                         {!storeLoaded && (
                             <div className="empty-products">
-                                <div>🍦</div>
                                 <h3>Loading our delicious flavours...</h3>
-                                <p>Please wait while we fetch our products.</p>
+                                <p>
+                                    Please wait while we fetch our products.
+                                </p>
                             </div>
                         )}
                     </div>
@@ -2018,7 +2232,7 @@ function Product() {
                         </div>
 
                         <div className="filter-drawer-content">
-                            <FilterContent />
+                            {renderFilterContent()}
                         </div>
 
                         <div className="filter-drawer-footer">
@@ -2067,9 +2281,9 @@ function Product() {
                         <p>Choose your favourite toppings.</p>
 
                         <div className="addon-modal-product">
-                            {addonPopup.product.image && (
+                            {getProductImage(addonPopup.product) && (
                                 <img
-                                    src={addonPopup.product.image}
+                                    src={getProductImage(addonPopup.product)}
                                     alt={addonPopup.product.name}
                                 />
                             )}

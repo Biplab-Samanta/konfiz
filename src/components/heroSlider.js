@@ -159,9 +159,11 @@ function HeroSlider() {
                             {slide.button}
                             <span>↗</span>
                         </button>
-                          <Link to="/franchise" className="primary-btn">
+                        
+                          <Link to="/franchise" className="franchise-btn primary-btn">
                             Become a Franchise Partner →
-                        </Link>
+                          </Link>
+
                     </div>
 
                     {/* Right side message */}

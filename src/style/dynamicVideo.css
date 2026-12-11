@@ -1,7 +1,6 @@
 
 .dynamic-video-section {
     width: 100%;
-    /* padding: 60px 8%; */
     box-sizing: border-box;
 }
 
@@ -78,15 +77,7 @@
     transform: translateY(-3px);
 }
 
-/* BANNER LAYOUT */
 
-/* .dynamic-video-section.banner {
-    padding: 35px 8%;
-} */
-
-/* .dynamic-video-section.banner .dynamic-video-wrapper {
-    border-radius: 18px;
-} */
 
 /* SPLIT LAYOUT */
 
@@ -109,10 +100,6 @@
 /* RESPONSIVE */
 
 @media (max-width: 650px) {
-
-    .dynamic-video-section {
-        padding: 35px 5%;
-    }
 
     .dynamic-video-section.banner {
         padding: 25px 5%;

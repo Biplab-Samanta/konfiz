@@ -4,7 +4,6 @@ import React from "react";
 
 import Navbar from "../components/navber";
 import Footer from "../components/footer";
-import imageSchema from "../data/imageschema";
 
 import "../../src/App.css";
 import "../style/weMakeYouSell.css";
