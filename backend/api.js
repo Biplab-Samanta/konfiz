@@ -2,6 +2,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const ReachOut = require("./models/ReachOut");
+const { saveProductImage } = require("./utils/imageHelper");
 
 const router = express.Router();
 

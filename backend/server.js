@@ -14,6 +14,7 @@ const couponRoutes = require("./routes/coupon");
 const orderRoutes = require("./routes/order");
 const franchiseRoutes = require("./routes/franchise");
 const categoryRoutes = require("./routes/categoryRoutes.js"); // NEW
+const path = require("path");
 
 const app = express();
 
@@ -52,6 +53,15 @@ app.use(express.urlencoded({
 }));
 
 app.use(cookieParser());
+
+// =============================================
+// SERVE PRODUCT IMAGES
+// =============================================
+
+app.use(
+    "/uploads",
+    express.static(path.join(__dirname, "uploads"))
+);
 
 // =============================================
 // HEALTH CHECK

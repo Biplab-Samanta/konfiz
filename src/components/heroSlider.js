@@ -7,15 +7,14 @@ import imageSchema from "../data/imageschema";
 // SLIDER CONTENT
 const slides = [
     {
-        eyebrow: "Delightful Creamy",
-        title: "ICE CREAM",
-        subtitle: "Made With Love!",
+        eyebrow: "Italian style Indian Gelato",
+        title: "ITALIAN GELATO",
+        subtitle: "Pure Milk Delicacy!",
         description:
-            "Indulge in our handcrafted ice cream made with rich ingredients, bold flavours, and pure creamy bliss.",
+            "Rich creamy gelato, made with pure milk, natural ingredients and real-fruit flavours. Freshly made to bring you a little taste of happiness in every scoop",
         image: imageSchema.images.slider[0].src,
         imageAlt: imageSchema.images.slider[0].alt,
-        button: "Buy Now",
-        social: "100+",
+        button: "Order Now",
     },
     {
         eyebrow: "A Little Scoop Of Joy",
@@ -25,8 +24,8 @@ const slides = [
             "Discover exciting flavours, delicious combinations and unforgettable moments with every scoop.",
         image: imageSchema.images.slider[1].src,
         imageAlt: imageSchema.images.slider[1].alt,
-        button: "Explore Flavours",
-        social: "100+",
+        button: "Order Now",
+
     },
     {
         eyebrow: "Happiness In Every Bite",
@@ -36,8 +35,8 @@ const slides = [
             "From creamy classics to delightful new creations, there is always a reason to treat yourself.",
         image: imageSchema.images.slider[2].src,
         imageAlt: imageSchema.images.slider[2].alt,
-        button: "Shop Now",
-        social: "100+",
+        button: "Order Now",
+
     },
 ];
 
@@ -159,10 +158,10 @@ function HeroSlider() {
                             {slide.button}
                             <span>↗</span>
                         </button>
-                        
-                          <Link to="/franchise" className="franchise-btn primary-btn">
+
+                        <Link to="/franchise" className="franchise-btn primary-btn">
                             Become a Franchise Partner →
-                          </Link>
+                        </Link>
 
                     </div>
 
@@ -177,18 +176,6 @@ function HeroSlider() {
                         </div>
                     </div>
 
-                    {/* Customer social proof */}
-                    <div className="hero-social-card">
-                        <div className="hero-avatar-list">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                        </div>
-
-                        <div className="hero-social-count">
-                            {slide.social}
-                        </div>
-                    </div>
 
                 </div>
 
@@ -216,21 +203,8 @@ function HeroSlider() {
                     </div>
 
                     <button
-                        onClick={nextSlide}  aria-label="Next slide" >  → </button>
+                        onClick={nextSlide} aria-label="Next slide" >  → </button>
                 </div>
-
-                {/* Scroll animation */}
-                <a
-                    href="#products"
-                    className="hero-scroll-button"
-                    aria-label="Scroll to products"
-                >
-                    <span className="hero-scroll-cream">
-                        <span></span>
-                    </span>
-                    <small>SCROLL DOWN</small>
-                </a>
-
             </div>
         </section>
     );

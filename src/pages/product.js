@@ -36,7 +36,6 @@ const fetchProductsOnce = async () => {
 
             try {
                 const response = await fetch(`${API_URL}/products`);
-
                 const result = await response.json();
 
                 if (!response.ok || result?.success === false) {
@@ -430,13 +429,10 @@ function Product() {
 
     // =====================================
     // STORE DATA
-    // Products, categories and subcategories
-    // are fetched from MongoDB through API.
     // =====================================
 
     const [productData, setProductData] = useState([]);
     const [categories, setCategories] = useState([]);
-    const [subcategories, setSubcategories] = useState([]);
 
     const [storeLoaded, setStoreLoaded] = useState(false);
     const [categoriesLoaded, setCategoriesLoaded] = useState(false);
@@ -472,39 +468,39 @@ function Product() {
             }
         };
 
+
         const loadCategories = async () => {
             try {
                 setCategoryLoadError("");
 
-                const response = await fetch(`${API_URL}/categories`);
+                const response = await fetch(`${API_URL}/categories`, {
+                    method: "GET",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+
                 const result = await response.json();
 
                 if (!response.ok || result?.success === false) {
                     throw new Error(
-                        result?.message || "Unable to load categories."
+                        result?.message || "Failed to load categories"
                     );
                 }
 
-                const categoryList = normalizeList(
-                    result,
-                    "categories"
-                ).filter((category) => category.isActive !== false);
-
-                const subcategoryList = normalizeList(
-                    result,
-                    "subcategories"
+                const activeCategories = (result.categories || []).filter(
+                    (category) => category.isActive !== false
                 );
 
                 if (isMounted) {
-                    setCategories(categoryList);
-                    setSubcategories(subcategoryList);
+                    setCategories(activeCategories);
                 }
             } catch (error) {
                 console.error("Category loading error:", error);
 
                 if (isMounted) {
                     setCategories([]);
-                    setSubcategories([]);
                     setCategoryLoadError(
                         error.message || "Unable to load categories."
                     );
@@ -515,6 +511,7 @@ function Product() {
                 }
             }
         };
+
 
         loadProducts();
         loadCategories();
@@ -534,8 +531,6 @@ function Product() {
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedSubcategory, setSelectedSubcategory] = useState("");
     const [selectedFlavour, setSelectedFlavour] = useState("");
-    const [selectedSize, setSelectedSize] = useState("");
-
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
 
@@ -550,15 +545,11 @@ function Product() {
         PRODUCTS_PER_PAGE
     );
 
-    // =====================================
     // PRODUCT SELECTION
-    // =====================================
 
-    const [selections, setSelections] = useState({});
+    const [selections] = useState({});
 
-    // =====================================
     // ADD-ON POPUP
-    // =====================================
 
     const [addonPopup, setAddonPopup] = useState({
         open: false,
@@ -568,113 +559,102 @@ function Product() {
         addons: []
     });
 
-    // =====================================
     // NORMALIZE CATEGORIES
-    // =====================================
 
     const normalizedCategories = useMemo(() => {
         return categories
             .map((item, index) => {
                 const name = getCategoryName(item);
+
                 if (!name) return null;
 
+                const categoryId =
+                    getCategoryId(item) || `category_${index}`;
+
                 return {
-                    id: getCategoryId(item) || `category_${index}`,
+                    id: categoryId,
+                    _id: categoryId,
                     name,
                     slug: makeSlug(item.slug || name),
-                    description: item.description || item.details || ""
+                    description: item.description || item.details || "",
+
+                    subcategories: (
+                        Array.isArray(item.subcategories)
+                            ? item.subcategories
+                            : []
+                    )
+                        .map((subcategory, subIndex) => {
+                            const subcategoryName =
+                                getSubcategoryName(subcategory);
+
+                            if (!subcategoryName) return null;
+
+                            const subcategoryId =
+                                getSubcategoryId(subcategory) ||
+                                `subcategory_${index}_${subIndex}`;
+
+                            return {
+                                id: subcategoryId,
+                                _id: subcategoryId,
+                                name: subcategoryName,
+                                slug: makeSlug(
+                                    subcategory.slug || subcategoryName
+                                ),
+                                image:
+                                    subcategory.image ||
+                                    subcategory.imageUrl ||
+                                    subcategory.thumbnail ||
+                                    ""
+                            };
+                        })
+                        .filter(Boolean)
                 };
             })
             .filter(Boolean);
     }, [categories]);
 
-    // =====================================
     // NORMALIZE SUBCATEGORIES
-    // =====================================
 
     const normalizedSubcategories = useMemo(() => {
-        const nestedSubcategories = categories.flatMap((category) => {
-            if (!category || typeof category !== "object") return [];
+        return normalizedCategories.flatMap((category) =>
+            category.subcategories.map((subcategory) => ({
+                ...subcategory,
+                categoryId: category.id,
+                categoryName: category.name
+            }))
+        );
+    }, [normalizedCategories]);
 
-            const categoryId = getCategoryId(category);
-            const categoryName = getCategoryName(category);
+    // SELECTED CATEGORY OBJECT
 
-            const children = Array.isArray(category.subcategories)
-                ? category.subcategories
-                : [];
+    const selectedCategoryObject = useMemo(() => {
+        if (!selectedCategory) return null;
 
-            return children
-                .map((item, index) => {
-                    const name = getSubcategoryName(item);
-                    if (!name) return null;
+        return (
+            normalizedCategories.find(
+                (category) => category.slug === selectedCategory
+            ) || null
+        );
+    }, [normalizedCategories, selectedCategory]);
 
-                    const id =
-                        getSubcategoryId(item) ||
-                        `${categoryId || makeSlug(categoryName)}-${index}`;
+    // SUBCATEGORIES FOR SELECTED CATEGORY
 
-                    return {
-                        id,
-                        name,
-                        slug: makeSlug(item?.slug || name),
-                        categoryId,
-                        categoryName,
-                        image:
-                            item?.image ||
-                            item?.imageUrl ||
-                            item?.thumbnail ||
-                            ""
-                    };
-                })
-                .filter(Boolean);
-        });
+    const availableSubcategories = useMemo(() => {
+        if (!selectedCategoryObject) return normalizedSubcategories;
 
-        const separateSubcategories = subcategories
-            .map((item, index) => {
-                const name = getSubcategoryName(item);
-                if (!name) return null;
-
-                return {
-                    id:
-                        getSubcategoryId(item) ||
-                        `subcategory_${index}`,
-                    name,
-                    slug: makeSlug(item.slug || name),
-                    categoryId: String(
-                        item.categoryId ??
-                        getCategoryId(item.category) ??
-                        ""
-                    ),
-                    categoryName: getCategoryName(item.category),
-                    image:
-                        item.image ||
-                        item.imageUrl ||
-                        item.thumbnail ||
-                        ""
-                };
+        return selectedCategoryObject.subcategories.map(
+            (subcategory) => ({
+                ...subcategory,
+                categoryId: selectedCategoryObject.id,
+                categoryName: selectedCategoryObject.name
             })
-            .filter(Boolean);
+        );
+    }, [
+        normalizedSubcategories,
+        selectedCategoryObject
+    ]);
 
-        const combined = [
-            ...nestedSubcategories,
-            ...separateSubcategories
-        ];
-
-        const unique = new Map();
-
-        combined.forEach((item) => {
-            const key = `${item.categoryId}__${item.slug}`;
-
-            if (!unique.has(key)) {
-                unique.set(key, item);
-            }
-        });
-
-        return Array.from(unique.values());
-    }, [categories, subcategories]);
-
-    // =====================================
     // SCROLL TO CATEGORY HASH
-    // =====================================
 
     useEffect(() => {
         const categoryId = location.hash.slice(1);
@@ -707,9 +687,7 @@ function Product() {
         return () => clearTimeout(timer);
     }, [location.hash, storeLoaded, productData]);
 
-    // =====================================
     // CURRENT URL CATEGORY
-    // =====================================
 
     const normalizedUrlSlug = makeSlug(categorySlug || "");
 
@@ -723,9 +701,7 @@ function Product() {
         );
     }, [normalizedCategories, normalizedUrlSlug]);
 
-    // =====================================
     // CATEGORY MATCHING
-    // =====================================
 
     const productMatchesCategory = (product, category) => {
         if (!category) return true;
@@ -741,34 +717,47 @@ function Product() {
                     : ""
             );
 
+        const selectedCategoryId =
+            category.id || category._id;
+
         const matchesId =
             categoryId &&
-            String(categoryId) === String(category.id);
+            selectedCategoryId &&
+            String(categoryId) === String(selectedCategoryId);
 
         const matchesName =
             name &&
-            makeSlug(name) === category.slug;
+            category.name &&
+            makeSlug(name) === makeSlug(category.name);
 
         return Boolean(matchesId || matchesName);
     };
 
-    // =====================================
     // SUBCATEGORY MATCHING
-    // =====================================
 
     const productMatchesSubcategory = (product, subcategory) => {
         if (!subcategory) return true;
 
-        const productSubcategoryId = getProductSubcategoryId(product);
-        const productSubcategoryName = getProductSubcategoryName(product);
+        const productSubcategoryId =
+            getProductSubcategoryId(product);
+
+        const productSubcategoryName =
+            getProductSubcategoryName(product);
+
+        const selectedSubcategoryId =
+            subcategory.id || subcategory._id;
 
         const matchesId =
             productSubcategoryId &&
-            String(productSubcategoryId) === String(subcategory.id);
+            selectedSubcategoryId &&
+            String(productSubcategoryId) ===
+            String(selectedSubcategoryId);
 
         const matchesName =
             productSubcategoryName &&
-            makeSlug(productSubcategoryName) === subcategory.slug;
+            subcategory.name &&
+            makeSlug(productSubcategoryName) ===
+            makeSlug(subcategory.name);
 
         return Boolean(matchesId || matchesName);
     };
@@ -777,15 +766,13 @@ function Product() {
         if (!selectedSubcategory) return null;
 
         return (
-            normalizedSubcategories.find(
+            availableSubcategories.find(
                 (item) => item.slug === selectedSubcategory
             ) || null
         );
-    }, [normalizedSubcategories, selectedSubcategory]);
+    }, [availableSubcategories, selectedSubcategory]);
 
-    // =====================================
     // DYNAMIC FLAVOURS
-    // =====================================
 
     const availableFlavours = useMemo(() => {
         return [
@@ -795,33 +782,7 @@ function Product() {
         ].sort();
     }, [productData]);
 
-    // =====================================
-    // DYNAMIC SIZES
-    // =====================================
-
-    const availableSizes = useMemo(() => {
-        return [
-            ...new Set(
-                productData.flatMap((product) =>
-                    getWeightOptions(product)
-                        .filter(
-                            (weight) =>
-                                weight !== null &&
-                                weight !== undefined
-                        )
-                        .map(
-                            (weight) =>
-                                `${weight} ${getUnit(product)}`
-                        )
-                )
-            )
-        ].sort();
-    }, [productData]);
-
-    // =====================================
     // PRICE LIMITS
-    // =====================================
-
     const priceLimits = useMemo(() => {
         const prices = productData
             .map((product) => {
@@ -849,16 +810,13 @@ function Product() {
         };
     }, [productData]);
 
-    // =====================================
     // FILTER RESET
-    // =====================================
 
     const clearFilters = () => {
         setSearch("");
         setSelectedCategory("");
         setSelectedSubcategory("");
         setSelectedFlavour("");
-        setSelectedSize("");
         setMinPrice("");
         setMaxPrice("");
         setInStockOnly(false);
@@ -869,42 +827,13 @@ function Product() {
         selectedCategory,
         selectedSubcategory,
         selectedFlavour,
-        selectedSize,
         minPrice,
         maxPrice,
         inStockOnly
     ].filter(Boolean).length;
 
-    // =====================================
-    // WEIGHT AND QUANTITY
-    // =====================================
-
-    const handleWeightChange = (productId, weight) => {
-        setSelections((previous) => ({
-            ...previous,
-            [productId]: {
-                ...previous[productId],
-                weight:
-                    weight === ""
-                        ? null
-                        : Number(weight)
-            }
-        }));
-    };
-
-    const handleQuantityChange = (productId, quantity) => {
-        setSelections((previous) => ({
-            ...previous,
-            [productId]: {
-                ...previous[productId],
-                quantity: Math.max(1, Number(quantity) || 1)
-            }
-        }));
-    };
-
-    // =====================================
+    
     // CLOSE ADD-ON POPUP
-    // =====================================
 
     const closeAddonPopup = () => {
         setAddonPopup({
@@ -916,9 +845,7 @@ function Product() {
         });
     };
 
-    // =====================================
     // ADD TO CART
-    // =====================================
 
     const completeAddToCart = (
         product,
@@ -1095,6 +1022,7 @@ function Product() {
 
         let result = productData.filter((product) => {
             const name = String(product.name || "").toLowerCase();
+
             const description = String(
                 product.description || ""
             ).toLowerCase();
@@ -1114,18 +1042,11 @@ function Product() {
             const matchesUrlCategory =
                 productMatchesCategory(product, currentCategory);
 
-            const selectedCategoryObject = normalizedCategories.find(
-                (item) => item.slug === selectedCategory
-            );
-
             const matchesSelectedCategory =
-                !selectedCategory ||
-                (
-                    selectedCategoryObject &&
-                    productMatchesCategory(
-                        product,
-                        selectedCategoryObject
-                    )
+                !selectedCategoryObject ||
+                productMatchesCategory(
+                    product,
+                    selectedCategoryObject
                 );
 
             const matchesSelectedSubcategory =
@@ -1154,14 +1075,6 @@ function Product() {
                 );
             });
 
-            const matchesSize =
-                !selectedSize ||
-                weights.some(
-                    (weight) =>
-                        `${weight} ${getUnit(product)}` ===
-                        selectedSize
-                );
-
             const matchesStock =
                 !inStockOnly || getStock(product);
 
@@ -1172,7 +1085,7 @@ function Product() {
                 matchesSelectedSubcategory &&
                 matchesFlavour &&
                 matchesPrice &&
-                matchesSize &&
+                // matchesSize &&
                 matchesStock
             );
         });
@@ -1224,10 +1137,8 @@ function Product() {
         currentSubcategory,
         categorySlug,
         storeLoaded,
-        normalizedCategories,
-        selectedCategory,
+        selectedCategoryObject,
         selectedFlavour,
-        selectedSize,
         minPrice,
         maxPrice,
         inStockOnly
@@ -1245,7 +1156,6 @@ function Product() {
         selectedCategory,
         selectedSubcategory,
         selectedFlavour,
-        selectedSize,
         minPrice,
         maxPrice,
         inStockOnly,
@@ -1352,8 +1262,6 @@ function Product() {
 
     // =====================================
     // FILTER CONTENT
-    // Render as a function so it does not
-    // remount as a new React component.
     // =====================================
 
     const renderFilterContent = () => (
@@ -1369,118 +1277,163 @@ function Product() {
                 </button>
             </div>
 
+            {/* CATEGORY FILTER */}
+
             <div className="filter-group">
                 <h4>Category</h4>
 
-                {normalizedCategories.map((category) => (
-                    <label
-                        className="filter-option"
-                        key={category.id}
-                    >
-                        <input
-                            type="radio"
-                            name="filter-category"
-                            checked={
-                                selectedCategory === category.slug
-                            }
-                            onChange={() => {
-                                setSelectedCategory(
-                                    selectedCategory === category.slug
-                                        ? ""
-                                        : category.slug
-                                );
+                {normalizedCategories.length > 0 ? (
+                    <>
+                        <label className="filter-option">
+                            <input
+                                type="radio"
+                                name="filter-category"
+                                checked={!selectedCategory}
+                                onChange={() => {
+                                    setSelectedCategory("");
+                                    setSelectedSubcategory("");
+                                }}
+                            />
 
-                                setSelectedSubcategory("");
-                            }}
-                        />
+                            <span>All Categories</span>
+                        </label>
 
-                        <span>{category.name}</span>
-                    </label>
-                ))}
-            </div>
-
-            <div className="filter-group">
-                <h4>Subcategory</h4>
-
-                {normalizedSubcategories.length > 0 ? (
-                    normalizedSubcategories
-                        .filter((subcategory) => {
-                            if (!selectedCategory) return true;
-
-                            const category = normalizedCategories.find(
-                                (item) =>
-                                    item.slug === selectedCategory
-                            );
-
-                            return (
-                                category &&
-                                String(subcategory.categoryId) ===
-                                String(category.id)
-                            );
-                        })
-                        .map((subcategory) => (
+                        {normalizedCategories.map((category) => (
                             <label
                                 className="filter-option"
-                                key={`${subcategory.categoryId}-${subcategory.id}`}
+                                key={category.id}
                             >
                                 <input
                                     type="radio"
-                                    name="filter-subcategory"
+                                    name="filter-category"
                                     checked={
-                                        selectedSubcategory ===
-                                        subcategory.slug
+                                        selectedCategory === category.slug
                                     }
+                                    onChange={() => {
+                                        setSelectedCategory(category.slug);
+                                        setSelectedSubcategory("");
+                                    }}
+                                />
+
+                                <span>{category.name}</span>
+                            </label>
+                        ))}
+                    </>
+                ) : (
+                    <p className="filter-hint">
+                        {!categoriesLoaded
+                            ? "Loading categories..."
+                            : categoryLoadError
+                                ? "Unable to load categories."
+                                : "No categories available."}
+                    </p>
+                )}
+            </div>
+
+            {/* SUBCATEGORY FILTER */}
+
+            {selectedCategory && (
+                <div className="filter-group">
+                    <h4>Subcategory</h4>
+
+                    {availableSubcategories.length > 0 ? (
+                        <>
+                            <label className="filter-option">
+                                <input
+                                    type="radio"
+                                    name="filter-subcategory"
+                                    checked={!selectedSubcategory}
                                     onChange={() =>
-                                        setSelectedSubcategory(
-                                            selectedSubcategory ===
-                                                subcategory.slug
-                                                ? ""
-                                                : subcategory.slug
-                                        )
+                                        setSelectedSubcategory("")
                                     }
                                 />
 
-                                <span>{subcategory.name}</span>
+                                <span>All Subcategories</span>
                             </label>
-                        ))
-                ) : (
-                    <p className="filter-hint">
-                        No subcategories available. Add them in Admin Dashboard.
-                    </p>
-                )}
-            </div>
+
+                            {availableSubcategories.map((subcategory) => (
+                                <label
+                                    className="filter-option"
+                                    key={`${subcategory.categoryId}-${subcategory.id}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="filter-subcategory"
+                                        checked={
+                                            selectedSubcategory ===
+                                            subcategory.slug
+                                        }
+                                        onChange={() =>
+                                            setSelectedSubcategory(
+                                                subcategory.slug
+                                            )
+                                        }
+                                    />
+
+                                    <span>{subcategory.name}</span>
+                                </label>
+                            ))}
+                        </>
+                    ) : (
+                        <p className="filter-hint">
+                            No subcategories available.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {/* FLAVOUR FILTER */}
 
             <div className="filter-group">
                 <h4>Flavour</h4>
+                <div className="flavour-group">
+                    {availableFlavours.length ? (
+                        <>
+                            <label className="filter-option">
+                                <input
+                                    type="radio"
+                                    name="filter-flavour"
+                                    checked={!selectedFlavour}
+                                    onChange={() =>
+                                        setSelectedFlavour("")
+                                    }
+                                />
 
-                {availableFlavours.length ? (
-                    availableFlavours.map((flavour) => (
-                        <label
-                            className="filter-option"
-                            key={flavour}
-                        >
-                            <input
-                                type="radio"
-                                name="filter-flavour"
-                                checked={selectedFlavour === flavour}
-                                onChange={() =>
-                                    setSelectedFlavour(
-                                        selectedFlavour === flavour
-                                            ? ""
-                                            : flavour
-                                    )
-                                }
-                            />
+                                <span>All Flavours</span>
+                            </label>
 
-                            <span>{flavour}</span>
-                        </label>
-                    ))
-                ) : (
-                    <p className="filter-hint">
-                        Add flavour details in admin.
-                    </p>
-                )}
+                            {availableFlavours.map((flavour) => (
+                                <label
+                                    className="filter-option"
+                                    key={flavour}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="filter-flavour"
+                                        checked={selectedFlavour === flavour}
+                                        onChange={() =>
+                                            setSelectedFlavour(
+                                                selectedFlavour === flavour
+                                                    ? ""
+                                                    : flavour
+                                            )
+                                        }
+                                    />
+
+                                    <span>{flavour}</span>
+                                </label>
+                            ))}
+                        </>
+                    ) : (
+                        <p className="filter-hint">
+                            Add flavour details in admin.
+                        </p>
+                    )}
+                </div>
+
             </div>
+
+            {/* PRICE FILTER */}
 
             <div className="filter-group">
                 <h4>Price Range (₹)</h4>
@@ -1495,9 +1448,7 @@ function Product() {
                             setMinPrice(e.target.value)
                         }
                     />
-
                     <span>–</span>
-
                     <input
                         type="number"
                         min="0"
@@ -1508,35 +1459,12 @@ function Product() {
                         }
                     />
                 </div>
-
                 <p className="filter-hint">
                     Available range: ₹{priceLimits.min} – ₹{priceLimits.max}
                 </p>
             </div>
 
-            <div className="filter-group">
-                <h4>Size</h4>
-
-                {availableSizes.map((size) => (
-                    <label
-                        className="filter-option"
-                        key={size}
-                    >
-                        <input
-                            type="radio"
-                            name="filter-size"
-                            checked={selectedSize === size}
-                            onChange={() =>
-                                setSelectedSize(
-                                    selectedSize === size ? "" : size
-                                )
-                            }
-                        />
-
-                        <span>{size}</span>
-                    </label>
-                ))}
-            </div>
+            {/* AVAILABILITY FILTER */}
 
             <div className="filter-group">
                 <h4>Availability</h4>
@@ -1644,52 +1572,7 @@ function Product() {
                         </div>
                     )}
 
-                    {/* SUBCATEGORY BUTTONS */}
-
-                    {normalizedSubcategories.length > 0 && (
-                        <div className="quick-filter-section subcategory-collection-list">
-                            <span>Subcategories:</span>
-
-                            {normalizedSubcategories
-                                .filter((subcategory) => {
-                                    if (!selectedCategory) return true;
-
-                                    const selectedCategoryObject =
-                                        normalizedCategories.find(
-                                            (category) =>
-                                                category.slug === selectedCategory
-                                        );
-
-                                    return (
-                                        selectedCategoryObject &&
-                                        String(subcategory.categoryId) ===
-                                        String(selectedCategoryObject.id)
-                                    );
-                                })
-                                .map((subcategory) => (
-                                    <button
-                                        type="button"
-                                        key={`${subcategory.categoryId}-${subcategory.id}`}
-                                        className={
-                                            selectedSubcategory === subcategory.slug
-                                                ? "quick-filter active"
-                                                : "quick-filter"
-                                        }
-                                        onClick={() => {
-                                            setSelectedSubcategory(
-                                                selectedSubcategory === subcategory.slug
-                                                    ? ""
-                                                    : subcategory.slug
-                                            );
-                                        }}
-                                    >
-                                        {subcategory.name}
-                                    </button>
-                                ))}
-                        </div>
-                    )}
-
-                    {/* LOADING / ERROR / EMPTY STATES */}
+                   {/* LOADING / ERROR / EMPTY STATES */}
 
                     {!categoriesLoaded && (
                         <p className="filter-hint">
@@ -1755,11 +1638,10 @@ function Product() {
                             <button
                                 type="button"
                                 key={flavour}
-                                className={`quick-filter ${
-                                    selectedFlavour === flavour
+                                className={`quick-filter ${selectedFlavour === flavour
                                         ? "active"
                                         : ""
-                                }`}
+                                    }`}
                                 onClick={() =>
                                     setSelectedFlavour(
                                         selectedFlavour === flavour
@@ -1774,9 +1656,8 @@ function Product() {
 
                     <button
                         type="button"
-                        className={`quick-filter ${
-                            inStockOnly ? "active" : ""
-                        }`}
+                        className={`quick-filter ${inStockOnly ? "active" : ""
+                            }`}
                         onClick={() =>
                             setInStockOnly(!inStockOnly)
                         }
@@ -1803,8 +1684,9 @@ function Product() {
                             <div>
                                 <h2>
                                     {currentSubcategory?.name ||
+                                        selectedCategoryObject?.name ||
                                         currentCategory?.name ||
-                                        "All Ice Creams"}
+                                        "All Our products"}
                                 </h2>
 
                                 <p>
@@ -1842,15 +1724,19 @@ function Product() {
                                         <option value="default">
                                             Recommended
                                         </option>
+
                                         <option value="low-high">
                                             Price: Low to High
                                         </option>
+
                                         <option value="high-low">
                                             Price: High to Low
                                         </option>
+
                                         <option value="rating">
                                             Top Rated
                                         </option>
+
                                         <option value="name">
                                             Name: A to Z
                                         </option>
@@ -1864,93 +1750,79 @@ function Product() {
                         {(selectedCategory ||
                             selectedSubcategory ||
                             selectedFlavour ||
-                            selectedSize ||
                             minPrice ||
                             maxPrice ||
                             inStockOnly) && (
-                            <div className="active-filter-list">
+                                <div className="active-filter-list">
 
-                                {selectedCategory && (
+                                    {selectedCategory && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedCategory("");
+                                                setSelectedSubcategory("");
+                                            }}
+                                        >
+                                            {selectedCategoryObject?.name ||
+                                                selectedCategory} ×
+                                        </button>
+                                    )}
+
+                                    {selectedSubcategory && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setSelectedSubcategory("")
+                                            }
+                                        >
+                                            {currentSubcategory?.name ||
+                                                selectedSubcategory} ×
+                                        </button>
+                                    )}
+
+                                    {selectedFlavour && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setSelectedFlavour("")
+                                            }
+                                        >
+                                            {selectedFlavour} ×
+                                        </button>
+                                    )}
+
+                                    {(minPrice || maxPrice) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMinPrice("");
+                                                setMaxPrice("");
+                                            }}
+                                        >
+                                            Price ×
+                                        </button>
+                                    )}
+
+                                    {inStockOnly && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setInStockOnly(false)
+                                            }
+                                        >
+                                            In Stock ×
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setSelectedCategory("");
-                                            setSelectedSubcategory("");
-                                        }}
+                                        className="clear-active"
+                                        onClick={clearFilters}
                                     >
-                                        {normalizedCategories.find(
-                                            (category) =>
-                                                category.slug === selectedCategory
-                                        )?.name || selectedCategory} ×
+                                        Clear All
                                     </button>
-                                )}
-
-                                {selectedSubcategory && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedSubcategory("")
-                                        }
-                                    >
-                                        {currentSubcategory?.name ||
-                                            selectedSubcategory} ×
-                                    </button>
-                                )}
-
-                                {selectedFlavour && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedFlavour("")
-                                        }
-                                    >
-                                        {selectedFlavour} ×
-                                    </button>
-                                )}
-
-                                {selectedSize && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedSize("")
-                                        }
-                                    >
-                                        {selectedSize} ×
-                                    </button>
-                                )}
-
-                                {(minPrice || maxPrice) && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setMinPrice("");
-                                            setMaxPrice("");
-                                        }}
-                                    >
-                                        Price ×
-                                    </button>
-                                )}
-
-                                {inStockOnly && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setInStockOnly(false)
-                                        }
-                                    >
-                                        In Stock ×
-                                    </button>
-                                )}
-
-                                <button
-                                    type="button"
-                                    className="clear-active"
-                                    onClick={clearFilters}
-                                >
-                                    Clear All
-                                </button>
-                            </div>
-                        )}
+                                </div>
+                            )}
 
                         {/* PRODUCT GRID */}
 
@@ -2044,20 +1916,19 @@ function Product() {
                                                             {(product.isPremium ||
                                                                 product.premium ||
                                                                 product.featured) && (
-                                                                <span className="product-premium-badge">
-                                                                    ★ PREMIUM
-                                                                </span>
-                                                            )}
+                                                                    <span className="product-premium-badge">
+                                                                        ★ PREMIUM
+                                                                    </span>
+                                                                )}
 
                                                             {/* WISHLIST */}
 
                                                             <button
                                                                 type="button"
-                                                                className={`wishlist-btn ${
-                                                                    inWishlist
+                                                                className={`wishlist-btn ${inWishlist
                                                                         ? "active"
                                                                         : ""
-                                                                }`}
+                                                                    }`}
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     toggleWishlist(product);
@@ -2196,6 +2067,7 @@ function Product() {
                         {!storeLoaded && (
                             <div className="empty-products">
                                 <h3>Loading our delicious flavours...</h3>
+
                                 <p>
                                     Please wait while we fetch our products.
                                 </p>
@@ -2278,6 +2150,7 @@ function Product() {
                         </button>
 
                         <h2>Make It Extra Special!</h2>
+
                         <p>Choose your favourite toppings.</p>
 
                         <div className="addon-modal-product">
@@ -2354,19 +2227,23 @@ function Product() {
 
                         <div className="addon-modal-total">
                             <span>Base price</span>
+
                             <strong>
                                 ₹{popupBasePrice.toFixed(2)}
                             </strong>
 
                             <span>Add-ons</span>
+
                             <strong>
                                 ₹{popupAddonPrice.toFixed(2)}
                             </strong>
 
                             <span>Quantity</span>
+
                             <strong>{addonPopup.quantity}</strong>
 
                             <span>Order Total</span>
+
                             <strong>
                                 ₹{(
                                     popupUnitPrice *

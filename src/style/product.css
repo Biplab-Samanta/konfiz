@@ -163,6 +163,7 @@ input[type="search"]::-webkit-search-cancel-button {
 .quick-filter-section {
   display: flex;
   align-items: center;
+  /* justify-content: center; */
   flex-wrap: wrap;
   gap: 10px;
   margin: 20px 0 28px;
@@ -246,6 +247,18 @@ input[type="search"]::-webkit-search-cancel-button {
   border-bottom: none;
 }
 
+.flavour-group {
+  height: 200px;
+  overflow: hidden;
+  scroll-behavior: smooth;
+  overflow-y: scroll;
+  scrollbar-width: none;
+}
+
+.flavour-group::-webkit-scrollbar {
+  display: none;
+}
+
 .filter-group h4 {
   margin: 0 0 13px;
   font-size: 14px;
@@ -260,6 +273,7 @@ input[type="search"]::-webkit-search-cancel-button {
   font-size: 13px;
   color: #66574d;
   cursor: pointer;
+  padding: 0 2px;
 }
 
 .filter-option input {
@@ -414,7 +428,7 @@ input[type="search"]::-webkit-search-cancel-button {
 ===================================== */
 
 .product-image-wrapper {
-  height: 205px;
+  height: auto;
   position: relative;
   overflow: hidden;
   background: #f5eee7;
@@ -888,9 +902,7 @@ p.product-description.card-description {
   }
 }
 
-/* =====================================
-   RESPONSIVE MOBILE
-===================================== */
+/*  RESPONSIVE MOBILE */
 
 @media (max-width: 700px) {
   .product-container {
@@ -916,6 +928,10 @@ p.product-description.card-description {
 
   .section-heading h2 {
     font-size: 20px;
+  }
+
+  .product-bottom-row {
+    flex-wrap: wrap;
   }
 
   .category-card-list {
@@ -994,10 +1010,6 @@ p.product-description.card-description {
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11px;
-  }
-
-  .product-image-wrapper {
-    height: 145px;
   }
 
   .product-info {
@@ -1175,10 +1187,6 @@ p.product-description.card-description {
     gap: 8px;
   }
 
-  .product-image-wrapper {
-    height: 120px;
-  }
-
   .product-info {
     padding: 8px;
   }
@@ -1338,9 +1346,7 @@ p.product-description.card-description {
 }
 
 
-/* =========================================
-   KONFiZ PREMIUM PRODUCT BADGE
-========================================= */
+/*  KONFiZ PREMIUM PRODUCT BADGE */
 
 .product-premium-badge {
   position: absolute;
@@ -1361,9 +1367,7 @@ p.product-description.card-description {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* =========================================
-   PRODUCT PRICE DESIGN
-========================================= */
+/*  PRODUCT PRICE DESIGN */
 
 .list-product-price {
   display: flex;
@@ -1404,20 +1408,15 @@ p.product-description.card-description {
   display: inline-flex;
   align-items: center;
   padding: 4px 8px;
-
   border-radius: 5px;
-
   background: var(--accent-color, var(--accent, #e85d75));
   color: #ffffff;
-
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.3px;
 }
 
-/* =========================================
-   RESPONSIVE PRICE
-========================================= */
+/*  RESPONSIVE PRICE */
 
 @media (max-width: 480px) {
   .product-price-current {
@@ -1450,7 +1449,7 @@ p.product-description.card-description {
 .product-image-wrapper {
   position: relative;
   width: 100%;
-  height: 380px;
+  height: auto;
   overflow: hidden;
   cursor: pointer;
   background: #f8f5f1;
@@ -1608,7 +1607,6 @@ p.product-description.card-description {
     transform: none;
   }
 }
-
 
 .product-details-link h3 {
   font-size: 14px;

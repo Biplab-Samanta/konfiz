@@ -10,8 +10,8 @@ const videoSchema = {
     home: {
         id: "home-showcase",
         src: homeVideo,
-        title: "A World of Ice Cream Happiness",
-        description: "Discover delicious flavours and unforgettable moments.",
+        title: "Taste the Euphoria of Authentic Gelato",
+        description: "",
         layout: "wide",
         aspectRatio: "16/9",
         autoplay: true,
@@ -19,53 +19,9 @@ const videoSchema = {
         loop: true,
         controls: false,
         overlay: true,
-        buttonText: "Explore Flavours",
-        buttonLink: "#products"
+        buttonText: "Explore Products",
+        buttonLink: "/products"
     }
-
-    // about: {
-    //     id: "our-story-video",
-    //     src: aboutVideo,
-    //     title: "Our Story, Our Passion",
-    //     description: "Every scoop is made to bring a little more happiness.",
-    //     layout: "split",
-    //     aspectRatio: "16/9",
-    //     autoplay: false,
-    //     muted: true,
-    //     loop: false,
-    //     controls: true,
-    //     overlay: false
-    // },
-
-    // summerOffer: {
-    //     id: "summer-promotion",
-    //     src: summerVideo,
-    //     title: "Make This Summer Sweeter",
-    //     description: "Enjoy the delicious taste of summer with KONFiZ.",
-    //     layout: "banner",
-    //     aspectRatio: "21/9",
-    //     autoplay: true,
-    //     muted: true,
-    //     loop: true,
-    //     controls: false,
-    //     overlay: true,
-    //     buttonText: "Shop Now",
-    //     buttonLink: "#products"
-    // },
-
-    // making: {
-    //     id: "icecream-making",
-    //     src: makingVideo,
-    //     title: "Made with Love",
-    //     description: "See the care behind every delicious scoop.",
-    //     layout: "standard",
-    //     aspectRatio: "16/9",
-    //     autoplay: false,
-    //     muted: true,
-    //     loop: false,
-    //     controls: true,
-    //     overlay: false
-    // }
 
 };
 

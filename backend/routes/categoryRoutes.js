@@ -20,8 +20,11 @@ if (
     throw new Error("Category routes: Authentication middleware is missing.");
 }
 
-router.use(protectAuthRoute);
-router.use(requireAdmin);
+// =============================================
+// ADMIN PROTECTION HELPER
+// =============================================
+
+const adminOnly = [protectAuthRoute, requireAdmin];
 
 // =============================================
 // HELPER: ESCAPE REGEX
@@ -31,13 +34,16 @@ const escapeRegex = (value) =>
     value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // =============================================
-// GET ALL CATEGORIES
+// GET ALL ACTIVE CATEGORIES
+// PUBLIC: CUSTOMER + ADMIN
 // GET /api/categories
 // =============================================
 
 router.get("/", async (req, res) => {
     try {
-        const categories = await Category.find()
+        const categories = await Category.find({
+            isActive: true
+        })
             .sort({ sortOrder: 1, name: 1 })
             .lean();
 
@@ -46,6 +52,7 @@ router.get("/", async (req, res) => {
             count: categories.length,
             categories
         });
+
     } catch (error) {
         console.error("FETCH CATEGORIES ERROR:", error);
 
@@ -58,10 +65,11 @@ router.get("/", async (req, res) => {
 
 // =============================================
 // ADD CATEGORY
+// ADMIN ONLY
 // POST /api/categories
 // =============================================
 
-router.post("/", async (req, res) => {
+router.post("/", ...adminOnly, async (req, res) => {
     try {
         const name = String(req.body?.name || "").trim();
 
@@ -117,10 +125,11 @@ router.post("/", async (req, res) => {
 
 // =============================================
 // DELETE CATEGORY
+// ADMIN ONLY
 // DELETE /api/categories/:id
 // =============================================
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", ...adminOnly, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -161,10 +170,11 @@ router.delete("/:id", async (req, res) => {
 
 // =============================================
 // ADD SUBCATEGORY
+// ADMIN ONLY
 // POST /api/categories/:id/subcategories
 // =============================================
 
-router.post("/:id/subcategories", async (req, res) => {
+router.post("/:id/subcategories", ...adminOnly, async (req, res) => {
     try {
         const { id } = req.params;
         const name = String(req.body?.name || "").trim();
@@ -225,59 +235,64 @@ router.post("/:id/subcategories", async (req, res) => {
 
 // =============================================
 // DELETE SUBCATEGORY
+// ADMIN ONLY
 // DELETE /api/categories/:id/subcategories/:subcategoryId
 // =============================================
 
-router.delete("/:id/subcategories/:subcategoryId", async (req, res) => {
-    try {
-        const { id, subcategoryId } = req.params;
+router.delete(
+    "/:id/subcategories/:subcategoryId",
+    ...adminOnly,
+    async (req, res) => {
+        try {
+            const { id, subcategoryId } = req.params;
 
-        if (
-            !mongoose.Types.ObjectId.isValid(id) ||
-            !mongoose.Types.ObjectId.isValid(subcategoryId)
-        ) {
-            return res.status(400).json({
+            if (
+                !mongoose.Types.ObjectId.isValid(id) ||
+                !mongoose.Types.ObjectId.isValid(subcategoryId)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category or subcategory ID."
+                });
+            }
+
+            const category = await Category.findById(id);
+
+            if (!category) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Category not found."
+                });
+            }
+
+            const subcategory = category.subcategories.id(subcategoryId);
+
+            if (!subcategory) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Subcategory not found."
+                });
+            }
+
+            subcategory.deleteOne();
+
+            await category.save();
+
+            return res.status(200).json({
+                success: true,
+                message: "Subcategory deleted successfully.",
+                category
+            });
+
+        } catch (error) {
+            console.error("DELETE SUBCATEGORY ERROR:", error);
+
+            return res.status(500).json({
                 success: false,
-                message: "Invalid category or subcategory ID."
+                message: "Unable to delete subcategory."
             });
         }
-
-        const category = await Category.findById(id);
-
-        if (!category) {
-            return res.status(404).json({
-                success: false,
-                message: "Category not found."
-            });
-        }
-
-        const subcategory = category.subcategories.id(subcategoryId);
-
-        if (!subcategory) {
-            return res.status(404).json({
-                success: false,
-                message: "Subcategory not found."
-            });
-        }
-
-        subcategory.deleteOne();
-
-        await category.save();
-
-        return res.status(200).json({
-            success: true,
-            message: "Subcategory deleted successfully.",
-            category
-        });
-
-    } catch (error) {
-        console.error("DELETE SUBCATEGORY ERROR:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to delete subcategory."
-        });
     }
-});
+);
 
 module.exports = router;

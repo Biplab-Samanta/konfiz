@@ -15,49 +15,49 @@ import "../style/navbar.css";
 // PRODUCT CATEGORIES
 const productCategories = [
     {
-        name: "gelato",
+        name: "Gelato",
         description: "Cup · Cone · Stick",
         category: "cones",
         available: true
     },
     {
-        name: "kulfi",
+        name: "Kulfi",
         description: "Rajasthani · Punjabi · Matka",
         category: "tubs",
         available: false
     },
     {
-        name: "sorbet",
+        name: "Sorbet",
         description: "Cup",
         category: "family-packs",
         available: false
     },
     {
-        name: "popsicles",
+        name: "Popsicles",
         description: "Mini · Big · Real Fruit",
         category: "sundaes",
         available: false
     },
     {
-        name: "chocolate",
+        name: "Chocolate",
         description: "All Chocolate Products",
         category: "sticks",
         available: false
     },
     {
-        name: "bread-&-buns",
+        name: "Bread & Buns",
         description: "All Bakery Products",
         category: "milkshakes",
         available: false
     },
     {
-        name: "cookies",
+        name: "Cookies",
         description: "All Cookie Products",
         category: "cookies",
         available: false
     },
     {
-        name: "dips-&-spread",
+        name: "Dips & Spread",
         description: "Hummus · Pesto · Hazelnut · Biskia · Magnum Spread",
         category: "dips-spreads",
         available: false
@@ -356,7 +356,8 @@ function Navbar() {
                 {/*  DESKTOP NAVIGATION */}
 
                 <div className="nav-links">
-                    {/* <link to="/">Home</link> */}
+                   <Link to="/">Home</Link>
+
                     {/* PRODUCTS MEGA MENU */}
 
                     <div className="nav-dropdown">

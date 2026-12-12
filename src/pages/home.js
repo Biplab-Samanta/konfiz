@@ -38,49 +38,47 @@ const categories = [
     {
         name: "Gelato",
         image: categoryImages.Gelato.src,
-        link: "/products/gelato",
+        link: "/products#gelato",
     },
     {
         name: "Kulfi",
         image: categoryImages.tubs.src,
-        link: "/products/kulfi",
+        link: "/products#kulfi",
     },
     {
         name: "Sorbet",
         image: categoryImages.familyPacks.src,
-        link: "/products/sorbet",
+        link: "/products",
     },
     {
         name: "Popsicles",
         image: categoryImages.sundaes.src,
-        link: "/products/popsicles",
+        link: "/products",
     },
     {
         name: "Chocolates",
         image: categoryImages.sundaes.src,
-        link: "/products/popsicles",
+        link: "/products",
     },
     {
         name: "Bread and Buns",
         image: categoryImages.sundaes.src,
-        link: "/products/popsicles",
+        link: "/products",
     },
     {
         name: "Cookies",
         image: categoryImages.sundaes.src,
-        link: "/products/popsicles",
+        link: "/products",
     },
     {
         name: "Dip and Spread",
         image: categoryImages.sundaes.src,
-        link: "/products/popsicles",
+        link: "/products",
     },
 ];
 
 
-// ==========================================
 // SLIDER ARROWS
-// ==========================================
 
 const NextArrow = ({ onClick }) => (
     <button
@@ -133,9 +131,7 @@ const PrevArrow = ({ onClick }) => (
 );
 
 
-// ==========================================
 // GET SLIDES COUNT FROM ACTUAL VIEWPORT
-// ==========================================
 
 const getSlidesToShow = (width) => {
 
@@ -155,9 +151,7 @@ const getSlidesToShow = (width) => {
 };
 
 
-// ==========================================
 // SLIDER SETTINGS
-// ==========================================
 
 const getSliderSettings = (totalItems, slidesToShow) => ({
 
@@ -183,9 +177,7 @@ const getSliderSettings = (totalItems, slidesToShow) => ({
 });
 
 
-// ==========================================
 // HOME COMPONENT
-// ==========================================
 
 function Home() {
 
@@ -196,9 +188,7 @@ function Home() {
     const [viewportWidth, setViewportWidth] = useState(null);
 
 
-    // ======================================
     // INITIAL VIEWPORT + RESIZE HANDLING
-    // ======================================
 
     useEffect(() => {
 
@@ -230,9 +220,7 @@ function Home() {
     }, []);
 
 
-    // ======================================
     // FETCH PRODUCTS
-    // ======================================
 
     useEffect(() => {
 
@@ -295,9 +283,7 @@ function Home() {
     }, []);
 
 
-    // ======================================
     // BRAND MARQUEE DATA
-    // ======================================
 
     const brands = [
         {
@@ -323,9 +309,7 @@ function Home() {
     ];
 
 
-    // ======================================
     // CALCULATE RESPONSIVE SLIDES
-    // ======================================
 
     const slidesToShow =
         viewportWidth !== null
@@ -343,9 +327,7 @@ function Home() {
     );
 
 
-    // ======================================
     // RENDER
-    // ======================================
 
     return (
 

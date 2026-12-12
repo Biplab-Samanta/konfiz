@@ -141,7 +141,7 @@
     margin: 0;
     text-align: center;
     white-space: nowrap;
-    font-size: clamp(100px, 16vw, 240px);
+    font-size: clamp(100px, 16vw, 180px);
     line-height: 1;
     letter-spacing: -8px;
     font-weight: 950;

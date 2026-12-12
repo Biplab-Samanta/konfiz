@@ -2,14 +2,6 @@
     width: 100%;
     padding: 75px 6%;
     box-sizing: border-box;
-
-    /* background:
-        linear-gradient(rgb(156 154 152 / 78%),
-            rgb(159 157 154 / 43%)),
-        url("../images/gallery/ice_cream_6.jpg");
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed; */
 }
 
 /* Heading */
@@ -71,8 +63,8 @@
 }
 
 .why-icon {
-    width: 65px;
-    height: 65px;
+    width: 120px;
+    height: 120px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -89,14 +81,14 @@
 
 .why-choose-card h3 {
     color: #35252a;
-    font-size: 18px;
+    font-size: 22px;
     margin: 0 0 10px;
     font-weight: 700;
 }
 
 .why-choose-card p {
     color: #777;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.7;
     margin: 0;
 }

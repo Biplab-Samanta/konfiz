@@ -58,7 +58,7 @@
 }
 
 .wishlist-image {
-    height: 190px;
+    height: auto;
     position: relative;
     display: flex;
     justify-content: center;

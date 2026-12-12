@@ -9,11 +9,12 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^13.5.0",
     "lucide-react": "^1.75.0",
+    "pdfkit": "^0.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-fast-marquee": "^1.6.5",
     "react-router-dom": "^7.18.5",
-    "react-scripts": "5.0.1",
+    "react-scripts": "^5.0.1",
     "react-slick": "^0.31.0",
     "slick-carousel": "^2.0.0",
     "web-vitals": "^2.1.4"

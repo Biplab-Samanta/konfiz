@@ -5,33 +5,33 @@ import "../style/whychooseus.css";
 const features = [
     {
         icon: "",
-        title: "Premium Quality",
-        description: "Made with carefully selected ingredients for delicious taste."
+        title: "Made with Pure Milk",
+        description: "Rich, creamy goodness made from pure milk"
     },
     {
         icon: "",
-        title: "Made with Love",
-        description: "Every scoop is crafted to bring smiles and happiness."
+        title: "No Added Preservatives",
+        description: " Enjoy the natural goodness without added preservatives"
     },
     {
         icon: "",
-        title: "Amazing Flavours",
-        description: "Explore exciting flavours for every mood and craving."
+        title: "Made with Real Fruits",
+        description: "Authentic fruit flavours made using real fruit"
     },
     {
         icon: "",
-        title: "Fresh Delivery",
-        description: "Enjoy your favourite treats delivered to your doorstep."
+        title: "Rich & Creamy Texture",
+        description: "Smooth, velvety texture for a truly indulgent experience"
     },
     {
         icon: "",
-        title: "Unique Creations",
-        description: "Discover delightful combinations and special treats."
+        title: "Authentic Taste & Premium Quality",
+        description: "A delicious gelato experience crafted for those who love quality and great taste"
     },
     {
         icon: "",
-        title: "Customer Happiness",
-        description: "Your satisfaction and happiness are always our priority."
+        title: "Freshly Made",
+        description: "Every batch is freshly made to deliver delightful taste and quality in every serving"
     }
 ];
 
@@ -42,11 +42,8 @@ const WhyChooseUs = () => {
             <div className="why-choose-heading">
                 <span className="why-subtitle">THE KONFIZ DIFFERENCE</span>
 
-                <h2>Why Choose KONFiZ?</h2>
-
-                <p>
-                    More than just ice cream — it's happiness in every scoop!
-                </p>
+                <h2>Scoop Up Your </h2>
+                <p> With pure milk fat, enjoy the creamy gelato with silkier and smoother mouthfeel </p>
             </div>
 
             <div className="why-choose-grid">
